@@ -3,17 +3,13 @@
   const panel = document.getElementById('checkin-panel');
   const progress = document.getElementById('checkin-progress');
   const progressBar = document.getElementById('checkin-progress-bar');
-  const choiceHint = document.getElementById('checkin-choice-hint');
   const message = document.getElementById('checkin-message');
   const off = document.getElementById('checkin-off');
   const form = document.getElementById('checkin-form');
-  const choices = document.getElementById('checkin-choices');
-  const sleepPanel = document.getElementById('checkin-sleep');
-  const sleepChunks = document.getElementById('checkin-sleep-chunks');
-  const sleepAdd = document.getElementById('checkin-sleep-add');
-  const answerField = document.getElementById('checkin-answer-field');
-  const answer = document.getElementById('checkin-answer');
-  const save = document.getElementById('checkin-save');
+  const questions = document.getElementById('checkin-questions');
+  const fields = new Map();
+  form.hidden = true;
+  let snapshot;
   let sending = false;
 
   function showStatus(text, error = false) {
@@ -25,7 +21,7 @@
     sending = busy;
     if (busy) form.setAttribute('aria-busy', 'true');
     else form.removeAttribute('aria-busy');
-    for (const control of form.querySelectorAll('button, input, select')) control.disabled = busy;
+    for (const control of form.querySelectorAll('button, input, select, textarea')) control.disabled = busy;
   }
 
   async function api(path, method = 'GET', payload) {
@@ -47,52 +43,6 @@
     }
     if (!response.ok) throw new Error((result.error && !result.error.startsWith('MHM could not confirm that this request finished.') && !result.error.startsWith('MHM could not load this view.') ? result.error : recoveryMessage));
     return result;
-  }
-
-  function show(result) {
-    panel.hidden = false;
-    message.textContent = result.enabled === false
-      ? ''
-      : (result.message || (result.active ? '' : 'When you are ready, start a short check-in.'));
-    progress.textContent = result.active && result.index && result.total ? `Question ${result.index} of ${result.total}` : '';
-    // Count answered/skipped questions, not the question still on screen.
-    const hasProgress = result.active && Number.isInteger(result.index) && Number.isInteger(result.total) && result.total > 0 && result.index >= 1 && result.index <= result.total;
-    progressBar.hidden = !hasProgress;
-    progressBar.max = hasProgress ? result.total : 1;
-    progressBar.value = hasProgress ? result.index - 1 : 0;
-    off.hidden = result.enabled !== false;
-    form.hidden = !result.active;
-    answer.value = '';
-    renderChoices(result);
-    showStatus('');
-  }
-
-  function choiceButton(label, value, level = null) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'checkin-choice';
-    button.setAttribute('aria-label', level === null ? label : `${value} of 5: ${label}`);
-    if (level !== null) {
-      // Neutral bars express magnitude without implying high scores are healthier.
-      const meter = document.createElement('span');
-      meter.className = 'checkin-choice-meter';
-      meter.setAttribute('aria-hidden', 'true');
-      for (let segment = 1; segment <= 5; segment += 1) {
-        const bar = document.createElement('span');
-        bar.className = segment <= level ? 'checkin-meter-segment is-filled' : 'checkin-meter-segment';
-        meter.appendChild(bar);
-      }
-      const number = document.createElement('span');
-      number.className = 'checkin-choice-number';
-      number.textContent = value;
-      button.append(meter, number);
-    }
-    const caption = document.createElement('span');
-    caption.className = 'checkin-choice-label';
-    caption.textContent = label;
-    button.appendChild(caption);
-    button.addEventListener('click', () => send({ action: 'answer', answer: value }));
-    return button;
   }
 
   function timeSelect(values, selected) {
@@ -121,7 +71,7 @@
     return field;
   }
 
-  function sleepRow(removable) {
+  function sleepRow(removable, refresh) {
     const row = document.createElement('div');
     row.className = 'checkin-sleep-row';
     row.append(sleepTime('Fell asleep', '11', '00', 'PM'), sleepTime('Woke up', '7', '00', 'AM'));
@@ -132,89 +82,184 @@
       remove.textContent = 'Remove';
       remove.addEventListener('click', () => {
         row.remove();
-        refreshSleepAdd();
+        refresh();
       });
       row.appendChild(remove);
     }
     return row;
   }
 
-  function refreshSleepAdd() {
-    sleepAdd.hidden = sleepChunks.childElementCount >= 3;
+
+  function updateProgress() {
+    const answered = [...fields.values()].filter(field => field.read().trim()).length;
+    progress.textContent = `${answered} of ${fields.size} answered here. Blank answers will be skipped.`;
+    progressBar.max = Math.max(fields.size, 1);
+    progressBar.value = answered;
+    progressBar.hidden = fields.size === 0;
   }
 
-  function renderSleep() {
-    sleepChunks.replaceChildren(sleepRow(false));
-    refreshSleepAdd();
-  }
-
-  function sleepAnswer() {
-    return [...sleepChunks.querySelectorAll('.checkin-sleep-row')].map(row => {
-      const [hour, minute, meridiem, wakeHour, wakeMinute, wakeMeridiem] = [...row.querySelectorAll('select')].map(select => select.value);
-      return `${hour}:${minute} ${meridiem}-${wakeHour}:${wakeMinute} ${wakeMeridiem}`;
-    }).join('; ');
-  }
-
-  function renderChoices(result) {
-    choices.replaceChildren();
-    const type = result.active ? result.question_type : null;
-    const sleep = type === 'time_pair';
-    const typed = type !== 'scale_1_5' && type !== 'yes_no' && !sleep;
-    if (type === 'scale_1_5') {
-      const labels = ['Lowest', 'Low', 'Middle', 'High', 'Highest'];
-      for (let number = 1; number <= 5; number += 1) choices.appendChild(choiceButton(labels[number - 1], String(number), number));
-    } else if (type === 'yes_no') {
-      choices.appendChild(choiceButton('Yes', 'yes'));
-      choices.appendChild(choiceButton('No', 'no'));
+  function choiceButton(label, value, level, choose) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'checkin-choice';
+    button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-label', level === null ? label : `${value} of 5: ${label}`);
+    if (level !== null) {
+      // Magnitude is neutral: a high symptom score does not mean better health.
+      const meter = document.createElement('span');
+      meter.className = 'checkin-choice-meter';
+      meter.setAttribute('aria-hidden', 'true');
+      for (let segment = 1; segment <= 5; segment += 1) {
+        const bar = document.createElement('span');
+        bar.className = segment <= level ? 'checkin-meter-segment is-filled' : 'checkin-meter-segment';
+        meter.appendChild(bar);
+      }
+      const number = document.createElement('span');
+      number.className = 'checkin-choice-number';
+      number.textContent = value;
+      button.append(meter, number);
     }
-    if (type === 'optional_text') answer.placeholder = 'A short note';
-    else answer.placeholder = 'A number, yes or no, or a short note';
-    if (sleep) renderSleep();
-    sleepPanel.hidden = !sleep;
-    answerField.hidden = !typed;
-    save.hidden = type === 'scale_1_5' || type === 'yes_no';
-    answer.required = typed;
-    choices.hidden = choices.childElementCount === 0;
-    choiceHint.hidden = choices.hidden;
+    const caption = document.createElement('span');
+    caption.className = 'checkin-choice-label';
+    caption.textContent = label;
+    button.appendChild(caption);
+    button.addEventListener('click', () => { if (!sending) choose(value); });
+    return button;
   }
 
-  async function send(payload) {
-    if (sending) return;
+  function renderQuestion(question, index) {
+    const section = document.createElement('fieldset');
+    section.className = 'checkin-question-card';
+    const legend = document.createElement('legend');
+    legend.textContent = question.text;
+    section.appendChild(legend);
+    let read;
+    let clear;
+    if (question.type === 'scale_1_5' || question.type === 'yes_no') {
+      const group = document.createElement('div');
+      group.className = 'checkin-choices';
+      let selected = '';
+      const buttons = [];
+      const choose = value => {
+        selected = value;
+        for (const [button, answer] of buttons) button.setAttribute('aria-pressed', String(answer === selected));
+        updateProgress();
+      };
+      const labels = ['Lowest', 'Low', 'Middle', 'High', 'Highest'];
+      const options = question.type === 'scale_1_5'
+        ? labels.map((label, i) => [label, String(i + 1), i + 1])
+        : [['Yes', 'yes', null], ['No', 'no', null]];
+      for (const [label, value, level] of options) {
+        const button = choiceButton(label, value, level, choose);
+        buttons.push([button, value]);
+        group.appendChild(button);
+      }
+      section.appendChild(group);
+      read = () => selected;
+      clear = () => choose('');
+    } else if (question.type === 'time_pair') {
+      const chunks = document.createElement('div');
+      chunks.className = 'checkin-sleep';
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'plain-button';
+      add.textContent = 'Add a sleep period';
+      const refresh = () => { add.hidden = chunks.childElementCount >= 3; updateProgress(); };
+      add.addEventListener('click', () => {
+        if (sending || chunks.childElementCount >= 3) return;
+        chunks.appendChild(sleepRow(true, refresh));
+        refresh();
+      });
+      section.append(chunks, add);
+      // No default sleep answer: adding a period is an explicit user choice.
+      read = () => [...chunks.querySelectorAll('.checkin-sleep-row')].map(row => {
+        const [h, m, a, wh, wm, wa] = [...row.querySelectorAll('select')].map(select => select.value);
+        return `${h}:${m} ${a}-${wh}:${wm} ${wa}`;
+      }).join('; ');
+      clear = () => { chunks.replaceChildren(); refresh(); };
+    } else {
+      const input = document.createElement(question.type === 'optional_text' ? 'textarea' : 'input');
+      input.id = `checkin-answer-${index}`;
+      input.maxLength = 2000;
+      input.className = 'checkin-text-answer';
+      input.setAttribute('aria-label', question.text);
+      input.placeholder = question.type === 'optional_text' ? 'A short note (optional)' : 'Your answer (optional)';
+      input.addEventListener('input', updateProgress);
+      section.appendChild(input);
+      read = () => input.value.trim();
+      clear = () => { input.value = ''; updateProgress(); };
+    }
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'plain-button';
+    skip.textContent = 'Clear / skip';
+    skip.addEventListener('click', () => { if (!sending) clear(); });
+    section.appendChild(skip);
+    fields.set(question.key, { read });
+    questions.appendChild(section);
+  }
+
+  function renderForm(result) {
+    snapshot = result;
+    fields.clear();
+    questions.replaceChildren();
+    result.questions.forEach(renderQuestion);
+    message.textContent = result.answered
+      ? `${result.answered} earlier question(s) already answered. Finish the remaining questions below.`
+      : 'Answer at your own pace. You can change your choices before saving.';
+    form.hidden = false;
+    updateProgress();
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sending || !snapshot) return;
+    const answers = Object.fromEntries([...fields].map(([key, field]) => [key, field.read() || null]));
+    if (Object.values(answers).every(value => value === null) && !window.confirm('Save this check-in with all remaining questions skipped?')) return;
     setBusy(true);
-    showStatus(payload.action === 'start' ? 'Starting your check-in…' : 'Saving…');
+    showStatus('Saving your check-in.');
     try {
-      show(await api('/api/checkins', 'POST', payload));
-      if (!form.hidden) message.focus();
+      const result = await api('/api/checkins/form', 'POST', { revision: snapshot.revision, answers });
+      if (!result.completed) throw new Error('MHM could not confirm your check-in was saved. Keep a copy of your answers, then reload to check.');
+      form.hidden = true;
+      progressBar.hidden = true;
+      progress.textContent = '';
+      message.textContent = result.message || 'Thanks for checking in.';
+      message.focus();
+      showStatus('Check-in saved.');
     } catch (error) {
+      // Keep every draft visible after validation or unconfirmed-save failures.
       showStatus(error.message, true);
     } finally {
       setBusy(false);
-      if (!form.hidden && !answerField.hidden) answer.focus();
     }
-  }
-
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    send({ action: 'answer', answer: sleepPanel.hidden ? answer.value.trim() : sleepAnswer() });
-  });
-  sleepAdd.addEventListener('click', () => {
-    if (sleepChunks.childElementCount >= 3) return;
-    sleepChunks.appendChild(sleepRow(true));
-    refreshSleepAdd();
-  });
-  document.getElementById('checkin-skip').addEventListener('click', () => send({ action: 'skip' }));
-  document.getElementById('checkin-cancel').addEventListener('click', () => {
-    if (window.confirm('Cancel this check-in? Answers so far will not be saved.')) send({ action: 'cancel' });
   });
 
-  api('/api/checkins').then(async result => {
+  document.getElementById('checkin-cancel').addEventListener('click', async () => {
+    if (sending || !window.confirm('Cancel this check-in? Your answers on this page will not be saved.')) return;
+    setBusy(true);
+    try {
+      const result = await api('/api/checkins', 'POST', { action: 'cancel' });
+      form.hidden = true;
+      progressBar.hidden = true;
+      progress.textContent = '';
+      message.textContent = result.message;
+      showStatus('');
+    } catch (error) { showStatus(error.message, true); }
+    finally { setBusy(false); }
+  });
+
+  async function load() {
+    let result = await api('/api/checkins');
     if (result.enabled !== false && !result.active && !result.completed_today) {
-      showStatus('Starting your check-in…');
       result = await api('/api/checkins', 'POST', { action: 'start' });
     }
-    show(result);
-  }).catch(error => {
-    panel.hidden = true;
-    showStatus(error.message, true);
-  });
+    panel.hidden = false;
+    off.hidden = result.enabled !== false;
+    form.hidden = true;
+    if (result.enabled !== false && result.active) renderForm(await api('/api/checkins/form'));
+    else message.textContent = result.enabled === false ? '' : (result.message || 'Your check-in is complete.');
+    showStatus('');
+  }
+  load().catch(error => { showStatus(error.message, true); });
 })();

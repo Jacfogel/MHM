@@ -3,6 +3,9 @@
 """Check-in conversation flow mixin."""
 
 import importlib
+import hashlib
+import json
+from copy import deepcopy
 import random
 import uuid
 from contextlib import suppress
@@ -11,7 +14,7 @@ from datetime import timedelta
 from checkins.checkin_data_manager import get_recent_checkins
 from checkins.checkin_schemas import DEFAULT_MAX_QUESTIONS, DEFAULT_MIN_QUESTIONS
 from core import get_user_data
-from core.error_handling import handle_errors
+from core.error_handling import ValidationError, handle_errors
 from core.logger import get_component_logger
 from core.time_utilities import now_datetime_full, now_timestamp_full, parse_timestamp_full
 
@@ -231,6 +234,60 @@ class CheckinFlowMixin(FlowStateMixin):
             "total": total,
             "question_type": question_type,
         }
+
+    @handle_errors("reading check-in form", default_return=None)
+    def current_checkin_form(self, user_id: str) -> dict | None:
+        """Expose the remaining selected questions without advancing the shared flow."""
+        if not self.current_checkin_prompt(user_id):
+            return None
+        from checkins.checkin_dynamic_manager import dynamic_checkin_manager
+
+        state = self.user_states[user_id]
+        order = state.get("question_order", [])
+        index = int(state.get("current_question_index", 0))
+        questions = []
+        for key in order[index:]:
+            definition = dynamic_checkin_manager.get_question_definition(key, user_id) or {}
+            questions.append({
+                "key": key,
+                "type": definition.get("type", "optional_text"),
+                "text": dynamic_checkin_manager.get_question_text(key, user_id),
+            })
+        # Include state and displayed definitions so another tab/channel cannot
+        # silently apply a stale form to a changed check-in.
+        revision = hashlib.sha256(json.dumps(
+            {"state": state, "questions": questions}, sort_keys=True,
+        ).encode("utf-8")).hexdigest()
+        return {"revision": revision, "questions": questions, "answered": index, "total": len(order)}
+
+    @handle_errors("submitting check-in form", user_friendly=False, re_raise=True)
+    def submit_checkin_form(self, user_id: str, revision: str, answers: dict) -> tuple[str, bool]:
+        """Validate every answer before updating state and using canonical completion."""
+        snapshot = self.current_checkin_form(user_id)
+        if not snapshot or snapshot["revision"] != revision:
+            raise ValidationError("This check-in changed or expired. Keep a copy of your answers, then reload before submitting.")
+        keys = [question["key"] for question in snapshot["questions"]]
+        if not isinstance(answers, dict) or set(answers) != set(keys):
+            raise ValidationError("Submit the displayed questions only; leave an answer blank to skip it.")
+        state = self.user_states[user_id]
+        staged = deepcopy(state)
+        for key in keys:
+            raw = answers[key]
+            if raw is not None and (not isinstance(raw, str) or len(raw) > 2000):
+                raise ValidationError("Answers must be text of at most 2000 characters, or blank to skip.")
+            # Validate directly: written responses must never execute chat commands.
+            result = self._validate_response(key, raw.strip() if raw and raw.strip() else "skip", user_id)
+            if not result["valid"]:
+                raise ValidationError(f"{key}: {result['message']}")
+            staged.setdefault("data", {})[key] = result["value"]
+        latest = self.current_checkin_form(user_id)
+        if not latest or latest["revision"] != revision:
+            raise ValidationError("This check-in changed. Keep a copy of your answers, then reload before submitting.")
+        staged["current_question_index"] = len(staged["question_order"])
+        staged["last_activity"] = now_timestamp_full()
+        self.user_states[user_id] = staged
+        # Completion owns persistence, stable save IDs, history, and cleanup.
+        return self._complete_checkin(user_id, staged)
 
     @handle_errors(
         "handling checkin",

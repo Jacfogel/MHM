@@ -341,29 +341,29 @@ button[aria-busy="true"] { cursor: wait; }
 .account-panel h2, .app-cards h2 { font-size: 1.85rem; letter-spacing: -.035em; margin-bottom: 12px; }
 .panel-description { color: var(--muted); font-size: .95rem; margin: 0 0 26px; }
 #checkin-message { white-space: pre-wrap; }
-.checkin-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.checkin-choices { display: flex; flex-wrap: wrap; width: 75%; gap: 6px; margin: 0 0 12px; }
 .checkin-choices[hidden] { display: none; }
 .checkin-progress-bar { display: block; width: 100%; height: 10px; margin: -8px 0 24px; border: 0; border-radius: 20px; overflow: hidden; background: var(--border); accent-color: var(--purple); }
 .checkin-progress-bar[hidden] { display: none; }
 .checkin-progress-bar::-webkit-progress-bar { background: var(--border); }
 .checkin-progress-bar::-webkit-progress-value { background: var(--purple); }
 .checkin-progress-bar::-moz-progress-bar { background: var(--purple); }
-.checkin-choice { flex: 1 1 88px; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border: 2px solid var(--border); border-radius: 16px; background: var(--soft); color: var(--ink); font: inherit; cursor: pointer; }
+.checkin-choice { flex: 1 1 66px; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 7px; border: 2px solid var(--border); border-radius: 12px; background: var(--soft); color: var(--ink); font: inherit; cursor: pointer; }
 .checkin-choice:hover { border-color: var(--purple); }
 .checkin-choice:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
 .checkin-choice:disabled { opacity: .65; cursor: wait; }
-.checkin-choice-number { font-size: 1.5rem; font-weight: 700; line-height: 1; }
-.checkin-choice-label { font-size: .9rem; font-weight: 600; }
-.checkin-choice-meter { display: flex; align-items: end; gap: 3px; height: 24px; }
-.checkin-meter-segment { width: 7px; height: 8px; border: 1px solid var(--purple); border-radius: 2px; }
-.checkin-meter-segment:nth-child(2) { height: 12px; }
-.checkin-meter-segment:nth-child(3) { height: 16px; }
-.checkin-meter-segment:nth-child(4) { height: 20px; }
-.checkin-meter-segment:nth-child(5) { height: 24px; }
+.checkin-choice-number { font-size: 1.125rem; font-weight: 700; line-height: 1; }
+.checkin-choice-label { font-size: .85rem; line-height: 1.2; font-weight: 600; }
+.checkin-choice-meter { display: flex; align-items: end; gap: 2px; height: 18px; }
+.checkin-meter-segment { width: 5px; height: 6px; border: 1px solid var(--purple); border-radius: 2px; }
+.checkin-meter-segment:nth-child(2) { height: 9px; }
+.checkin-meter-segment:nth-child(3) { height: 12px; }
+.checkin-meter-segment:nth-child(4) { height: 15px; }
+.checkin-meter-segment:nth-child(5) { height: 18px; }
 .checkin-meter-segment.is-filled { background: var(--purple); }
 @media (max-width: 480px) {
-  .checkin-choices { gap: 6px; }
-  .checkin-choice { flex-basis: calc(33% - 6px); padding: 12px 6px; }
+  .checkin-choices { width: 100%; gap: 6px; }
+  .checkin-choice { flex-basis: calc(33% - 6px); padding: 9px 5px; }
 }
 
 .checkin-sleep { display: grid; gap: 12px; margin: 0 0 16px; }
@@ -741,3 +741,10 @@ button:disabled { box-shadow: none; transform: none; }
 #message-category-form { margin-bottom: 24px; }
 #message-category-form .message-active { display: flex; }
 #message-category-form input[type="checkbox"] { width: 18px; height: 18px; padding: 0; flex: 0 0 18px; accent-color: var(--purple); }
+
+/* Full check-in forms keep each question and its editable choices together. */
+.checkin-question-card { min-width: 0; border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin: 24px 0; }
+.checkin-question-card legend { max-width: 100%; padding: 0 6px; font-weight: 600; white-space: pre-wrap; }
+.checkin-choice[aria-pressed="true"] { border-color: var(--purple); background: var(--border); box-shadow: inset 0 0 0 1px var(--purple); }
+.checkin-text-answer { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; color: var(--ink); background: var(--soft); }
+textarea.checkin-text-answer { min-height: 100px; resize: vertical; }

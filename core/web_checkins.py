@@ -4,7 +4,7 @@ import asyncio
 
 from aiohttp import web
 
-from core.error_handling import handle_errors
+from core.error_handling import ValidationError, handle_errors
 
 
 class WebCheckinRoutes:
@@ -17,6 +17,37 @@ class WebCheckinRoutes:
     )
     def __init__(self, gateway):
         self.gateway = gateway
+        self.form_lock = asyncio.Lock()
+
+    # ERROR_HANDLING_EXCLUDE: Route failures are translated by gateway middleware.
+    async def checkin_form_api(self, request):
+        """Read or submit the signed-in user's full check-in form."""
+        uid, _ = await self.gateway.authenticated_account(request)
+        from checkins.checkin_data_manager import is_user_checkins_enabled
+        from communication.message_processing.conversation_flow_manager import conversation_manager
+
+        if not await asyncio.to_thread(is_user_checkins_enabled, uid):
+            raise web.HTTPBadRequest(text="Check-ins are off. Turn them on in Account.")
+        if request.method == "GET":
+            snapshot = await asyncio.to_thread(conversation_manager.current_checkin_form, uid)
+            if snapshot is None:
+                raise web.HTTPConflict(text="This check-in is no longer open. Reload to check its status.")
+            return web.json_response(snapshot)
+        data = await self.gateway.body(request)
+        if set(data) != {"revision", "answers"} or not isinstance(data.get("revision"), str):
+            raise web.HTTPBadRequest(text="Submit the displayed check-in form.")
+        # Serialize duplicate website submissions while the synchronous shared
+        # completion path performs storage; a stale revision cannot save twice.
+        async with self.form_lock:
+            try:
+                message, completed = await asyncio.to_thread(
+                    conversation_manager.submit_checkin_form, uid, data["revision"], data["answers"],
+                )
+            except ValidationError as error:
+                raise web.HTTPBadRequest(text=str(error)) from error
+        if not completed:
+            raise web.HTTPConflict(text=message)
+        return web.json_response({"completed": True, "message": message})
 
     # ERROR_HANDLING_EXCLUDE: Route failures are translated by gateway middleware.
     async def checkins_api(self, request):
@@ -199,5 +230,7 @@ class WebCheckinRoutes:
 def register_checkin_routes(app, gateway):
     """Register all check-in endpoints on a website gateway application."""
     routes = WebCheckinRoutes(gateway)
+    app.router.add_get("/api/checkins/form", routes.checkin_form_api)
+    app.router.add_post("/api/checkins/form", routes.checkin_form_api)
     app.router.add_get("/api/checkins", routes.checkins_api)
     app.router.add_post("/api/checkins", routes.checkins_api)

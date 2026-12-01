@@ -67,7 +67,7 @@ def test_signed_in_pages_keep_workspaces_separate_and_linked():
     assert "task-create-form" not in home.ids
 
     checkin = parse_page("checkin.html")
-    assert {"checkin-form", "checkin-answer", "checkin-skip", "checkin-cancel"} <= checkin.ids
+    assert {"checkin-form", "checkin-questions", "checkin-save", "checkin-cancel"} <= checkin.ids
     signed_in_hrefs = {"home.html", "app.html", "tasks.html", "notes.html", "messages.html", "insights.html"}
     assert "checkin.html" in home.hrefs
     assert "checkin.html" in insights.hrefs

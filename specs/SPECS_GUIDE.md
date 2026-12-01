@@ -113,6 +113,7 @@ Do not copy long guide sections into specs; link to them under **Related documen
 
 | Spec | Covers |
 |------|--------|
+| [website-checkin-form.md](website-checkin-form.md) | Full-page website check-ins, validation, and draft recovery |
 | [ai-user-context-isolation.md](ai-user-context-isolation.md) | AI cache identity boundaries, envelope ownership, and website deletion cleanup |
 | [messaging-quiet-hours-and-data-controls.md](messaging-quiet-hours-and-data-controls.md) | User schedules, explicit delivery choices, phone export/deletion and retention |
 | [whatsapp-meta-channel.md](whatsapp-meta-channel.md) | Direct Meta delivery, consent, separate paid plan, and template notifications |

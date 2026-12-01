@@ -7,7 +7,7 @@ import pytest_asyncio
 from aiohttp import CookieJar
 
 from communication.message_processing.flows.flow_constants import FLOW_CHECKIN
-from core.error_handling import error_handler
+from core.error_handling import ValidationError, error_handler
 from core.web_account_service import create_web_app
 from core.web_checkins import WebCheckinRoutes, register_checkin_routes
 from tests.unit.test_web_account_service import web_client
@@ -253,3 +253,131 @@ async def test_current_checkin_prompt_reads_the_open_question(monkeypatch):
         assert conversation_manager.current_checkin_prompt(user_id) is None
     finally:
         conversation_manager.user_states.pop(user_id, None)
+
+
+@pytest.fixture
+def full_checkin_flow(monkeypatch):
+    """Keep all form state in memory; completion never touches user files."""
+    from communication.message_processing.flows.checkin_flow import CheckinFlowMixin
+    from core.time_utilities import now_timestamp_full
+
+    manager = CheckinFlowMixin()
+    manager.user_states = {"form-user": {
+        "flow": FLOW_CHECKIN, "question_order": ["mood", "ate_breakfast", "daily_reflection"],
+        "current_question_index": 0, "data": {}, "started_at": now_timestamp_full(),
+    }}
+    monkeypatch.setattr(manager, "_expire_inactive_checkins", lambda _uid: None)
+    saved = []
+
+    def complete(uid, state):
+        saved.append(state["data"].copy())
+        manager.user_states.pop(uid)
+        return "Saved.", True
+
+    monkeypatch.setattr(manager, "_complete_checkin", complete)
+    return manager, saved
+
+
+def test_full_form_validates_all_answers_before_mutation(full_checkin_flow):
+    manager, saved = full_checkin_flow
+    snapshot = manager.current_checkin_form("form-user")
+    assert [q["key"] for q in snapshot["questions"]] == ["mood", "ate_breakfast", "daily_reflection"]
+    with pytest.raises(ValidationError):
+        manager.submit_checkin_form("form-user", snapshot["revision"], {
+            "mood": "4", "ate_breakfast": "invalid", "daily_reflection": None,
+        })
+    assert manager.user_states["form-user"]["data"] == {}
+    assert saved == []
+
+
+def test_full_form_rejects_stale_or_foreign_fields(full_checkin_flow):
+    manager, saved = full_checkin_flow
+    snapshot = manager.current_checkin_form("form-user")
+    with pytest.raises(ValidationError):
+        manager.submit_checkin_form("form-user", snapshot["revision"], {"other": "4"})
+    manager.user_states["form-user"]["data"]["mood"] = 2
+    with pytest.raises(ValidationError, match="changed"):
+        manager.submit_checkin_form("form-user", snapshot["revision"], {
+            "mood": "4", "ate_breakfast": "no", "daily_reflection": None,
+        })
+    assert saved == []
+
+
+def test_full_form_saves_once_and_does_not_execute_written_commands(full_checkin_flow):
+    manager, saved = full_checkin_flow
+    snapshot = manager.current_checkin_form("form-user")
+    answers = {"mood": "4", "ate_breakfast": "no", "daily_reflection": "/cancel"}
+    assert manager.submit_checkin_form("form-user", snapshot["revision"], answers) == ("Saved.", True)
+    assert saved == [{"mood": 4.0, "ate_breakfast": False, "daily_reflection": "/cancel"}]
+    with pytest.raises(ValidationError):
+        manager.submit_checkin_form("form-user", snapshot["revision"], answers)
+    assert len(saved) == 1
+
+
+def test_full_form_blank_answers_skip_and_preserve_prior_answers(full_checkin_flow):
+    manager, saved = full_checkin_flow
+    state = manager.user_states["form-user"]
+    state["current_question_index"] = 1
+    state["data"] = {"mood": 3.0}
+    snapshot = manager.current_checkin_form("form-user")
+    assert snapshot["answered"] == 1
+    manager.submit_checkin_form("form-user", snapshot["revision"], {"ate_breakfast": None, "daily_reflection": " "})
+    assert saved == [{"mood": 3.0, "ate_breakfast": "SKIPPED", "daily_reflection": "SKIPPED"}]
+
+
+async def test_full_form_routes_use_authenticated_user_and_reject_disabled(monkeypatch):
+    import json
+    import checkins.checkin_data_manager as checkin_data
+    from communication.message_processing.conversation_flow_manager import conversation_manager
+    from aiohttp import web
+
+    async def account(_request):
+        return "form-owner", {}
+
+    async def body(_request):
+        return {"revision": "r1", "answers": {"mood": "4"}}
+
+    calls = []
+    monkeypatch.setattr(checkin_data, "is_user_checkins_enabled", lambda uid: uid == "form-owner")
+    monkeypatch.setattr(conversation_manager, "current_checkin_form", lambda uid: {"revision": uid, "questions": []})
+    monkeypatch.setattr(conversation_manager, "submit_checkin_form", lambda *args: calls.append(args) or ("Saved.", True))
+    routes = WebCheckinRoutes(SimpleNamespace(authenticated_account=account, body=body))
+    response = await routes.checkin_form_api(SimpleNamespace(method="GET"))
+    assert response.text is not None
+    assert json.loads(response.text)["revision"] == "form-owner"
+    response = await routes.checkin_form_api(SimpleNamespace(method="POST"))
+    assert response.text is not None
+    assert json.loads(response.text)["completed"] is True
+    assert calls == [("form-owner", "r1", {"mood": "4"})]
+    monkeypatch.setattr(checkin_data, "is_user_checkins_enabled", lambda _uid: False)
+    with pytest.raises(web.HTTPBadRequest):
+        await routes.checkin_form_api(SimpleNamespace(method="POST"))
+    assert len(calls) == 1
+
+
+def test_full_form_storage_failure_retains_state_and_stable_retry_id(full_checkin_flow, monkeypatch):
+    import checkins.checkin_data_manager as checkin_data
+    from communication.message_processing.flows.checkin_flow import CheckinFlowMixin
+
+    manager, _saved = full_checkin_flow
+    monkeypatch.setattr(manager, "_complete_checkin", CheckinFlowMixin._complete_checkin.__get__(manager))
+    monkeypatch.setattr(manager, "_save_user_states", lambda: None)
+    monkeypatch.setattr(manager, "_generate_completion_message", lambda *_args: "Saved.")
+    monkeypatch.setattr(manager, "_clear_flow_state", lambda uid, **_kwargs: manager.user_states.pop(uid))
+    payloads = []
+
+    def store(_uid, payload):
+        payloads.append(payload)
+        return len(payloads) > 1
+
+    monkeypatch.setattr(checkin_data, "store_checkin_response", store)
+    snapshot = manager.current_checkin_form("form-user")
+    result = manager.submit_checkin_form("form-user", snapshot["revision"], {
+        "mood": "4", "ate_breakfast": "no", "daily_reflection": None,
+    })
+    assert result[1] is False
+    assert manager.user_states["form-user"]["data"]["mood"] == 4.0
+    retry = manager.current_checkin_form("form-user")
+    assert retry["questions"] == []
+    assert manager.submit_checkin_form("form-user", retry["revision"], {})[1] is True
+    assert payloads[0]["id"] == payloads[1]["id"]

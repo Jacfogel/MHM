@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/DIRECTORY_TREE.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-11-25 23:11:27
+> **Last Generated**: 2026-12-01 00:06:05
 > **Source**: `python development_tools/docs/generate_directory_tree.py` - Directory Tree Generator
 > **Audience**: Human developer and AI collaborators
 > **Purpose**: Visual representation of project directory structure
@@ -413,6 +413,7 @@ C:.
 |       sms-twilio-pilot.md
 |       SPECS_GUIDE.md
 |       SPEC_COVERAGE_MATRIX.md
+|       website-checkin-form.md
 |       whatsapp-meta-channel.md
 |
 +---storage

@@ -37,8 +37,10 @@ Retired document and rule names in historical entries refer to their Git history
 ### 2026-11-30 - Visual website check-ins
 
 - **Feature**: Added neutral visual scale cards, large yes/no targets, completed-question progress, and next-question focus in `website/checkin.html`, `website/checkin.js`, and `website/styles.css`. Existing API payloads, sleep controls, and written responses are preserved.
+- **Sizing follow-up**: Reduced response-card minimum height from 112px to 84px, desktop row width to 75%, and bar/number/spacing dimensions proportionally. Phone rows retain full available width for legibility.
+- **Audit follow-up**: Categorized form input failures as ValidationError and migrated the website handler/tests; narrowed optional response text before JSON parsing to resolve two Pyright warnings. Regenerated the function registry through docs.
 - **Documentation**: Updated [WEBSITE_GUIDE.md](../website/WEBSITE_GUIDE.md) with behaviour and manual verification steps.
-- **Validation**: Targeted JavaScript checks cover numeric scale submissions, progress semantics, and unconfirmed visual-answer recovery; browser appearance still requires manual verification.
+- **Full-page follow-up**: Website check-ins now show all remaining selected questions together with editable visual choices, explicit sleep periods, blank-answer skipping, and one Save check-in action. Shared form validation rejects stale revisions before changing answers and uses canonical completion/storage. Added the [website check-in form spec](../specs/website-checkin-form.md). Validation: 7 browser-script tests, 5 shared form tests, and 31 website-page checks passed; targeted Ruff and Pyright passed. Async route tests were blocked by the restricted Windows event-loop socket pair; browser appearance still requires manual verification.
 
 ### 2026-11-25 - Multi-user privacy and delivery foundations
 

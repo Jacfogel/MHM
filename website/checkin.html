@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex" />
   <title>Check-in — MHM</title>
   <link rel="icon" type="image/png" href="mhm-logo.png" />
-  <link rel="stylesheet" href="styles.css?v=visual-checkins-1" />
+  <link rel="stylesheet" href="styles.css?v=visual-checkins-3" />
   <script src="script.js?v=message-library-12" defer></script>
   <script src="app.js?v=social-account-intent-1" defer></script>
-  <script src="checkin.js?v=visual-checkins-1" defer></script>
+  <script src="checkin.js?v=visual-checkins-2" defer></script>
 </head>
 <body class="account-body">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -25,23 +25,13 @@
       <p id="checkin-status" class="form-status" role="status" aria-live="polite">Loading your check-in…</p>
       <div id="checkin-panel" class="account-panel" hidden>
         <p id="checkin-progress" class="field-hint"></p>
-        <progress id="checkin-progress-bar" class="checkin-progress-bar" aria-label="Questions completed" hidden></progress>
+        <progress id="checkin-progress-bar" class="checkin-progress-bar" aria-label="Questions answered on this page" hidden></progress>
         <p id="checkin-message" tabindex="-1" class="panel-description"></p>
         <p id="checkin-off" hidden>Check-ins are off. You can turn them on in <a href="app.html#checkins">Account</a>.</p>
         <form id="checkin-form" hidden>
-          <p id="checkin-choice-hint" class="field-hint" hidden>Choose one answer to save and continue. Use the scale described in the question.</p>
-          <div id="checkin-choices" class="checkin-choices" role="group" aria-labelledby="checkin-message" aria-describedby="checkin-choice-hint" hidden></div>
-          <div id="checkin-sleep" class="checkin-sleep" hidden>
-            <div id="checkin-sleep-chunks"></div>
-            <button id="checkin-sleep-add" class="plain-button" type="button">Add another sleep period</button>
-          </div>
-          <div id="checkin-answer-field" class="settings-field">
-            <label for="checkin-answer">Your answer</label>
-            <input id="checkin-answer" name="answer" maxlength="2000" required placeholder="A number, yes or no, or a short note" />
-          </div>
+          <div id="checkin-questions"></div>
           <div class="task-dialog-actions">
-            <button id="checkin-save" class="button" type="submit">Save answer</button>
-            <button id="checkin-skip" class="plain-button" type="button">Skip question</button>
+            <button id="checkin-save" class="button" type="submit">Save check-in</button>
             <button id="checkin-cancel" class="plain-button" type="button">Cancel check-in</button>
           </div>
         </form>

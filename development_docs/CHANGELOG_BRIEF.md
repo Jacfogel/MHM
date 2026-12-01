@@ -33,7 +33,7 @@ Guidelines:
 
 ### 2026-11-30 - Visual website check-ins **COMPLETED**
 
-- Added visual scale and yes/no cards, accessible question progress, and focus on the next prompt while preserving existing answer values.
+- Added visual scale and yes/no cards; all remaining check-in questions now appear on one page with editable choices, blank-answer skipping, and one validated submission. Response cards now use about 25% less height and desktop width. Audit follow-up categorizes validation errors, fixes response typing, and refreshes the function registry.
 
 ### 2026-11-25 - Multi-user privacy and delivery foundations **COMPLETED**
 

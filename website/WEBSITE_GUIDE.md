@@ -37,21 +37,27 @@ state without changing consent timestamps; current account/plan checks still run
 
 ## Visual check-in answers
 
-Website scale questions use five keyboard-accessible cards with numeric values,
-neutral Lowest-to-Highest captions, and increasing bar shapes. The question's
-own scale description defines what the numbers mean; high scores are never
-presented as universally good. Yes/no questions use large answer cards. Choosing
-a card saves immediately and advances through the existing check-in endpoint.
-The progress bar counts completed or skipped questions, excluding the current
-question. The next prompt receives focus after a successful card answer.
-Sleep and written answers retain their existing controls. Save failures preserve
-the question and its controls and explain that an answer may already be saved.
-No new answer fields or storage formats are introduced.
+The check-in page displays every remaining question in the selected check-in on
+one page. Answer cards use compact spacing and 84px minimum height; desktop
+answer rows occupy 75% of the available width, while phone rows use the full
+width to preserve readable labels. Scale questions use neutral numeric cards with increasing bars; yes/no
+questions use large cards. Selection is visibly marked and can be changed or
+cleared before Save check-in. Unanswered questions are skipped. Saving an entirely
+blank form requires confirmation. The progress bar counts answers entered on this
+page, not completed submissions. Earlier answers from another channel are preserved.
+Sleep periods are explicitly added (up to three); written answers remain available.
 
-Manual verification: open Check-in at desktop and phone widths; answer a scale
-and yes/no question using Tab and Enter; verify the progress bar and next prompt,
-then check that sleep, typed answers, skip, cancel, and completed/off states still
-work. Simulate a network failure and verify recovery guidance remains visible.
+The authenticated form endpoint returns the remaining questions and a revision.
+Submission validates the complete answer set before updating shared flow state and
+uses canonical check-in completion/storage. Changed or expired forms are rejected.
+Written answers do not execute chat commands. Failed submissions retain browser
+drafts and show recovery guidance; reload to check current saved state before
+repeating an uncertain submission. Discord and email retain their conversational flow.
+See [website-checkin-form.md](../specs/website-checkin-form.md).
+
+Manual verification: use desktop/phone layouts and keyboard navigation to select,
+revise, clear, and submit multiple answers. Check sleep periods, blank skips,
+completion, cancellation, disabled states, stale forms, and network-failure recovery.
 
 ## 1. Local preview
 

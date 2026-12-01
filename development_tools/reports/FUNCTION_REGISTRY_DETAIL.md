@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-11-25 23:10:29
+> **Last Generated**: 2026-12-01 00:05:03
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -16,16 +16,16 @@
 
 ### **Function Documentation Coverage: 89.0% [WARNING] NEEDS ATTENTION**
 - **Files Scanned**: 335
-- **Functions Found**: 3383
-- **Methods Found**: 1750
+- **Functions Found**: 3386
+- **Methods Found**: 1753
 - **Classes Found**: 303
-- **Total Items**: 5133
-- **Functions Documented**: 3011
-- **Methods Documented**: 1556
+- **Total Items**: 5139
+- **Functions Documented**: 3014
+- **Methods Documented**: 1559
 - **Classes Documented**: 230
-- **Total Documented**: 4567
+- **Total Documented**: 4573
 - **Template-Generated**: 82
-- **Last Updated**: 2026-11-25
+- **Last Updated**: 2026-12-01
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
 
@@ -39,10 +39,10 @@
 
 ## Function Categories
 
-### **Core System Functions** (712)
+### **Core System Functions** (713)
 Core system utilities, configuration, error handling, and data management functions.
 
-### **Communication Functions** (955)
+### **Communication Functions** (957)
 Bot implementations, channel management, and communication utilities.
 
 ### **User Interface Functions** (571)
@@ -3624,8 +3624,10 @@ Returns:
     List of question keys in selected order
 - [OK] `_start_dynamic_checkin(self, user_id)` - Start a dynamic check-in flow based on user preferences with weighted question selection
 - [OK] `_validate_response(self, question_key, response, user_id)` - Validate user response based on question type using dynamic manager
+- [OK] `current_checkin_form(self, user_id)` - Expose the remaining selected questions without advancing the shared flow.
 - [OK] `current_checkin_prompt(self, user_id)` - Return the open check-in question, or None when no check-in is active.
 - [OK] `get_first_checkin_question_text(self, user_id)` - Public API: first weighted check-in question text for a user (no active flow).
+- [OK] `submit_checkin_form(self, user_id, revision, answers)` - Validate every answer before updating state and using canonical completion.
 **Classes:**
 - [MISSING] `CheckinFlowMixin` - No description
   - [OK] `CheckinFlowMixin._checkin_command_unavailable(self, user_id, command)` - Explain a read-command failure without ending the active check-in.
@@ -3650,8 +3652,10 @@ Returns:
     List of question keys in selected order
   - [OK] `CheckinFlowMixin._start_dynamic_checkin(self, user_id)` - Start a dynamic check-in flow based on user preferences with weighted question selection
   - [OK] `CheckinFlowMixin._validate_response(self, question_key, response, user_id)` - Validate user response based on question type using dynamic manager
+  - [OK] `CheckinFlowMixin.current_checkin_form(self, user_id)` - Expose the remaining selected questions without advancing the shared flow.
   - [OK] `CheckinFlowMixin.current_checkin_prompt(self, user_id)` - Return the open check-in question, or None when no check-in is active.
   - [OK] `CheckinFlowMixin.get_first_checkin_question_text(self, user_id)` - Public API: first weighted check-in question text for a user (no active flow).
+  - [OK] `CheckinFlowMixin.submit_checkin_form(self, user_id, revision, answers)` - Validate every answer before updating state and using canonical completion.
 
 #### `communication/message_processing/flows/flow_command_helpers.py`
 **Functions:**
@@ -6002,12 +6006,14 @@ its methods as routes.
 #### `core/web_checkins.py`
 **Functions:**
 - [OK] `__init__(self, gateway)` - Special Python method
+- [OK] `checkin_form_api(self, request)` - Read or submit the signed-in user's full check-in form.
 - [OK] `checkins_api(self, request)` - Start or answer the signed-in user's check-in in the browser.
 - [OK] `register_checkin_routes(app, gateway)` - Register all check-in endpoints on a website gateway application.
 - [OK] `view(message)` - Return the browser check-in state.
 **Classes:**
 - [OK] `WebCheckinRoutes` - Handle the check-in route family using shared gateway infrastructure.
   - [OK] `WebCheckinRoutes.__init__(self, gateway)` - Special Python method
+  - [OK] `WebCheckinRoutes.checkin_form_api(self, request)` - Read or submit the signed-in user's full check-in form.
   - [OK] `WebCheckinRoutes.checkins_api(self, request)` - Start or answer the signed-in user's check-in in the browser.
 
 #### `core/web_gateway_runtime.py`
