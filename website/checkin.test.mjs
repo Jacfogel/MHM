@@ -130,11 +130,13 @@ test('all questions appear together and changing choices does not submit', async
   assert.equal(screen.nodes.get('checkin-message').textContent, 'Thanks.');
 });
 
-test('clear resets a selected answer and draft text survives failed submission', async () => {
+test('pressing a selected card clears it and draft text survives failed submission', async () => {
   const screen = await page(fetchForm(() => { throw new Error('offline'); }));
   const mood = cards(screen)[0];
   mood.childNodes[1].childNodes[2].listeners.click();
-  mood.childNodes.at(-1).listeners.click();
+  mood.childNodes[1].childNodes[2].listeners.click();
+  assert.equal(mood.childNodes[1].childNodes[2].attributes['aria-pressed'], 'false');
+  assert.equal(mood.childNodes.length, 2);
   assert.equal(screen.nodes.get('checkin-progress-bar').value, 0);
   const note = cards(screen)[2].childNodes[1];
   note.value = '  Still here  ';
@@ -192,4 +194,17 @@ test('expired sessions redirect and hide the form', async () => {
   const screen = await page(() => Response.json({ error: 'expired' }, { status: 401 }));
   assert.equal(screen.signedOut(), 1);
   assert.deepEqual(screen.navigation, ['login.html']);
+});
+
+
+test('yes/no cards can be deselected and submit as skipped', async () => {
+  const screen = await page(fetchForm());
+  const yesNo = cards(screen)[1].childNodes[1].childNodes;
+  yesNo[1].listeners.click();
+  assert.equal(yesNo[1].attributes['aria-pressed'], 'true');
+  yesNo[1].listeners.click();
+  assert.equal(yesNo[1].attributes['aria-pressed'], 'false');
+  assert.equal(screen.nodes.get('checkin-progress-bar').value, 0);
+  await screen.nodes.get('checkin-form').listeners.submit({ preventDefault() {} });
+  assert.equal(screen.requests.at(-1).body.answers.breakfast, null);
 });

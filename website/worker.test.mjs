@@ -449,3 +449,34 @@ test('phone enrollment routes reach the gateway for reads and connection changes
     assert.deepEqual(calls, [['/api/sms/enrollment', 'GET'], ['/api/sms/enrollment', 'POST'], ['/api/whatsapp/enrollment', 'GET'], ['/api/whatsapp/enrollment', 'POST']]);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('full-page check-in forms proxy GET and POST while rejecting other methods and origins', async () => {
+  const originalFetch = globalThis.fetch;
+  const forwarded = [];
+  globalThis.fetch = async (target, options) => {
+    forwarded.push({ path: target.pathname, method: options.method, cookie: options.headers.get('Cookie') });
+    assert.equal(options.headers.get('X-MHM-Proxy-Secret'), env.MHM_API_SECRET);
+    if (options.method === 'POST') {
+      assert.deepEqual(JSON.parse(new TextDecoder().decode(options.body)), { revision: 'r1', answers: { mood: '4' } });
+    }
+    return Response.json({ ok: true });
+  };
+  try {
+    const get = await worker.fetch(new Request(url + '/api/checkins/form', { headers: { Cookie: 'mhm_session=test' } }), env);
+    assert.equal(get.status, 200);
+    assert.equal(get.headers.get('Cache-Control'), 'no-store');
+    const submit = new Request(url + '/api/checkins/form', {
+      method: 'POST', headers: { Origin: url, 'Content-Type': 'application/json', Cookie: 'mhm_session=test' },
+      body: JSON.stringify({ revision: 'r1', answers: { mood: '4' } }),
+    });
+    assert.equal((await worker.fetch(submit, env)).status, 200);
+    assert.deepEqual(forwarded, [
+      { path: '/api/checkins/form', method: 'GET', cookie: 'mhm_session=test' },
+      { path: '/api/checkins/form', method: 'POST', cookie: 'mhm_session=test' },
+    ]);
+    assert.equal((await worker.fetch(new Request(url + '/api/checkins/form', { method: 'DELETE' }), env)).status, 405);
+    assert.equal((await worker.fetch(post('/api/checkins/form', 'https://other.example'), env)).status, 403);
+    assert.equal(forwarded.length, 2);
+  } finally { globalThis.fetch = originalFetch; }
+});

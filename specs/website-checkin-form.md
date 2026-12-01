@@ -2,7 +2,7 @@
 
 > **File**: `specs/website-checkin-form.md`  
 > **Purpose**: Full-page check-in selection, submission, and draft recovery  
-> **Last Updated**: 2026-11-30  
+> **Last Updated**: 2026-12-01  
 > **Implementation**: `website/checkin.html`, `website/checkin.js`, `core/web_checkins.py`, `communication/message_processing/flows/checkin_flow.py`  
 > **Automated tests**: `website/checkin.test.mjs`, `tests/unit/test_web_checkins.py`
 
@@ -15,6 +15,8 @@
 - THEN all remaining questions in the selected check-in SHALL appear together
 - AND any earlier channel answers SHALL be preserved
 - AND visual scale and yes/no selections SHALL remain editable until Save check-in
+- AND activating an already selected card SHALL deselect it and update progress
+- AND questions SHALL NOT display a separate Clear / skip button
 - AND blank answers SHALL be skipped, with confirmation if every displayed answer is blank
 - AND sleep periods SHALL require explicit addition instead of saving default times silently
 
@@ -29,6 +31,7 @@
 - AND written answers SHALL never be interpreted as commands
 - AND website submissions SHALL be serialized to prevent duplicate form saves
 - AND disabled accounts/features SHALL not submit through the form endpoint
+- AND the public Worker SHALL proxy GET and POST for `/api/checkins/form`, preserving authentication and origin checks
 
 ### Requirement: Preserve uncertain-save recovery
 

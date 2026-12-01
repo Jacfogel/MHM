@@ -18,6 +18,7 @@ const routes = new Map([
   ['/api/tasks', ['GET', 'POST']],
   ['/api/actions', 'POST'],
   ['/api/checkins', ['GET', 'POST']],
+  ['/api/checkins/form', ['GET', 'POST']],
   ['/api/chat', ['GET', 'POST']],
   ['/api/chat/reactions', 'POST'],
   ['/api/messages', ['GET', 'POST']],

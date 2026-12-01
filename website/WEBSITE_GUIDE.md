@@ -42,12 +42,17 @@ one page. Answer cards use compact spacing and 84px minimum height; desktop
 answer rows occupy 75% of the available width, while phone rows use the full
 width to preserve readable labels. Scale questions use neutral numeric cards with increasing bars; yes/no
 questions use large cards. Selection is visibly marked and can be changed or
-cleared before Save check-in. Unanswered questions are skipped. Saving an entirely
+cleared by clicking the selected card again before Save check-in. There are no
+separate Clear / skip buttons; erase written answers or remove sleep periods to
+leave those questions unanswered. Unanswered questions are skipped. Saving an entirely
 blank form requires confirmation. The progress bar counts answers entered on this
 page, not completed submissions. Earlier answers from another channel are preserved.
 Sleep periods are explicitly added (up to three); written answers remain available.
 
-The authenticated form endpoint returns the remaining questions and a revision.
+The authenticated `/api/checkins/form` endpoint returns the remaining questions
+and a revision. It must be present in both the Python gateway and the Worker
+route allowlist; deploy the Worker and load the updated gateway before verifying
+the public website.
 Submission validates the complete answer set before updating shared flow state and
 uses canonical check-in completion/storage. Changed or expired forms are rejected.
 Written answers do not execute chat commands. Failed submissions retain browser

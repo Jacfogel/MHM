@@ -134,14 +134,14 @@
     legend.textContent = question.text;
     section.appendChild(legend);
     let read;
-    let clear;
     if (question.type === 'scale_1_5' || question.type === 'yes_no') {
       const group = document.createElement('div');
       group.className = 'checkin-choices';
       let selected = '';
       const buttons = [];
       const choose = value => {
-        selected = value;
+        // Pressing the active card again leaves this question unanswered.
+        selected = selected === value ? '' : value;
         for (const [button, answer] of buttons) button.setAttribute('aria-pressed', String(answer === selected));
         updateProgress();
       };
@@ -156,7 +156,6 @@
       }
       section.appendChild(group);
       read = () => selected;
-      clear = () => choose('');
     } else if (question.type === 'time_pair') {
       const chunks = document.createElement('div');
       chunks.className = 'checkin-sleep';
@@ -176,7 +175,6 @@
         const [h, m, a, wh, wm, wa] = [...row.querySelectorAll('select')].map(select => select.value);
         return `${h}:${m} ${a}-${wh}:${wm} ${wa}`;
       }).join('; ');
-      clear = () => { chunks.replaceChildren(); refresh(); };
     } else {
       const input = document.createElement(question.type === 'optional_text' ? 'textarea' : 'input');
       input.id = `checkin-answer-${index}`;
@@ -187,14 +185,7 @@
       input.addEventListener('input', updateProgress);
       section.appendChild(input);
       read = () => input.value.trim();
-      clear = () => { input.value = ''; updateProgress(); };
     }
-    const skip = document.createElement('button');
-    skip.type = 'button';
-    skip.className = 'plain-button';
-    skip.textContent = 'Clear / skip';
-    skip.addEventListener('click', () => { if (!sending) clear(); });
-    section.appendChild(skip);
     fields.set(question.key, { read });
     questions.appendChild(section);
   }
