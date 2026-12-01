@@ -60,7 +60,7 @@ async function page(fetchImpl) {
     'checkin-status', 'checkin-panel', 'checkin-progress', 'checkin-message', 'checkin-off',
     'checkin-form', 'checkin-choices', 'checkin-sleep', 'checkin-sleep-chunks',
     'checkin-sleep-add', 'checkin-answer-field', 'checkin-answer', 'checkin-save',
-    'checkin-skip', 'checkin-cancel',
+    'checkin-skip', 'checkin-cancel', 'checkin-progress-bar', 'checkin-choice-hint',
   ];
   const nodes = new Map(ids.map(id => [id, element(id === 'checkin-form' ? 'form' : 'div')]));
   const document = {
@@ -231,4 +231,32 @@ test('check-in actions stay single-flight while an answer is saving', () => {
   assert.match(source, /form\.setAttribute\('aria-busy', 'true'\)/);
   assert.match(source, /form\.querySelectorAll\('button, input, select'\)/);
   assert.match(source, /finally \{\s*setBusy\(false\)/);
+});
+
+
+test('visual scales keep neutral labels, numeric answers and completed-question progress', async () => {
+  const screen = await page(async () => Response.json({ enabled: true, active: true,
+    index: 2, total: 4, question_type: 'scale_1_5', message: 'How stressed are you?' }));
+  const buttons = screen.nodes.get('checkin-choices').childNodes;
+  assert.equal(buttons[0].attributes['aria-label'], '1 of 5: Lowest');
+  assert.equal(buttons[4].attributes['aria-label'], '5 of 5: Highest');
+  assert.equal(buttons[4].childNodes[0].attributes['aria-hidden'], 'true');
+  assert.equal(buttons[4].childNodes[0].childElementCount, 5);
+  assert.equal(screen.nodes.get('checkin-progress-bar').value, 1);
+  assert.equal(screen.nodes.get('checkin-progress-bar').max, 4);
+  assert.equal(screen.nodes.get('checkin-progress-bar').hidden, false);
+});
+
+test('failed visual answers retain choices and explain unconfirmed saves', async () => {
+  const screen = await page(async request => {
+    if (request.method === 'GET') return Response.json({ enabled: true, active: true,
+      index: 1, total: 1, question_type: 'yes_no', message: 'Did you eat breakfast?' });
+    throw new Error('offline');
+  });
+  await screen.nodes.get('checkin-choices').childNodes[0].listeners.click();
+  assert.deepEqual(screen.requests.at(-1).body, { action: 'answer', answer: 'yes' });
+  assert.equal(screen.nodes.get('checkin-form').hidden, false);
+  assert.equal(screen.nodes.get('checkin-choices').childElementCount, 2);
+  assert.match(screen.nodes.get('checkin-status').textContent, /may already be saved/);
+  assert.equal(screen.nodes.get('checkin-form').attributes['aria-busy'], undefined);
 });

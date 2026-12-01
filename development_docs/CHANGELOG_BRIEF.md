@@ -31,6 +31,10 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-11-30 - Visual website check-ins **COMPLETED**
+
+- Added visual scale and yes/no cards, accessible question progress, and focus on the next prompt while preserving existing answer values.
+
 ### 2026-11-25 - Multi-user privacy and delivery foundations **COMPLETED**
 
 - Hardened AI cache and context ownership, removed private previews from diagnostics, and cleared user-scoped AI runtime state after website deletion. All 213 regression tests and targeted style/type checks passed. Recovered the roadmap into the project; the wider multi-user roadmap remains active.
@@ -73,9 +77,3 @@ Guidelines:
 ### 2026-11-23 - Setup delivery and paid phone enrollment **COMPLETED**
 - Audit follow-up corrected the outdated website assertion and five billing-test type findings; all 44 affected tests passed and full-project Pyright is clean.
 - Fixed setup delivery layout, conditional connection controls, recovery errors, and paid phone checkout returning to verification.
-
-### 2026-11-21 - Direct Meta WhatsApp channel and separate plan **COMPLETED**
-
-- Added direct Meta Cloud API delivery, signed webhook verification, independent WhatsApp phone consent/LINK proof, STOP/START, durable inbound deduplication, delivery/read receipts, shared task/check-in reply routing, and website/desktop channel selection.
-- Added a separate $20 CAD/month WhatsApp plan and Stripe price configuration; SMS and WhatsApp require their own active live-paid tier. Outside the reply window, an approved generic notification invites OPEN to read saved text. Updated the behavior spec, operator guide, configuration, and user-data documentation.
-- Validation: 110 channel/billing/UI checks and 156 website/settings/orchestration checks passed; 65 website JavaScript checks and a final 37-check WhatsApp/UI batch passed. Style and targeted type checks passed with zero warnings; doc-sync completed successfully. Local-network test runs required execution outside the restricted environment. Meta credentials, template approval, HTTPS webhook, live Stripe price setup, and phone validation remain operator follow-ups in TODO.md; live WhatsApp is disabled by default. Activation follow-up created and privately configured the live $20 CAD/month Stripe price with purchases disabled, generated the private webhook verification secret, and added/read-back verified the exact WhatsApp path on the existing Cloudflare tunnel. Meta sign-in is complete. The existing Facebook Login app cannot add WhatsApp; the MHM Messaging business portfolio and WhatsApp app were created with explicit owner authorization for the submitted contact details and terms. The separately presented WhatsApp Platform/Cloud API agreement was accepted with explicit authorization. Meta production setup is available and its test sender is provisioned; the owner-authorized access token was saved privately and a read-only API call confirmed the Meta test sender is connected. The intended production sender is the existing Twilio SMS number. Real inbound webhooks require publishing the app. Meta now restricts the account pending business verification; the owner confirms MHM is unregistered, so no verification was submitted. The app secret still needs owner re-authentication. Template approval, production sender registration, live validation, portal inclusion, and purchase activation remain pending; the running MHM service was not restarted. Follow-up found the dashboard token rejected with HTTP 401 / Meta code 190 and the app-secret password prompt still open. Prepared local privacy/data-page disclosures for WhatsApp sharing and retained transport records; deployment remains pending. Audit follow-up on 2026-11-23 cleared the docstring, registry, error-typing, duplicate, unused-entry-point, test, and Pyright findings; the fresh Tier 3 audit passed 6,772 parallel and 127 serial tests with all static-analysis tracks clean.

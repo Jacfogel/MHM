@@ -1,7 +1,7 @@
 {
   "generated_by": "analyze_config - Development Tools",
-  "last_generated": "2026-11-25 23:18:05",
-  "timestamp": "2026-11-25T23:18:05",
+  "last_generated": "2026-11-30 22:03:30",
+  "timestamp": "2026-11-30T22:03:30",
   "tool_name": "analyze_config",
   "domain": "config",
   "source": "python development_tools/config/analyze_config.py",

@@ -343,6 +343,29 @@ button[aria-busy="true"] { cursor: wait; }
 #checkin-message { white-space: pre-wrap; }
 .checkin-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .checkin-choices[hidden] { display: none; }
+.checkin-progress-bar { display: block; width: 100%; height: 10px; margin: -8px 0 24px; border: 0; border-radius: 20px; overflow: hidden; background: var(--border); accent-color: var(--purple); }
+.checkin-progress-bar[hidden] { display: none; }
+.checkin-progress-bar::-webkit-progress-bar { background: var(--border); }
+.checkin-progress-bar::-webkit-progress-value { background: var(--purple); }
+.checkin-progress-bar::-moz-progress-bar { background: var(--purple); }
+.checkin-choice { flex: 1 1 88px; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border: 2px solid var(--border); border-radius: 16px; background: var(--soft); color: var(--ink); font: inherit; cursor: pointer; }
+.checkin-choice:hover { border-color: var(--purple); }
+.checkin-choice:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+.checkin-choice:disabled { opacity: .65; cursor: wait; }
+.checkin-choice-number { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.checkin-choice-label { font-size: .9rem; font-weight: 600; }
+.checkin-choice-meter { display: flex; align-items: end; gap: 3px; height: 24px; }
+.checkin-meter-segment { width: 7px; height: 8px; border: 1px solid var(--purple); border-radius: 2px; }
+.checkin-meter-segment:nth-child(2) { height: 12px; }
+.checkin-meter-segment:nth-child(3) { height: 16px; }
+.checkin-meter-segment:nth-child(4) { height: 20px; }
+.checkin-meter-segment:nth-child(5) { height: 24px; }
+.checkin-meter-segment.is-filled { background: var(--purple); }
+@media (max-width: 480px) {
+  .checkin-choices { gap: 6px; }
+  .checkin-choice { flex-basis: calc(33% - 6px); padding: 12px 6px; }
+}
+
 .checkin-sleep { display: grid; gap: 12px; margin: 0 0 16px; }
 .checkin-sleep[hidden] { display: none; }
 .checkin-sleep-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }

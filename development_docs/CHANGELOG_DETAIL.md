@@ -34,6 +34,12 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-11-30 - Visual website check-ins
+
+- **Feature**: Added neutral visual scale cards, large yes/no targets, completed-question progress, and next-question focus in `website/checkin.html`, `website/checkin.js`, and `website/styles.css`. Existing API payloads, sleep controls, and written responses are preserved.
+- **Documentation**: Updated [WEBSITE_GUIDE.md](../website/WEBSITE_GUIDE.md) with behaviour and manual verification steps.
+- **Validation**: Targeted JavaScript checks cover numeric scale submissions, progress semantics, and unconfirmed visual-answer recovery; browser appearance still requires manual verification.
+
 ### 2026-11-25 - Multi-user privacy and delivery foundations
 
 - **Audit follow-up**: Regenerated the function registry through `docs`, categorized the two submission-metadata failures as `DataError`, and added a regression proving invalid metadata leaves the attempt unresolved. Normalized roadmap ASCII/headings and repository links; replaced Page-only links with HTTPS URLs. Preserved the documented numbering exemption for behavior specs. All 16 focused data-control tests and targeted Ruff/Pyright pass. Fresh registry/error-handling analyses and doc-sync subchecks report zero findings, including zero markdown link-target hints. Summary reports were refreshed from these targeted results and existing audit data; the full audit was not rerun.

@@ -35,6 +35,24 @@ The response contains counts, not message content or other accounts' records.
 Retrying a successful phone connection after a lost response reports its saved
 state without changing consent timestamps; current account/plan checks still run.
 
+## Visual check-in answers
+
+Website scale questions use five keyboard-accessible cards with numeric values,
+neutral Lowest-to-Highest captions, and increasing bar shapes. The question's
+own scale description defines what the numbers mean; high scores are never
+presented as universally good. Yes/no questions use large answer cards. Choosing
+a card saves immediately and advances through the existing check-in endpoint.
+The progress bar counts completed or skipped questions, excluding the current
+question. The next prompt receives focus after a successful card answer.
+Sleep and written answers retain their existing controls. Save failures preserve
+the question and its controls and explain that an answer may already be saved.
+No new answer fields or storage formats are introduced.
+
+Manual verification: open Check-in at desktop and phone widths; answer a scale
+and yes/no question using Tab and Enter; verify the progress bar and next prompt,
+then check that sleep, typed answers, skip, cancel, and completed/off states still
+work. Simulate a network failure and verify recovery guidance remains visible.
+
 ## 1. Local preview
 
 From the project root, with `.venv` activated:

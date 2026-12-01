@@ -2,6 +2,8 @@
   const status = document.getElementById('checkin-status');
   const panel = document.getElementById('checkin-panel');
   const progress = document.getElementById('checkin-progress');
+  const progressBar = document.getElementById('checkin-progress-bar');
+  const choiceHint = document.getElementById('checkin-choice-hint');
   const message = document.getElementById('checkin-message');
   const off = document.getElementById('checkin-off');
   const form = document.getElementById('checkin-form');
@@ -53,6 +55,11 @@
       ? ''
       : (result.message || (result.active ? '' : 'When you are ready, start a short check-in.'));
     progress.textContent = result.active && result.index && result.total ? `Question ${result.index} of ${result.total}` : '';
+    // Count answered/skipped questions, not the question still on screen.
+    const hasProgress = result.active && Number.isInteger(result.index) && Number.isInteger(result.total) && result.total > 0 && result.index >= 1 && result.index <= result.total;
+    progressBar.hidden = !hasProgress;
+    progressBar.max = hasProgress ? result.total : 1;
+    progressBar.value = hasProgress ? result.index - 1 : 0;
     off.hidden = result.enabled !== false;
     form.hidden = !result.active;
     answer.value = '';
@@ -60,11 +67,30 @@
     showStatus('');
   }
 
-  function choiceButton(label, value) {
+  function choiceButton(label, value, level = null) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'button button-small';
-    button.textContent = label;
+    button.className = 'checkin-choice';
+    button.setAttribute('aria-label', level === null ? label : `${value} of 5: ${label}`);
+    if (level !== null) {
+      // Neutral bars express magnitude without implying high scores are healthier.
+      const meter = document.createElement('span');
+      meter.className = 'checkin-choice-meter';
+      meter.setAttribute('aria-hidden', 'true');
+      for (let segment = 1; segment <= 5; segment += 1) {
+        const bar = document.createElement('span');
+        bar.className = segment <= level ? 'checkin-meter-segment is-filled' : 'checkin-meter-segment';
+        meter.appendChild(bar);
+      }
+      const number = document.createElement('span');
+      number.className = 'checkin-choice-number';
+      number.textContent = value;
+      button.append(meter, number);
+    }
+    const caption = document.createElement('span');
+    caption.className = 'checkin-choice-label';
+    caption.textContent = label;
+    button.appendChild(caption);
     button.addEventListener('click', () => send({ action: 'answer', answer: value }));
     return button;
   }
@@ -135,7 +161,8 @@
     const sleep = type === 'time_pair';
     const typed = type !== 'scale_1_5' && type !== 'yes_no' && !sleep;
     if (type === 'scale_1_5') {
-      for (let number = 1; number <= 5; number += 1) choices.appendChild(choiceButton(String(number), String(number)));
+      const labels = ['Lowest', 'Low', 'Middle', 'High', 'Highest'];
+      for (let number = 1; number <= 5; number += 1) choices.appendChild(choiceButton(labels[number - 1], String(number), number));
     } else if (type === 'yes_no') {
       choices.appendChild(choiceButton('Yes', 'yes'));
       choices.appendChild(choiceButton('No', 'no'));
@@ -148,6 +175,7 @@
     save.hidden = type === 'scale_1_5' || type === 'yes_no';
     answer.required = typed;
     choices.hidden = choices.childElementCount === 0;
+    choiceHint.hidden = choices.hidden;
   }
 
   async function send(payload) {
@@ -156,6 +184,7 @@
     showStatus(payload.action === 'start' ? 'Starting your check-in…' : 'Saving…');
     try {
       show(await api('/api/checkins', 'POST', payload));
+      if (!form.hidden) message.focus();
     } catch (error) {
       showStatus(error.message, true);
     } finally {
