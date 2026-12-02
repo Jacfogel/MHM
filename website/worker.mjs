@@ -10,6 +10,7 @@ const routes = new Map([
   ['/api/auth/oauth/providers', 'GET'],
   ['/api/auth/discord/start', 'GET'], ['/api/auth/discord/callback', 'GET'],
   ['/api/settings', ['GET', 'POST']],
+  ['/api/privacy/memory', ['GET', 'POST']],
   ['/api/sms/enrollment', ['GET', 'POST']],
   ['/api/whatsapp/enrollment', ['GET', 'POST']],
   ['/api/insights', 'GET'],
@@ -24,7 +25,7 @@ const routes = new Map([
   ['/api/messages', ['GET', 'POST']],
   ['/api/notes', ['GET', 'POST']],
 ]);
-const assets = new Set(['/', '/index.html', '/login', '/login.html', '/home', '/home.html', '/setup', '/setup.html', '/app', '/app.html', '/account-settings', '/account-settings.html', '/integrations', '/integrations.html', '/tasks', '/tasks.html', '/notes', '/notes.html', '/insights', '/insights.html', '/messages', '/messages.html', '/checkin', '/checkin.html', '/privacy', '/privacy.html', '/terms', '/terms.html', '/data', '/data.html', '/styles.css', '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2', '/fonts/nunito-latin.woff2', '/fonts/nunito-latin-ext.woff2', '/script.js', '/auth.js', '/app.js', '/home.js', '/setup.js', '/settings.js', '/phone-input.js', '/sms-enrollment.js', '/whatsapp-enrollment.js', '/tasks.js', '/notes.js', '/insights.js', '/integrations.js', '/messages.js', '/checkin.js', '/mhm-logo.png']);
+const assets = new Set(['/', '/index.html', '/login', '/login.html', '/home', '/home.html', '/setup', '/setup.html', '/app', '/app.html', '/account-settings', '/account-settings.html', '/integrations', '/integrations.html', '/tasks', '/tasks.html', '/notes', '/notes.html', '/insights', '/insights.html', '/messages', '/messages.html', '/checkin', '/checkin.html', '/privacy', '/privacy.html', '/terms', '/terms.html', '/data', '/data.html', '/styles.css', '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2', '/fonts/nunito-latin.woff2', '/fonts/nunito-latin-ext.woff2', '/script.js', '/auth.js', '/app.js', '/memory.js', '/home.js', '/setup.js', '/settings.js', '/phone-input.js', '/sms-enrollment.js', '/whatsapp-enrollment.js', '/tasks.js', '/notes.js', '/insights.js', '/integrations.js', '/messages.js', '/checkin.js', '/mhm-logo.png']);
 const csp = "default-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 function secured(response, api = false) {
@@ -98,7 +99,7 @@ export default {
           const { done, value } = await reader.read();
           if (done) break;
           size += value.byteLength;
-          const maxBody = stripeWebhook ? 65536 : url.pathname === '/api/settings' ? 32768 : url.pathname.startsWith('/api/tasks') ? 8192 : url.pathname.startsWith('/api/notes') ? 131072 : 4096;
+          const maxBody = stripeWebhook ? 65536 : url.pathname === '/api/settings' ? 32768 : url.pathname === '/api/privacy/memory' ? 16384 : url.pathname.startsWith('/api/tasks') ? 8192 : url.pathname.startsWith('/api/notes') ? 131072 : 4096;
           if (size > maxBody) {
             await reader.cancel();
             return error('This request is too large.', 413);

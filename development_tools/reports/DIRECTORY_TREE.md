@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/DIRECTORY_TREE.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-01 00:06:05
+> **Last Generated**: 2026-12-02 02:06:49
 > **Source**: `python development_tools/docs/generate_directory_tree.py` - Directory Tree Generator
 > **Audience**: Human developer and AI collaborators
 > **Purpose**: Visual representation of project directory structure
@@ -187,12 +187,12 @@ C:.
 |   |   |   |   __init__.py
 |   |   |   |
 |   |   +---whatsapp
-|   |   |   |   bot.py
-|   |   |   |   server.py
-|   |   |   |   transport.py
-|   |   |   |   WHATSAPP_GUIDE.md
-|   |   |   |   __init__.py
-|   |   |   |
+|   |   |       bot.py
+|   |   |       server.py
+|   |   |       transport.py
+|   |   |       WHATSAPP_GUIDE.md
+|   |   |       __init__.py
+|   |   |
 |   +---core
 |   |   |   channel_monitor.py
 |   |   |   channel_orchestrator.py
@@ -287,6 +287,7 @@ C:.
 |   |   ui_management.py
 |   |   USER_DATA_MODEL.md
 |   |   user_identity.py
+|   |   user_lifecycle.py
 |   |   user_lookup.py
 |   |   user_management.py
 |   |   web_account_service.py
@@ -297,6 +298,7 @@ C:.
 |   |   web_health.py
 |   |   web_messages.py
 |   |   web_notes.py
+|   |   web_privacy.py
 |   |   web_settings.py
 |   |   web_sms.py
 |   |   web_tasks.py
@@ -775,6 +777,7 @@ C:.
 |   |   |   test_conversational_context_envelope.py
 |   |   |   test_conversation_coherence.py
 |   |   |   test_conversation_flow_reminder_helpers.py
+|   |   |   test_conversation_memory_controls.py
 |   |   |   test_core_ids.py
 |   |   |   test_core_ui_import_policy.py
 |   |   |   test_devtools_process_cleanup_entrypoint.py
@@ -1026,6 +1029,7 @@ C:.
 |   |   integrations.js
 |   |   integrations.test.mjs
 |   |   login.html
+|   |   memory.js
 |   |   messages.html
 |   |   messages.js
 |   |   messages.test.mjs

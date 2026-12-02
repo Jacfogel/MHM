@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css?v=phone-access-7" />
   <script src="script.js?v=message-library-12" defer></script>
   <script src="app.js?v=social-account-intent-1" defer></script>
+  <script src="memory.js?v=privacy-memory-1" defer></script>
   <script src="phone-input.js?v=phone-input-1" defer></script>
   <script src="sms-enrollment.js?v=explicit-channel-8" defer></script>
   <script src="whatsapp-enrollment.js?v=phone-access-7" defer></script>
@@ -67,6 +68,12 @@
               <h4>Your data</h4>
               <p>Download a JSON copy of the profile, preferences, schedules, messages, history, tasks, and notebook entries stored for your account. Download a copy before you delete the account if you want to keep one.</p>
               <a class="button" href="/api/account/export" download>Download my data</a>
+              <h4>Conversation memory</h4>
+              <p>MHM can save your chat exchanges so it can use recent conversations for follow-ups. You can review, correct, or delete saved exchanges here. Turning saving off also clears the saved conversation history. MHM may still use the current conversation temporarily to answer follow-up messages.</p>
+              <label class="check-row" for="conversation-memory-enabled"><input id="conversation-memory-enabled" type="checkbox" /> Save conversation history</label>
+              <p id="conversation-memory-status" class="form-status" role="status" aria-live="polite">Loading saved conversation history.</p>
+              <div id="conversation-memory-list" class="memory-list"></div>
+              <button class="plain-button danger-button" id="clear-conversation-memory" type="button" disabled>Clear saved conversation history</button>
               <h4>Delete account</h4>
               <p>This permanently removes your account. A deleted account cannot be signed into again. Deletion includes:</p>
               <ul>

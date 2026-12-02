@@ -2,15 +2,15 @@
 
 > **File**: `development_docs/MULTI_USER_ROADMAP.md`
 > **Purpose**: Implementation phases for safely supporting additional MHM users
-> **Last Updated**: 2026-11-25
+> **Last Updated**: 2026-12-02
 
 ## 1. Implementation status
 
-**ACTIVE.** The first code changes harden AI cache identity boundaries, prevent shared mutable context, validate ownership of reused AI envelopes, remove prompt/context previews from diagnostics, and clear initialized AI runtime state after website account deletion. See the paired changelogs for validation. These changes do not complete the private-memory controls or certify a public launch.
+**ACTIVE.** AI cache identity boundaries, copied context, owned envelope validation, prompt-log redaction, website account-deletion cleanup, user-controlled conversation-memory review/correction/deletion/disablement, and in-flight conversation/deletion serialization are implemented. On 2026-12-01, the M1 isolation/recovery test batch passed 234 tests and the cache/retention/account behavior batch passed 45 tests; the existing logging-privacy and focused memory-control batches also passed. An isolated restore drill passed with 55 files and its temporary restore directory was removed. Internal code review found no cross-account exposure in the reviewed authentication, memory, cache invalidation, and deletion paths, but found plaintext directory backups and `.env` credential inclusion; `.env` is now excluded, while backup-artifact encryption/key recovery remains unresolved. M1 remains **OPEN** pending encrypted or verified provider-encrypted backups, the remaining manual isolation scenarios, and recorded owner/privacy review. **Owner decision (2026-12-01):** proceed with M2 work using M1 as the accepted working baseline; this does not close M1 or waive the recorded release gaps.
 
 The confirmed pilot policy in [PLANS.md](PLANS.md#73-messaging-pilot-launch-policy) governs: 10 to 25 adults in Canada or the United States, current plan prices, and provider-owned spending controls. It supersedes conflicting suggestions from the original Page, including Canada-only scope and application cost ledgers/caps. Operational launch gates remain unverified until evidenced; WhatsApp stays disabled.
 
-**Next implementation work:** complete user-controlled conversational retention and correction/deletion, serialize deletion against in-flight work across channels, review object-level authorization and identity uniqueness, then validate enrollment and dispatch recovery. Shared session/database migration follows measured capacity requirements. Provider activation, incorporation/verification, staffing, and observed pilot milestones cannot be completed through repository changes alone.
+**Current M2 work:** the owner selected Discord for the first exercise on the local PC at commit `28791bc7` and authorized the configured OpenAI API for normal MHM requests. In the isolated run, preflight found zero accounts, only Discord plus the inert website channel enabled, and the website gateway disabled. The bot came online; `/start` showed create/link controls; the owner submitted account creation and Discord confirmed the account was created and linked. Automated messages were disabled in that run, so the new-account default is now changed to enabled for future accounts. A subsequent `Interaction has already been acknowledged` (40060) error was logged while opening account creation; button routing has since been changed to a single global interaction route. After restart, `/help` returned the command list. `/checkin` first found no saved question choices; the flow now falls back to predefined questions marked enabled by default when choices are absent. The owner completed a live check-in, and `checkin status` returned a dated record, confirming persistence. A missing `checkins.json` file also generated an error log on first history access; reads now use an empty v2 collection for this expected first-use case. This remains partial owner-run evidence, not the unaided participant gate. M2 live exercises, provider evidence, and support arrangements cannot be completed through repository changes alone. Shared session/database migration follows measured capacity requirements.
 
 **Second milestone implementation (2026-11-25):** Phone connection retries now
 recognize an existing matching verified connection without renewing consent, while
@@ -21,12 +21,53 @@ review counts and STOP status. Export/deletion and retention cover the new recor
 The paired changelogs record automated validation; no fresh live provider evidence
 or deployment is implied.
 
-**M2 release evidence still required:** Observe a new participant completing setup
-and receiving a useful message unaided; validate destination-specific phone
-delivery and current provider setup; record support coverage, provider spending
-thresholds, alert recipients and review cadence; exercise manual pause and
-uncertain-send reconciliation. Do not mark the operational milestone complete
-from repository tests alone.
+**M2 release evidence still required:** The live operational gates below remain
+open. Automated coverage is not live evidence. Do not mark the operational
+milestone complete from repository tests alone.
+
+**Automated preflight (2026-12-01):** 170 billing, callback, enrollment,
+delivery, and webhook tests passed locally. This confirms tested code paths only;
+it is not evidence of provider configuration, live delivery, recovery in the
+deployed service, or participant onboarding.
+
+**Local rehearsal baseline (2026-12-02):** The project owner identifies their
+PC as the current MHM environment and confirms the latest commit is a good
+baseline. The repository HEAD was verified as `28791bc7` (2026-12-01,
+`click a selected card again to deselect it instead of using Clear / skip`).
+This records the local code baseline only; no live deployment, participant
+exercise, provider configuration, or operational recovery is implied.
+
+### 1.1. M2 live operational checklist
+
+**Last reviewed:** 2026-12-02. **Status:** OPEN; no live pilot evidence was
+supplied or observed during this audit. M2 requires a new participant to finish
+setup and receive a useful message without developer intervention. Record
+redacted evidence here; do not include participant message content, personal
+identifiers, secrets, or full phone numbers.
+
+| Gate | Status | Evidence required before closure |
+|---|---|---|
+| Unaided setup and first useful message | **OPEN** | Date; channel; deployment/version; observer; setup steps completed without help; whether the first task, check-in, or reminder was useful; failures and recovery. Use an adult participant within the approved Canada/US scope. |
+| Active channel/provider configuration | **OPEN** | Provider; sender type; permitted destination; consent and entitlement state; signed inbound callback; delivery receipt; STOP/START test for phone messaging; destination-specific pricing source and review date. WhatsApp remains disabled and is not an M2 dependency. |
+| Restart and delivery/auth/billing recovery | **OPEN - live exercise** | Exercise restart, provider timeout, duplicate and out-of-order events, expired codes, STOP, late payment update, cancellation, downgrade, and uncertain-send recovery. Record environment, dated result, visible user/operator recovery, and proof that uncertain sends were not replayed automatically. Reference automated tests separately. |
+| Backup and participant support | **BLOCKED - sole operator** | Project owner confirmed they are currently the only person working on MHM and no M2 exercises have occurred. Name a backup operator; publish a participant-facing support contact, supported hours and timezone, and incident escalation/response expectation before pilot enrollment. Do not promise continuous monitoring. |
+| Provider budget controls and review | **BLOCKED - provider settings not evidenced** | For each active provider: configured threshold or explicit alert-only/no-hard-cap status; alert recipients; review owner and cadence; dated provider-console evidence; alert response procedure. Review Canadian and US SMS separately if both are enabled. |
+| Manual pause and uncertain-send reconciliation | **OPEN - exact deployment procedure not yet exercised** | Exact controls that stop new outbound work in the deployed service and each active provider; operator; pause timestamp; verification no new sends leave; queue/attempt review; provider reconciliation; controlled resume and proof. Recipient STOP is an opt-out, not a substitute for a global pause. |
+
+**Evidence log:** No live M2 evidence was available on 2026-12-02. Add a dated
+entry for each exercise; if needed, retain links to redacted provider screenshots
+or test reports outside this source tree.
+
+| Date | Gate/scenario | Result and evidence reference | Operator |
+|---|---|---|---|
+| 2026-12-01 | M2 readiness status | Project owner confirmed no live exercises have occurred and they are the sole project operator; no pilot/provider/support evidence submitted. Operational gates remain open; backup/support gate blocked pending a named backup and published support coverage. | Project owner |
+| 2026-12-02 | Local rehearsal baseline (not live gate evidence) | Owner identified their PC as the current environment and confirmed the latest commit is a good baseline; repository HEAD verified as `28791bc7`. This does not establish a live deployment, participant exercise, or provider configuration. | Project owner |
+| 2026-12-02 | Discord isolated onboarding and check-in (partial evidence only) | Owner selected Discord and authorized the configured OpenAI API for normal MHM requests. The isolated preflight initially reported zero users, channels `discord,website`, and `website_gateway=False`; email was disabled. The bot came online; `/start` displayed Create a New Account and Link to Existing Account controls. Discord confirmed account creation and linking. The owner then shared a 40060 `Interaction has already been acknowledged` error from the create-account button; button routing was changed to a single global interaction route and automated messages now default to enabled for future accounts. After restart, `/help` returned the command list. `/checkin` initially returned "No check-in questions are enabled" because the new account had no saved choices; the owner later completed a check-in using the resource-defined default questions. `checkin status` returned a dated record, confirming the result was saved. A first-use missing `checkins.json` error was also observed; reads now return an empty v2 collection for this expected case. This owner-run interaction does not satisfy the unaided participant gate. | Project owner |
+| 2026-12-02 | Local provider configuration snapshot (not console evidence) | Local config reports Discord configured, email configured, Twilio SMS enabled, and WhatsApp disabled. No provider-console budget threshold, alert recipient, or review evidence was inspected; the Discord rehearsal disabled email and SMS. | Project owner |
+
+**Closure rule:** M2 is **CLOSED** only when every live gate has dated passing
+evidence or the product owner explicitly removes it from scope, and the M1
+release gate has passed independently. Repository tests alone cannot close M2.
 
 **Queue assessment:** The existing RetryManager owns an in-memory retry queue and
 deduplicates pending delivery keys. It is not a durable outbound job queue. This
@@ -74,7 +115,7 @@ Authorize every object operation on the server, including access by task/note ID
 
 #### Private memory with user control
 
-Treat conversation history, saved profile facts, inferred summaries, and optional health data as different data classes. Proposed memory controls should let each user inspect, correct, delete, and disable long-term memory while keeping essential account and billing records separately governed. Offer a conversation mode that does not add persistent conversational memory, with clear disclosure of any necessary short-lived processing.
+Treat conversation history, saved profile facts, inferred summaries, and optional health data as different data classes. The website Account page now lets an authenticated user inspect, correct, delete, clear, and disable saved chat history while account and billing records remain separately governed. Disabling the preference clears active chat rows and the duplicate website transcript and prevents future persistence/context retrieval; current-message processing remains necessary to answer the user. Test deletion, stale edits, and cache/context invalidation before launch.
 
 Partition sessions, response/context caches, retrieval indexes, embeddings, analytics, and exports by user. Never share personal context through a global prompt or a shared cache entry. If semantic retrieval is introduced, enforce ownership before and after retrieval. Version memory updates so deleting or correcting a fact invalidates derived summaries, embeddings, and cached responses; prevent deleted content from being recreated by background summarization.
 
@@ -186,11 +227,11 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 - [ ] Trace authenticated user identity through every route, handler, job, cache, and AI context.
 
-- [ ] Prove cross-user read/write denial with two-user tests and concurrent jobs.
+- [x] Core cross-user context, account-boundary, and concurrent-job regression batch passed (234 tests, 2026-12-01); complete the remaining isolated/manual scenarios in [AI isolation spec](../specs/ai-user-context-isolation.md) before release.
 
 - [ ] Verify signup, login, recovery, session expiry, linking, unlinking, and recycled-number recovery.
 
-- [ ] Add private-memory inspection, correction, disablement, and deletion with derived-data cleanup.
+- [x] Add private-memory inspection, correction, disablement, and deletion with derived-data cleanup; see [AI isolation spec](../specs/ai-user-context-isolation.md).
 
 - [ ] Define retention, provider disclosures, administrator access, and redacted logging.
 
@@ -198,9 +239,28 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 - [ ] Test consent, STOP/START, plan denial, failed payment, and cancellation at dispatch.
 
-- [ ] Encrypt and isolate backups; validate backup and create a safety backup before restore.
+- [ ] Encrypt backup artifacts and prove key recovery or provider-managed encryption. `.env` credentials are now excluded; current directory backups remain plaintext and their storage encryption is unverified.
 
-- [ ] Restore isolated test data and document service recovery.
+- [x] Validate the selected backup and require a valid pre-restore safety backup; 44 backup behavior/helper tests passed, including fail-closed handling for invalid source, failed safety-backup creation, and invalid safety backup.
+
+- [x] Run isolated restore drill: 55 files restored and verified in a temporary destination, then the destination was removed.
+
+- [ ] Exercise application startup and service recovery from the isolated restored data.
+
+**M1 evidence boundary (updated 2026-12-02):** The owner reports the full
+audit now passes. The targeted M1 isolation/recovery batch (234 tests) and
+cache/retention/account behavior batch (45 tests) passed. After the backup
+changes, 44 backup behavior/helper tests, targeted Ruff, Pyright, and a repeated
+isolated restore drill passed. The drill verified 55 files. An AI-assisted
+internal review of authentication/origin
+checks, account scoping, memory revisions, cache invalidation, and deletion found
+no cross-account exposure in those paths. It identified plaintext backups and
+`.env` inclusion; new backups now exclude `.env`, but historical artifacts may
+still contain secrets. Backup encryption/key recovery, migration or expiry of
+legacy plaintext backups, and a recorded owner privacy/security review remain
+open. M1 is **not closed** until
+those items and the remaining manual isolation and service-recovery scenarios
+have passing evidence.
 
 #### Before paid beta
 

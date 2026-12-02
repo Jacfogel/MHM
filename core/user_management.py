@@ -181,6 +181,10 @@ def create_new_user(user_data: dict[str, Any]) -> str | None:
         logger.error(f"Failed to save user data for {user_id}: {save_result}")
         return None
 
+    from core.user_lifecycle import mark_user_created
+
+    mark_user_created(user_id)
+
     categories = user_data.get("categories", [])
     for category in categories:
         ensure_category_has_default_schedule(user_id, category)

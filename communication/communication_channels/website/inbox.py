@@ -152,6 +152,10 @@ def list_website_chat_turns(user_id: str) -> list[dict]:
     """Return the website conversation for one user, oldest first."""
     if not isinstance(user_id, str) or not user_id.strip():
         return []
+    from core.response_tracking import conversation_memory_enabled
+
+    if not conversation_memory_enabled(user_id):
+        return []
     path = get_user_file_path(user_id, "website_inbox")
     if not path:
         return []
@@ -342,6 +346,20 @@ def list_home_conversation(user_id: str) -> list[dict]:
 @handle_errors("storing website chat", default_return=False)
 def append_website_chat_exchange(user_id: str, user_message: str, reply: str) -> bool:
     """Keep one website message and MHM's reply so the next login can show them."""
+    from core.response_tracking import conversation_memory_enabled
+    from core.user_lifecycle import is_user_deleted, user_lifecycle_lock
+
+    with user_lifecycle_lock(user_id):
+        if is_user_deleted(user_id) or not conversation_memory_enabled(user_id):
+            return True
+        return _append_website_chat_exchange_locked(user_id, user_message, reply)
+
+
+@handle_errors("storing website chat under lifecycle lock", default_return=False)
+def _append_website_chat_exchange_locked(
+    user_id: str, user_message: str, reply: str
+) -> bool:
+    """Append a web transcript after its account-level privacy state is checked."""
     if not isinstance(user_id, str) or not user_id.strip():
         return False
     if not isinstance(user_message, str) or not user_message.strip():
@@ -383,3 +401,29 @@ def append_website_chat_exchange(user_id: str, user_message: str, reply: str) ->
     if not saved:
         logger.error(f"Could not store website chat for user {user_id}")
     return bool(saved)
+
+
+@handle_errors("clearing website chat history", default_return=False)
+def clear_website_chat_turns(user_id: str) -> bool:
+    """Remove saved website conversation turns while preserving delivered messages."""
+    if not isinstance(user_id, str) or not user_id.strip():
+        return False
+    path = get_user_file_path(user_id, "website_inbox")
+    if not path or not os.path.isfile(path):
+        return True
+
+    @handle_errors(
+        "building website conversation clear update",
+        user_friendly=False,
+        default_return=None,
+    )
+    def clear_turns(current):
+        """Keep the outbound inbox while deleting persistent chat text."""
+        loaded = current if isinstance(current, dict) else _EMPTY_WEBSITE_INBOX
+        messages = loaded.get("messages")
+        return {
+            "messages": list(messages) if isinstance(messages, list) else [],
+            "turns": [],
+        }
+
+    return update_json_data(path, clear_turns, default=_EMPTY_WEBSITE_INBOX)

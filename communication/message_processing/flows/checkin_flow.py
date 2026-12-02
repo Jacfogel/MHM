@@ -43,7 +43,24 @@ class CheckinFlowMixin(FlowStateMixin):
         # Get user's check-in preferences
         prefs_result = get_user_data(user_id, "preferences")
         checkin_prefs = prefs_result.get("preferences", {}).get("checkin_settings", {})
-        enabled_questions = checkin_prefs.get("questions", {})
+        enabled_questions = checkin_prefs.get("questions")
+
+        # New accounts have no saved question choices yet. Match the defaults
+        # exposed by the settings UI so an enabled check-in feature works
+        # immediately instead of presenting an empty-flow error.
+        if enabled_questions is None:
+            from checkins.checkin_dynamic_manager import dynamic_checkin_manager
+
+            default_questions = dynamic_checkin_manager.get_enabled_questions_for_ui()
+            enabled_questions = {
+                key: {
+                    "enabled": True,
+                    "always_include": False,
+                    "sometimes_include": True,
+                }
+                for key, definition in default_questions.items()
+                if definition.get("enabled", False)
+            }
 
         # Merge custom questions into enabled_questions
         custom_questions = checkin_prefs.get("custom_questions", {})

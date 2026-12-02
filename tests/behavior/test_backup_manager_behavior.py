@@ -201,8 +201,9 @@ class TestBackupManagerBehavior:
         assert os.path.isdir(config_dir)
         # Should contain user_index.json (which we know exists)
         assert os.path.exists(os.path.join(config_dir, "user_index.json"))
-        # Note: .env and requirements.txt may not exist in test environment
-        # so we only check for files that we know exist.
+        assert os.path.exists(os.path.join(config_dir, "requirements.txt"))
+        # Runtime credentials are held outside backups in the deployment secret store.
+        assert not os.path.exists(os.path.join(config_dir, ".env"))
 
     @pytest.mark.no_parallel
     def test_create_backup_with_all_components_real_behavior(self):
@@ -585,11 +586,89 @@ class TestBackupManagerBehavior:
         # Verify restoration succeeded
         assert success is True
 
-        # Verify config was restored (the .env file may not exist in test environment)
+        # Restoring data must not replace active runtime credentials with old secrets.
         assert os.path.exists(env_path)
         with open(env_path) as f:
             content = f.read()
-        assert len(content) > 0
+        assert content == "MODIFIED_ENV_VAR=modified_value\n"
+
+    @pytest.mark.no_parallel
+    def test_restore_aborts_when_safety_backup_cannot_be_created(self):
+        """Do not overwrite current data if the pre-restore safety copy fails."""
+        backup_path = self.backup_manager.create_backup(
+            "test_restore_requires_safety_backup",
+            include_users=True,
+            include_config=False,
+        )
+        assert backup_path is not None
+
+        with (
+            patch.object(self.backup_manager, "create_backup", return_value=None),
+            patch.object(self.backup_manager, "_restore_user_data_from_directory") as restore,
+        ):
+            success = self.backup_manager.restore_backup(
+                backup_path, restore_users=True
+            )
+
+        assert success is False
+        restore.assert_not_called()
+
+    @pytest.mark.no_parallel
+    def test_restore_aborts_when_safety_backup_fails_validation(self):
+        """Do not restore from a target if the safety copy is corrupt or incomplete."""
+        backup_path = self.backup_manager.create_backup(
+            "test_restore_requires_valid_safety_backup",
+            include_users=True,
+            include_config=False,
+        )
+        assert backup_path is not None
+
+        with (
+            patch.object(
+                self.backup_manager,
+                "create_backup",
+                return_value=str(os.path.join(self.backup_dir, "invalid_safety_backup")),
+            ),
+            patch.object(
+                self.backup_manager,
+                "validate_backup",
+                side_effect=[(True, []), (False, ["missing user payload"])],
+            ),
+            patch.object(self.backup_manager, "_restore_user_data_from_directory") as restore,
+        ):
+            success = self.backup_manager.restore_backup(
+                backup_path, restore_users=True
+            )
+
+        assert success is False
+        restore.assert_not_called()
+
+    @pytest.mark.no_parallel
+    def test_restore_aborts_when_selected_backup_fails_validation(self):
+        """Reject an invalid restore source before creating a safety copy or mutating data."""
+        backup_path = self.backup_manager.create_backup(
+            "test_restore_rejects_invalid_source",
+            include_users=True,
+            include_config=False,
+        )
+        assert backup_path is not None
+
+        with (
+            patch.object(
+                self.backup_manager,
+                "validate_backup",
+                return_value=(False, ["missing manifest"]),
+            ),
+            patch.object(self.backup_manager, "create_backup") as safety_backup,
+            patch.object(self.backup_manager, "_restore_user_data_from_directory") as restore,
+        ):
+            success = self.backup_manager.restore_backup(
+                backup_path, restore_users=True
+            )
+
+        assert success is False
+        safety_backup.assert_not_called()
+        restore.assert_not_called()
 
     def test_restore_backup_with_nonexistent_file_real_behavior(self):
         """Test backup restoration with non-existent file."""

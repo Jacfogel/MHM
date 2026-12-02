@@ -64,18 +64,20 @@ async def _handle_unrecognized_user_message(
 
     from communication.communication_channels.discord.onboarding.welcome_handler import (
         get_welcome_message,
+        get_welcome_message_view,
         has_been_welcomed,
         mark_as_welcomed,
     )
 
     is_dm = isinstance(message.channel, discord.DMChannel)
+    welcome_view = get_welcome_message_view(discord_user_id)
 
     if not has_been_welcomed(discord_user_id):
         welcome_msg = get_welcome_message(discord_user_id, is_authorization=is_dm)
 
         if is_dm:
             try:
-                await message.author.send(welcome_msg)
+                await message.author.send(welcome_msg, view=welcome_view)
                 mark_as_welcomed(discord_user_id)
                 discord_logger.info(
                     f"Sent welcome DM to newly authorized Discord user: {discord_user_id}"
@@ -86,7 +88,8 @@ async def _handle_unrecognized_user_message(
                     f"Here's your Discord ID to get started: `{discord_user_id}`\n\n"
                     f"**To get started:**\n"
                     f"- Create a new account via the MHM application UI with your Discord ID, or\n"
-                    f"- Ask an administrator to link your Discord ID to an existing account"
+                    f"- Ask an administrator to link your Discord ID to an existing account",
+                    view=welcome_view,
                 )
                 mark_as_welcomed(discord_user_id)
                 discord_logger.info(
@@ -94,13 +97,13 @@ async def _handle_unrecognized_user_message(
                 )
         else:
             try:
-                await message.author.send(welcome_msg)
+                await message.author.send(welcome_msg, view=welcome_view)
                 mark_as_welcomed(discord_user_id)
                 discord_logger.info(
                     f"Sent welcome DM to new Discord user (from server message): {discord_user_id}"
                 )
             except discord.Forbidden:
-                await message.channel.send(welcome_msg)
+                await message.channel.send(welcome_msg, view=welcome_view)
                 mark_as_welcomed(discord_user_id)
                 discord_logger.info(
                     f"Sent welcome message to new Discord user in channel: {discord_user_id}"
@@ -115,7 +118,8 @@ async def _handle_unrecognized_user_message(
                 f"**To get started:**\n"
                 f"- Create a new account via the MHM application UI, or\n"
                 f"- Ask an administrator to link your Discord ID to an existing account\n\n"
-                f"Once your account is linked, I'll be able to help you with tasks, reminders, and more!"
+                f"Once your account is linked, I'll be able to help you with tasks, reminders, and more!",
+                view=welcome_view,
             )
         except discord.Forbidden:
             await message.channel.send(

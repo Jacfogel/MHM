@@ -374,9 +374,15 @@ or fallback personalization. See [AI isolation spec](../specs/ai-user-context-is
 
 After website account deletion, `ai/context/lifecycle.py` clears initialized AI
 caches, session overlay, and conversation history for that user only. Cleanup
-failure is reported as unconfirmed deletion. Coordination with work already in
-flight, administrator deletion, and user-controlled memory retention remain in
-the [multi-user roadmap](../development_docs/MULTI_USER_ROADMAP.md).
+failure is reported as unconfirmed deletion. Signed-in users can review, edit,
+delete individual saved chat exchanges, clear all saved chat history, or disable
+persistent conversation memory in Account settings. Disabling memory clears saved
+cross-channel exchanges and the website transcript copy; later turns are excluded
+from saved history and conversational context. Memory mutations invalidate that
+user's initialized AI state. Website deletion and cross-channel message processing
+share an account lifecycle lock so stale in-process work cannot recreate a deleted
+account's chat files. Administrator deletion, shared sessions, and distributed
+workers remain in the [multi-user roadmap](../development_docs/MULTI_USER_ROADMAP.md).
 
 `AIChatBotSingleton.generate_response`:
 

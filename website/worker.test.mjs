@@ -25,6 +25,7 @@ test('static pages get security headers and internal files stay private', async 
   assert.equal((await worker.fetch(new Request(url + '/notes.js'), env)).status, 200);
   assert.equal((await worker.fetch(new Request(url + '/checkin.html'), env)).status, 200);
   assert.equal((await worker.fetch(new Request(url + '/checkin.js'), env)).status, 200);
+  assert.equal((await worker.fetch(new Request(url + '/memory.js'), env)).status, 200);
   assert.equal((await worker.fetch(new Request(url + '/insights.html'), env)).status, 200);
   assert.equal((await worker.fetch(new Request(url + '/insights.js'), env)).status, 200);
   assert.equal((await worker.fetch(new Request(url + '/messages.html'), env)).status, 200);
@@ -152,6 +153,32 @@ test('settings allow authenticated reads and bounded saves through the proxy', a
     assert.deepEqual(calls, ['GET', 'POST']);
     assert.equal((await worker.fetch(new Request(url + '/api/settings', { method: 'POST', headers: { Origin: url, 'Content-Type': 'application/json' }, body: 'x'.repeat(32769) }), env)).status, 413);
     assert.equal((await worker.fetch(new Request(url + '/api/settings', { method: 'DELETE' }), env)).status, 405);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('conversation memory is an authenticated bounded GET and POST proxy route', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (target, options) => {
+    calls.push({ href: target.href, method: options.method, body: new TextDecoder().decode(options.body) });
+    return Response.json({ ok: true });
+  };
+  try {
+    const cookie = { Cookie: 'mhm_session=owned' };
+    assert.equal((await worker.fetch(new Request(url + '/api/privacy/memory?offset=25&limit=25', { headers: cookie }), env)).status, 200);
+    assert.equal((await worker.fetch(new Request(url + '/api/privacy/memory', {
+      method: 'POST', headers: { ...cookie, Origin: url, 'Content-Type': 'application/json' }, body: '{"action":"clear"}',
+    }), env)).status, 200);
+    assert.equal((await worker.fetch(new Request(url + '/api/privacy/memory', { method: 'DELETE' }), env)).status, 405);
+    const oversized = new Request(url + '/api/privacy/memory', {
+      method: 'POST', headers: { Origin: url, 'Content-Type': 'application/json' }, body: 'x'.repeat(16385),
+    });
+    assert.equal((await worker.fetch(oversized, env)).status, 413);
+    assert.deepEqual(calls.map(({ href, method }) => [href, method]), [
+      ['https://gateway.example/api/privacy/memory?offset=25&limit=25', 'GET'],
+      ['https://gateway.example/api/privacy/memory', 'POST'],
+    ]);
+    assert.equal(calls[1].body, '{"action":"clear"}');
   } finally { globalThis.fetch = originalFetch; }
 });
 

@@ -97,6 +97,7 @@ Example (typical user directory):
 - `preferences.json`  
   User preferences (presentation, defaults, and other user-tunable settings).  
   Validation: v2 envelope in memory and on disk.  
+  **Conversation memory** (root boolean `conversation_memory_enabled`, default `true` for existing accounts): when false, new chat exchanges are not persisted and saved chat history is unavailable to AI context. The signed-in Account page clears existing `chat_interactions.json` rows and website inbox `turns` when the user turns it off. Website inbox `messages` are outbound deliveries and are preserved. Use the authenticated privacy route or centralized storage helpers; never edit the profile file directly.
   **Health personalization** (under `health_personalization`): strict booleans `use_in_messages` and `use_in_chat` default to `true` for existing and new accounts. Each applies at its own message/chat boundary, including fallback replies. Neither enables health sync or overrides `account.features.google_health`; disabled/paused accounts supply no personal health data. Edit with the selected user's **Google Health** panel and **Save Personalization**, or `update_user_preferences()`; use centralized helpers rather than editing files.
   **Natural-language phrase defaults** (optional, under `natural_language_defaults` at the preferences root): `tonight_start_time` (default `18:00`), `after_work_school_time` (default `17:00`, used for both "after work" and "after school"), `time_of_day_defaults` (`morning`, `afternoon`, `evening`, `night`), and `weekend_this_week_means_coming_week` (boolean, default `true` for Sat/Sun "this week" parsing). Shipped defaults live in [`resources/default_natural_language_defaults.json`](../resources/default_natural_language_defaults.json); loaded by `core/natural_language_defaults.py`. Used by task due-date parsing and other phrase interpretation. View or change from Discord (`show phrase settings`, `set tonight to 8pm`) or admin **Phrase Settings** dialog.
   **Message pressure settings** (optional, under `message_pressure_settings`): `quiet_mode_until` is a local full timestamp, `automatic_energy_rules` enables deterministic adaptation from today's check-in energy, and `low_energy_threshold` is an integer from 1 through 4. Missing settings default to quiet mode off, automatic rules on, and threshold 2. The website **Support mode** section owns these controls. Its tomorrow shortcut uses the saved Phrases morning start time in the account timezone. Low-energy recovery holds are derived from saved check-in timestamps for 30 minutes after a low answer today; no extra preference or runtime state is stored. Disabling energy rules bypasses the hold. These support preferences are separate from global and feature-level AI switches, which belong in the desktop admin UI.
@@ -113,7 +114,7 @@ Example (typical user directory):
   Validation: `storage/user_data_validation.py` for partial updates; strict v2 envelope on disk.
 
 - `chat_interactions.json`  
-  Stored chat interaction history (`core/response_tracking.py`). v2 `interactions[]` envelope on disk.
+  Stored chat interaction history (`core/response_tracking.py`). v2 `interactions[]` envelope on disk. Each new row has an `interaction_id` used by revision-checked user edits/deletes; legacy rows receive a deterministic ID only when listed. User edits, deletes, clear, and disablement invalidate initialized user-scoped AI state.
 
 - `checkins.json`  
   Check-in history, responses, and state.
@@ -290,7 +291,7 @@ See:
 - Check-ins -> `checkins.json`
 - Tasks -> `tasks/*.json`
 - Notebook entries -> `notebook/entries.json`
-- AI/chat history (if enabled) -> `chat_interactions.json` and/or `user_context.json` (implementation-defined)
+- Persistent AI/chat history (when `preferences.conversation_memory_enabled` is true) -> `chat_interactions.json`; website inbox `turns` is a duplicate display transcript. Turning memory off clears both active copies but cannot retract provider-delivered messages or copies already held in backups.
 ## 8. Backup scope expectations
 
 Backups are expected to include the full per-user directory tree under `data/users/{user_id}/`, including:

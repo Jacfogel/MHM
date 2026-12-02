@@ -168,7 +168,7 @@ class TestBackupManagerHelpers:
         assert manager.restore_backup_to_path("fake", str(tmp_path), restore_config="yes") is False
         assert manager.restore_backup_to_path(str(tmp_path / "missing.zip"), str(tmp_path)) is False
 
-    def test_restore_backup_to_path_directory_extracts_selected_prefixes(self, manager, tmp_path, monkeypatch):
+    def test_restore_backup_to_path_directory_extracts_selected_prefixes(self, manager, tmp_path):
         backup_root = tmp_path / "dir_backup"
         (backup_root / "users" / "u1").mkdir(parents=True)
         (backup_root / "users" / "u1" / "account.json").write_text("{}", encoding="utf-8")
@@ -186,11 +186,10 @@ class TestBackupManagerHelpers:
         )
 
         destination = tmp_path / "restore_here"
-        monkeypatch.setattr(manager, "validate_backup", lambda _path: (True, []))
-
         ok = manager.restore_backup_to_path(str(backup_root), str(destination), True, False)
         assert ok is True
         assert (destination / "users" / "u1" / "account.json").exists()
+        assert (destination / "users" / "u1" / "account.json").read_text(encoding="utf-8") == "{}"
         assert not (destination / "config" / "app.env").exists()
 
         ok2 = manager.restore_backup_to_path(str(backup_root), str(destination), False, True)

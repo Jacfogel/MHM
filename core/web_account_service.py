@@ -54,6 +54,7 @@ from core.web_checkins import register_checkin_routes
 from core.web_health import register_health_routes
 from core.web_messages import register_message_routes
 from core.web_notes import note_view, register_notes_routes
+from core.web_privacy import register_privacy_routes
 from core.web_settings import register_settings_routes
 from core.web_tasks import register_task_routes, task_view
 from core.web_user_settings import SettingsSaveResult, remember_setup_complete
@@ -2124,6 +2125,7 @@ def create_web_app(
 
     register_whatsapp_routes(app, gateway)
     register_settings_routes(app, gateway)
+    register_privacy_routes(app, gateway)
     register_health_routes(app, gateway)
 
     register_task_routes(app, gateway)

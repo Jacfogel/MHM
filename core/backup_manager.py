@@ -11,10 +11,10 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from core.logger import get_logger, get_component_logger
+from core.logger import get_component_logger
 import core.config
 from core.error_handling import handle_errors
-from core import get_user_data, get_all_user_ids
+from core import get_all_user_ids
 from core.time_utilities import (
     now_timestamp_filename,
     now_timestamp_full,
@@ -425,7 +425,9 @@ class BackupManager:
     @handle_errors("backing up config files to directory")
     def _backup_config_files_to_directory(self, backup_root: Path) -> None:
         """Backup configuration files to a directory payload."""
-        config_files = [".env", "requirements.txt", "user_index.json"]
+        # Runtime credentials belong in the deployment secret store, never in
+        # an otherwise plaintext backup artifact.
+        config_files = ["requirements.txt", "user_index.json"]
         target = backup_root / "config"
         target.mkdir(parents=True, exist_ok=True)
         base_data_path = Path(core.config.BASE_DATA_DIR)
@@ -581,7 +583,7 @@ class BackupManager:
             if backup_obj.is_dir():
                 manifest_path = backup_obj / "manifest.json"
                 if manifest_path.exists():
-                    with open(manifest_path, "r", encoding="utf-8") as f:
+                    with open(manifest_path, encoding="utf-8") as f:
                         manifest = json.load(f)
                     return {
                         "file_path": backup_path,
@@ -654,10 +656,30 @@ class BackupManager:
             logger.error(f"Backup file not found: {backup_path}")
             return False
 
+        source_backup_valid, source_backup_errors = self.validate_backup(backup_path)
+        if not source_backup_valid:
+            logger.error(
+                "Restore aborted because the selected backup failed validation: "
+                f"{source_backup_errors}"
+            )
+            return False
+
         try:
             # Create a temporary backup before restoration
             logger.info("Creating safety backup before restoration...")
             safety_backup = self.create_backup("pre_restore_safety_backup")
+            if not safety_backup:
+                logger.error("Restore aborted because the safety backup could not be created")
+                return False
+            safety_backup_valid, safety_backup_errors = self.validate_backup(
+                safety_backup
+            )
+            if not safety_backup_valid:
+                logger.error(
+                    "Restore aborted because the safety backup failed validation: "
+                    f"{safety_backup_errors}"
+                )
+                return False
             backup_obj = Path(backup_path)
             if backup_obj.is_dir():
                 if restore_users:
@@ -817,7 +839,7 @@ class BackupManager:
             errors.append("Backup missing manifest.json")
             return errors
         try:
-            with open(manifest_path, "r", encoding="utf-8") as f:
+            with open(manifest_path, encoding="utf-8") as f:
                 manifest = json.load(f)
             if not manifest.get("created_at"):
                 errors.append("Manifest missing creation timestamp")

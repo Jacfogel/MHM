@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-01 00:05:03
+> **Last Generated**: 2026-12-02 02:06:08
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -14,18 +14,18 @@
 
 ## Overview
 
-### **Function Documentation Coverage: 89.0% [WARNING] NEEDS ATTENTION**
-- **Files Scanned**: 335
-- **Functions Found**: 3386
-- **Methods Found**: 1753
-- **Classes Found**: 303
-- **Total Items**: 5139
-- **Functions Documented**: 3014
-- **Methods Documented**: 1559
-- **Classes Documented**: 230
-- **Total Documented**: 4573
-- **Template-Generated**: 82
-- **Last Updated**: 2026-12-01
+### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
+- **Files Scanned**: 337
+- **Functions Found**: 3413
+- **Methods Found**: 1759
+- **Classes Found**: 305
+- **Total Items**: 5172
+- **Functions Documented**: 3041
+- **Methods Documented**: 1565
+- **Classes Documented**: 232
+- **Total Documented**: 4606
+- **Template-Generated**: 86
+- **Last Updated**: 2026-12-02
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
 
@@ -39,10 +39,10 @@
 
 ## Function Categories
 
-### **Core System Functions** (713)
+### **Core System Functions** (738)
 Core system utilities, configuration, error handling, and data management functions.
 
-### **Communication Functions** (957)
+### **Communication Functions** (958)
 Bot implementations, channel management, and communication utilities.
 
 ### **User Interface Functions** (571)
@@ -2307,7 +2307,6 @@ or linking to an existing account. Buttons persist without timeout.
 Args:
     discord_user_id: The Discord user ID for the welcome session
 - [OK] `clear_welcomed_status(discord_user_id)` - Clear the welcomed status for a Discord user (e.g., when they deauthorize).
-- [OK] `create_account_button(self, interaction, button)` - Handle Create Account button click
 - [OK] `get_welcome_message(discord_user_id, discord_username, is_authorization)` - Get a welcome message for a new Discord user.
 
 Args:
@@ -2325,7 +2324,6 @@ Args:
 Returns:
     discord.ui.View with buttons for account actions
 - [OK] `has_been_welcomed(discord_user_id)` - Check if a Discord user has already been sent a welcome message.
-- [OK] `link_account_button(self, interaction, button)` - Handle Link Account button click
 - [OK] `mark_as_welcomed(discord_user_id)` - Mark a Discord user as having been welcomed.
 **Classes:**
 - [MISSING] `WelcomeView` - No description
@@ -2336,8 +2334,6 @@ or linking to an existing account. Buttons persist without timeout.
 
 Args:
     discord_user_id: The Discord user ID for the welcome session
-  - [OK] `WelcomeView.create_account_button(self, interaction, button)` - Handle Create Account button click
-  - [OK] `WelcomeView.link_account_button(self, interaction, button)` - Handle Link Account button click
 
 #### `communication/communication_channels/discord/ui/__init__.py`
 
@@ -2878,6 +2874,7 @@ Never expose this entry point as an unauthenticated network endpoint.
 
 #### `communication/communication_channels/website/inbox.py`
 **Functions:**
+- [OK] `_append_website_chat_exchange_locked(user_id, user_message, reply)` - Append a web transcript after its account-level privacy state is checked.
 - [OK] `_chat_interaction_turns(user_id, existing)` - Add Discord and email exchanges that are not already website turns.
 - [OK] `_chat_turns(loaded)` - Return the saved website conversation turns from one inbox document.
 - [OK] `_load_website_inbox(path)` - Return the saved inbox, or an empty one when the file is not there yet.
@@ -2891,6 +2888,8 @@ Never expose this entry point as an unauthenticated network endpoint.
 - [OK] `add_exchange(current)` - Append the exchange to the latest inbox document under one lock.
 - [OK] `add_message(current)` - Append to the latest inbox document while its file lock is held.
 - [OK] `append_website_chat_exchange(user_id, user_message, reply)` - Keep one website message and MHM's reply so the next login can show them.
+- [OK] `clear_turns(current)` - Keep the outbound inbox while deleting persistent chat text.
+- [OK] `clear_website_chat_turns(user_id)` - Remove saved website conversation turns while preserving delivered messages.
 - [OK] `deliver_to_website(user_id, message, category)` - Store one outbound message for every user, beside their email or Discord channel.
 - [OK] `list_home_conversation(user_id)` - Return one timeline of website, Discord, and email messages, oldest first.
 - [OK] `list_website_chat_turns(user_id)` - Return the website conversation for one user, oldest first.
@@ -5259,6 +5258,7 @@ Context, tags, and chat_interactions still unwrap to inner shapes.
 - [OK] `_normalize_timezone(cls, value)` - Keep only IANA timezone names known to pytz when available.
 - [OK] `_require_updated_at(cls, value)` - Require updated_at on an account envelope to be a full timestamp.
 - [OK] `_require_updated_at(cls, value)` - Require updated_at on a context envelope to be a full timestamp.
+- [OK] `_strict_conversation_memory_flag(cls, value)` - Accept only an explicit boolean for the saved conversation-memory choice.
 - [OK] `_valid_days(cls, value)` - Filter schedule days to the allowed set, defaulting to ALL.
 - [OK] `_valid_time(cls, value)` - Normalize schedule period times to HH:MM or 00:00 when invalid.
 - [MISSING] `_validate_categories(cls, value)` - No description
@@ -5266,6 +5266,7 @@ Context, tags, and chat_interactions still unwrap to inner shapes.
 - [MISSING] `_validate_dob(cls, value)` - No description
 - [OK] `_validate_envelope(model_cls, data)` - Validate ``data`` against a profile v2 envelope model and return JSON-safe output.
 - [OK] `_validate_full_timestamp(value)` - Require canonical full timestamp strings for v2 envelope metadata fields.
+- [OK] `_validate_interaction_id(cls, value)` - Bound the stable identifier used by self-service conversation controls.
 - [MISSING] `_validate_optional_billing_timestamp(cls, value)` - No description
 - [MISSING] `_validate_optional_timestamps(cls, value)` - No description
 - [MISSING] `_validate_tags(cls, value)` - No description
@@ -5295,6 +5296,7 @@ Context, tags, and chat_interactions still unwrap to inner shapes.
 - [MISSING] `ChannelV2Model` - No description
   - [OK] `ChannelV2Model._normalize_contact(self)` - Strip contact and drop invalid email contacts.
 - [MISSING] `ChatInteractionV2Model` - No description
+  - [OK] `ChatInteractionV2Model._validate_interaction_id(cls, value)` - Bound the stable identifier used by self-service conversation controls.
   - [MISSING] `ChatInteractionV2Model._validate_timestamp(cls, value)` - No description
 - [MISSING] `ChatInteractionsV2EnvelopeModel` - No description
   - [MISSING] `ChatInteractionsV2EnvelopeModel._validate_updated_at(cls, value)` - No description
@@ -5311,6 +5313,7 @@ Context, tags, and chat_interactions still unwrap to inner shapes.
   - [OK] `PeriodV2Model._valid_days(cls, value)` - Filter schedule days to the allowed set, defaulting to ALL.
   - [OK] `PeriodV2Model._valid_time(cls, value)` - Normalize schedule period times to HH:MM or 00:00 when invalid.
 - [MISSING] `PreferencesV2EnvelopeModel` - No description
+  - [OK] `PreferencesV2EnvelopeModel._strict_conversation_memory_flag(cls, value)` - Accept only an explicit boolean for the saved conversation-memory choice.
   - [MISSING] `PreferencesV2EnvelopeModel._validate_categories(cls, value)` - No description
   - [MISSING] `PreferencesV2EnvelopeModel._validate_updated_at(cls, value)` - No description
 - [MISSING] `SchedulesV2EnvelopeModel` - No description
@@ -5328,15 +5331,22 @@ Context, tags, and chat_interactions still unwrap to inner shapes.
 
 #### `core/response_tracking.py`
 **Functions:**
+- [OK] `_chat_memory_revision(items)` - Hash the full saved conversation to reject stale self-service mutations.
 - [OK] `_get_response_log_filename(response_type)` - Get the filename for a response log type.
 - [MISSING] `_get_response_timestamp_for_sorting(item)` - No description
+- [OK] `_invalidate_chat_context(user_id)` - Remove cached and in-process context derived from the changed conversation.
+- [OK] `_replace_chat_interactions(user_id, interactions)` - Persist a complete per-user conversation list through the core storage API.
+- [OK] `clear_chat_memory(user_id)` - Erase canonical chat interactions and invalidate their derived AI state.
+- [OK] `conversation_memory_enabled(user_id)` - Read the account's persistent conversation-memory choice; old accounts default on.
 - [OK] `get_recent_chat_interactions(user_id, limit)` - Get recent chat interactions for a user.
 - [OK] `get_recent_responses(user_id, response_type, limit)` - Get recent responses for a user.
 - [OK] `get_user_info_for_tracking(user_id)` - Get user information for response tracking.
 - [OK] `is_automated_messages_enabled(user_id)` - Check if automated outbound messages are enabled for a user.
+- [OK] `list_chat_memory(user_id)` - Return all editable saved turns and a revision for safe concurrent changes.
 - [OK] `store_chat_interaction(user_id, user_message, ai_response, context_used)` - Store a chat interaction between user and AI.
 - [OK] `store_user_response(user_id, response_data, response_type)` - Store a generic user response, delegating check-ins to the check-in domain.
 - [OK] `track_user_response(user_id, category, response_data)` - Track a user's response to a message.
+- [OK] `update_chat_memory(user_id, interaction_id)` - Edit or delete one owned conversation turn if its snapshot is still current.
 
 #### `core/schedule_document_defaults.py`
 **Functions:**
@@ -5819,6 +5829,21 @@ Returns:
 - [OK] `account_contact_label(account)` - Return the first useful contact label from an account document.
 - [OK] `user_display_label(user_id, account, context)` - Return preferred name, contact label, or the canonical UUID for display.
 
+#### `core/user_lifecycle.py`
+**Functions:**
+- [OK] `__enter__(self)` - Acquire the selected user's lock before lifecycle-sensitive work.
+- [OK] `__exit__(self, _exc_type, _exc_value, _traceback)` - Release the lock and allow exceptions from the protected operation through.
+- [OK] `__init__(self, user_id)` - Special Python method
+- [OK] `is_user_deleted(user_id)` - Report whether this process has completed deletion for the account ID.
+- [OK] `mark_user_created(user_id)` - Clear the process-local deletion guard after a new account is created.
+- [OK] `mark_user_deleted(user_id)` - Block stale in-process work from recreating the deleted account's conversation files.
+- [OK] `user_lifecycle_lock(user_id)` - Return a context manager for one account's lifecycle lock.
+**Classes:**
+- [OK] `_UserLifecycleContext` - Acquire and release one account's reentrant lifecycle lock.
+  - [OK] `_UserLifecycleContext.__enter__(self)` - Acquire the selected user's lock before lifecycle-sensitive work.
+  - [OK] `_UserLifecycleContext.__exit__(self, _exc_type, _exc_value, _traceback)` - Release the lock and allow exceptions from the protected operation through.
+  - [OK] `_UserLifecycleContext.__init__(self, user_id)` - Special Python method
+
 #### `core/user_lookup.py`
 **Functions:**
 - [MISSING] `_get_user_id_by_identifier__by_chat_id(chat_id)` - No description
@@ -6069,6 +6094,23 @@ its methods as routes.
   - [OK] `WebNotesRoutes.__init__(self, gateway)` - Special Python method
   - [OK] `WebNotesRoutes.notes_api(self, request)` - Handle authenticated website note routes through the notebook service.
   - [OK] `WebNotesRoutes.notes_bulk(self, request)` - Apply an organization action to selected notebook entries.
+
+#### `core/web_privacy.py`
+**Functions:**
+- [OK] `__init__(self, gateway)` - Special Python method
+- [OK] `_clear_account_conversation(user_id)` - Clear canonical chat history and its website transcript copy.
+- [OK] `_page(self, user_id, offset, limit)` - Return one bounded page while hashing the complete saved history.
+- [OK] `_under_user_lock(user_id, operation)` - Run one synchronous privacy transaction without blocking the gateway loop.
+- [OK] `clear()` - Clear only if the user's current history matches the page revision.
+- [OK] `edit()` - Apply a revision-checked edit or deletion under the account lock.
+- [OK] `memory(self, request)` - Read or mutate one account's persistent conversational memory.
+- [OK] `register_privacy_routes(app, gateway)` - Register the authenticated conversation-memory endpoint.
+- [OK] `save_setting()` - Save the choice and, when disabling, erase old conversation text.
+**Classes:**
+- [OK] `WebPrivacyRoutes` - Expose only the signed-in account's saved conversation and controls.
+  - [OK] `WebPrivacyRoutes.__init__(self, gateway)` - Special Python method
+  - [OK] `WebPrivacyRoutes._page(self, user_id, offset, limit)` - Return one bounded page while hashing the complete saved history.
+  - [OK] `WebPrivacyRoutes.memory(self, request)` - Read or mutate one account's persistent conversational memory.
 
 #### `core/web_settings.py`
 **Functions:**
@@ -7141,11 +7183,12 @@ for tests and callers that isolate a specific file.
 #### `storage/user_data_backup.py`
 **Functions:**
 - [OK] `_backup_dir(backup_dir)` - Return the backup directory path, creating it if needed.
+- [OK] `_delete_user_completely_locked(user_id, create_backup, backup_dir, index_file)` - Completely remove all traces of a user from the system with validation.
 - [OK] `backup_user_data(user_id, include_messages, backup_dir)` - Create a complete backup of user's data with validation.
 
 Returns:
     str: Path to backup file, empty string if failed
-- [OK] `delete_user_completely(user_id, create_backup, backup_dir, index_file)` - Completely remove all traces of a user from the system with validation.
+- [OK] `delete_user_completely(user_id, create_backup, backup_dir, index_file)` - Delete one account after its in-flight cross-channel work has finished.
 - [OK] `export_user_data(user_id, export_format)` - Export all user data to a structured format with validation.
 
 #### `storage/user_data_index.py`

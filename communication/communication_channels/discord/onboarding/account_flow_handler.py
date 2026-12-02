@@ -135,7 +135,7 @@ class FeatureSelectionView(discord.ui.View):
         self.discord_user_id = discord_user_id
         self.tasks_enabled = True  # Default
         self.checkins_enabled = True  # Default
-        self.messages_enabled = False  # Default
+        self.messages_enabled = True  # Default
         self.timezone = "America/Regina"  # Default
 
         # Create select menus for feature selection
@@ -259,12 +259,12 @@ class MessageFeatureSelect(discord.ui.Select):
                 label="Enable Automated Messages",
                 value="true",
                 description="Receive scheduled motivational messages",
+                default=True,
             ),
             discord.SelectOption(
                 label="Disable Automated Messages",
                 value="false",
                 description="Skip automated messages",
-                default=True,
             ),
         ]
         super().__init__(

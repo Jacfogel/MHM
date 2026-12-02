@@ -76,6 +76,13 @@ async def _handle_welcome_button(
         return
 
     discord_user_id = parts[2]
+    if interaction.user is None or str(interaction.user.id) != discord_user_id:
+        await interaction.response.send_message(
+            "This account setup control belongs to a different Discord account.",
+            ephemeral=True,
+        )
+        return
+
     from communication.communication_channels.discord.onboarding.account_flow_handler import (
         start_account_creation_flow,
         start_account_linking_flow,
@@ -259,6 +266,7 @@ async def _handle_application_command_interaction(
 
     from communication.communication_channels.discord.onboarding.welcome_handler import (
         get_welcome_message,
+        get_welcome_message_view,
         has_been_welcomed,
         mark_as_welcomed,
     )
@@ -271,8 +279,9 @@ async def _handle_application_command_interaction(
 
     if not internal_user_id and not has_been_welcomed(discord_user_id):
         welcome_msg = get_welcome_message(discord_user_id, is_authorization=True)
+        welcome_view = get_welcome_message_view(discord_user_id)
         try:
-            await interaction.user.send(welcome_msg)
+            await interaction.user.send(welcome_msg, view=welcome_view)
             mark_as_welcomed(discord_user_id)
             discord_logger.info(
                 f"Sent welcome DM to newly authorized Discord user via interaction: {discord_user_id}"
@@ -292,12 +301,14 @@ async def _handle_start_command_welcome(
 ) -> None:
     from communication.communication_channels.discord.onboarding.welcome_handler import (
         get_welcome_message,
+        get_welcome_message_view,
         mark_as_welcomed,
     )
 
     welcome_msg = get_welcome_message(discord_user_id, is_authorization=True)
+    welcome_view = get_welcome_message_view(discord_user_id)
     try:
-        await interaction.user.send(welcome_msg)
+        await interaction.user.send(welcome_msg, view=welcome_view)
         mark_as_welcomed(discord_user_id)
         if not interaction.response.is_done():
             await interaction.response.send_message(
@@ -317,6 +328,7 @@ async def _handle_start_command_welcome(
                 f"- Create a new account via the MHM application UI with your Discord ID, or\n"
                 f"- Ask an administrator to link your Discord ID to an existing account",
                 ephemeral=True,
+                view=welcome_view,
             )
         discord_logger.info(f"Welcomed user {discord_user_id} via /start (DM blocked)")
     except Exception as e:

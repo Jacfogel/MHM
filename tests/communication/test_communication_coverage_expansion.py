@@ -113,7 +113,9 @@ class TestDiscordInteractionRouter:
             _handle_welcome_button,
         )
 
-        interaction = _discord_interaction(user=MagicMock(name="tester"))
+        interaction = _discord_interaction(
+            user=MagicMock(name="tester", id=12345)
+        )
 
         with patch(
             "communication.communication_channels.discord.onboarding.account_flow_handler.start_account_creation_flow",
@@ -130,7 +132,9 @@ class TestDiscordInteractionRouter:
             _handle_welcome_button,
         )
 
-        interaction = _discord_interaction(user=MagicMock(name="tester"))
+        interaction = _discord_interaction(
+            user=MagicMock(name="tester", id=67890)
+        )
 
         with patch(
             "communication.communication_channels.discord.onboarding.account_flow_handler.start_account_linking_flow",
@@ -326,16 +330,20 @@ class TestDiscordInteractionRouter:
         interaction.response.is_done = MagicMock(return_value=False)
         interaction.response.send_message = AsyncMock()
         interaction.user.send = AsyncMock()
+        welcome_view = MagicMock()
 
         with patch(
             "communication.communication_channels.discord.onboarding.welcome_handler.get_welcome_message",
             return_value="Welcome!",
         ), patch(
+            "communication.communication_channels.discord.onboarding.welcome_handler.get_welcome_message_view",
+            return_value=welcome_view,
+        ), patch(
             "communication.communication_channels.discord.onboarding.welcome_handler.mark_as_welcomed"
         ):
             await _handle_start_command_welcome(interaction, "discord-999")
 
-        interaction.user.send.assert_awaited_once_with("Welcome!")
+        interaction.user.send.assert_awaited_once_with("Welcome!", view=welcome_view)
         interaction.response.send_message.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -350,6 +358,7 @@ class TestDiscordInteractionRouter:
         interaction.user.send = AsyncMock()
         interaction.command = MagicMock()
         interaction.command.name = "help"
+        welcome_view = MagicMock()
 
         with patch(
             "communication.communication_channels.discord.events.interaction_router.get_user_id_by_identifier",
@@ -361,11 +370,16 @@ class TestDiscordInteractionRouter:
             "communication.communication_channels.discord.onboarding.welcome_handler.get_welcome_message",
             return_value="Welcome new user!",
         ), patch(
+            "communication.communication_channels.discord.onboarding.welcome_handler.get_welcome_message_view",
+            return_value=welcome_view,
+        ), patch(
             "communication.communication_channels.discord.onboarding.welcome_handler.mark_as_welcomed"
         ):
             await _handle_application_command_interaction(bot, interaction)
 
-        interaction.user.send.assert_awaited_once_with("Welcome new user!")
+        interaction.user.send.assert_awaited_once_with(
+            "Welcome new user!", view=welcome_view
+        )
 
     @pytest.mark.asyncio
     async def test_application_command_start_unlinked_routes_to_start_welcome(self):

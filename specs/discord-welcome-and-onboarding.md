@@ -55,16 +55,17 @@ The system SHALL treat "welcomed" as a per-Discord-user flag that lasts from a s
 - **WHEN** the webhook handler handles the failure paths documented in `communication/communication_channels/discord/webhooks/handler.py`  
 - **THEN** the system still calls `mark_as_welcomed` to avoid repeated welcome retries  
 
-### 3.2. Requirement: Fallback welcome paths without buttons
+### 3.2. Requirement: Actionable fallback welcome paths
 
-If the webhook path does not run, the bot MAY send a **text-only** authorization-style welcome DM from interaction or message handlers in `communication/communication_channels/discord/bot.py` (no `WelcomeView`). These paths exist today for `/start`, first slash command without an MHM account, and some message-based heuristics.
+If the authorization webhook path does not run, `/start`, first slash-command, and direct-message welcome paths SHALL attach a `WelcomeView` to the authorization-style welcome DM or private interaction response. The fallback must let an unlinked Discord user start account creation or linking without administrator intervention. If the user cannot receive DMs, `/start` SHALL include the same view in its ephemeral fallback response where Discord permits it.
 
 #### Scenario: `/start` without linked account
 
 - **GIVEN** a Discord user runs `/start`  
 - **AND** they have no internal MHM user linked to their Discord ID  
 - **WHEN** the interaction handler processes the command  
-- **THEN** the system sends a text-only welcome DM (`get_welcome_message(..., is_authorization=True)`)  
+- **THEN** the system sends an authorization-style welcome DM (`get_welcome_message(..., is_authorization=True)`) with a `WelcomeView`
+- **AND** the view exposes create-account and link-account actions
 - **AND** marks the user welcomed  
 - **AND** replies ephemerally that setup instructions were sent via DM when DMs work  
 
@@ -73,7 +74,7 @@ If the webhook path does not run, the bot MAY send a **text-only** authorization
 - **GIVEN** the user cannot receive DMs (`discord.Forbidden`)  
 - **WHEN** `/start` welcome is attempted  
 - **THEN** the system marks the user welcomed  
-- **AND** sends ephemeral setup instructions including their Discord ID  
+- **AND** sends ephemeral setup instructions including their Discord ID and the `WelcomeView`
 
 #### Scenario: First slash command without account
 
@@ -81,8 +82,14 @@ If the webhook path does not run, the bot MAY send a **text-only** authorization
 - **AND** they have no internal MHM account  
 - **AND** they have not been welcomed  
 - **WHEN** the interaction handler runs (non-`/start` command)  
-- **THEN** the system attempts a text-only welcome DM without blocking command processing  
+- **THEN** the system attempts a welcome DM with a `WelcomeView` without blocking command processing
 - **AND** marks welcomed on success or on `discord.Forbidden`  
+
+#### Scenario: Previously welcomed user reopens setup by DM
+
+- **GIVEN** a Discord user has been welcomed but still has no linked MHM account
+- **WHEN** they send another direct message to MHM
+- **THEN** the setup response includes a `WelcomeView` with create-account and link-account actions
 
 ### 3.3. Requirement: Welcome message content (authorization)
 
@@ -160,8 +167,15 @@ Discord account creation SHALL use `AccountManagementHandler` for business logic
 - **WHEN** `FeatureSelectionView` is shown (ephemeral)  
 - **THEN** task management defaults to **enabled**  
 - **AND** check-ins default to **enabled**  
-- **AND** automated messages default to **disabled**  
+- **AND** automated messages default to **enabled**
 - **AND** timezone defaults to **America/Regina** until changed  
+
+#### Scenario: Enabled check-ins start with default questions
+
+- **GIVEN** a new account enables check-ins and has no saved question choices
+- **WHEN** the user starts a check-in
+- **THEN** the flow uses the predefined questions marked enabled by default in `resources/default_checkin/questions.json`
+- **AND** the flow reports an empty question setup only when the user has saved question choices with none enabled
 
 #### Scenario: Feature selection timeout
 

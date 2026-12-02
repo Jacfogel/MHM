@@ -174,6 +174,32 @@ def delete_user_completely(
     backup_dir: str | None = None,
     index_file: str | None = None,
 ) -> bool:
+    """Delete one account after its in-flight cross-channel work has finished."""
+    from core.user_lifecycle import mark_user_deleted, user_lifecycle_lock
+
+    try:
+        with user_lifecycle_lock(user_id):
+            deleted = _delete_user_completely_locked(
+                user_id,
+                create_backup=create_backup,
+                backup_dir=backup_dir,
+                index_file=index_file,
+            )
+            if deleted:
+                mark_user_deleted(user_id)
+            return deleted
+    except (TypeError, ValueError):
+        logger.error("Invalid user ID for account deletion")
+        return False
+
+
+@handle_errors("deleting user data under lifecycle lock", default_return=False)
+def _delete_user_completely_locked(
+    user_id: str,
+    create_backup: bool = True,
+    backup_dir: str | None = None,
+    index_file: str | None = None,
+) -> bool:
     """Completely remove all traces of a user from the system with validation."""
     if not user_id or not isinstance(user_id, str):
         logger.error(f"Invalid user_id: {user_id}")

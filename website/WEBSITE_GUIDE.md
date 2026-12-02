@@ -25,8 +25,20 @@ Browser failure messages identify the attempted action, distinguish view failure
 Website account deletion also clears the signed-in user's initialized AI caches
 and conversation state. A cleanup failure uses the unconfirmed-deletion recovery
 message. Other users' runtime state is preserved. Work already in flight and
-administrator deletion require further lifecycle coordination; see the
+cross-channel conversation processing are serialized against deletion with a
+per-account lifecycle lock. Administrator deletion, shared sessions, and
+distributed workers remain outside this control; see the
 [AI isolation spec](../specs/ai-user-context-isolation.md).
+
+Account settings' **Conversation memory** section calls the authenticated
+`/api/privacy/memory` endpoint. It supports paginated review, correction and
+deletion of one exchange, clearing all saved exchanges, and disabling persistent
+memory. Mutations carry the revision of the complete history; stale browser tabs
+must reload. Disabling memory clears `chat_interactions.json` and the website
+inbox's duplicate `turns` transcript, invalidates initialized AI state, and keeps
+outbound website messages. Later turns are not saved or returned as conversation
+context. Run the focused regression and Worker proxy tests listed in the AI
+isolation spec; manually verify the privacy settings UI when deploying the site.
 
 SMS and WhatsApp connection refresh now report the signed-in account's STOP state
 and counts of unresolved submission and inbound reply records. Recovery guidance

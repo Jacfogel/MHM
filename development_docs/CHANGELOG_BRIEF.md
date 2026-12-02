@@ -31,6 +31,12 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-02 - M1 hardening and M2 Discord rehearsal **COMPLETED**
+
+- Added user controls for persistent conversation history, serialized conversation/deletion work, hardened backups, completed the error-handling and dependency audit fixes, and integrated M2's checklist into the existing roadmap. The owner accepts M1 as the working baseline; backup encryption and remaining manual evidence stay open.
+- Repaired Discord onboarding so welcome paths include account setup controls, all three account features default to enabled, and enabled check-ins use default questions. The owner completed and verified a saved check-in in the isolated Discord trial; duplicate-interaction routing and first-use check-in history handling were also corrected.
+- The owner reports the full audit now passes. The five reported Tier 3 Discord welcome failures were resolved; 64 focused tests passed. Owner-run rehearsal is partial M2 evidence and does not close the unaided-participant, provider, budget, support, pause, or recovery gates.
+
 ### 2026-11-30 - Visual website check-ins **COMPLETED**
 
 - Added visual scale and yes/no cards; all remaining check-in questions now appear on one page with editable choices, blank-answer skipping, and one validated submission. Response cards now use about 25% less height and desktop width; click a selected card again to deselect it instead of using Clear / skip. Audit follow-up categorizes validation errors, fixes response typing, and refreshes the function registry. Fixed the missing public Worker route for full-page check-ins.

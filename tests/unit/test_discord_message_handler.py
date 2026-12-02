@@ -61,17 +61,21 @@ async def test_new_unrecognized_dm_sends_welcome_and_marks_user(monkeypatch):
     from communication.communication_channels.discord.onboarding import welcome_handler
 
     message = _message(author_id=456)
+    welcome_view = MagicMock()
     monkeypatch.setattr(handler.discord, "DMChannel", _DirectMessageChannel)
     monkeypatch.setattr(welcome_handler, "has_been_welcomed", lambda _uid: False)
     monkeypatch.setattr(
         welcome_handler, "get_welcome_message", lambda *_args, **_kwargs: "Welcome"
+    )
+    monkeypatch.setattr(
+        welcome_handler, "get_welcome_message_view", lambda _uid: welcome_view
     )
     marked = []
     monkeypatch.setattr(welcome_handler, "mark_as_welcomed", marked.append)
 
     await handler._handle_unrecognized_user_message(message, "456")
 
-    message.author.send.assert_awaited_once_with("Welcome")
+    message.author.send.assert_awaited_once_with("Welcome", view=welcome_view)
     message.channel.send.assert_not_awaited()
     assert marked == ["456"]
 
@@ -80,6 +84,7 @@ async def test_blocked_welcome_dm_falls_back_to_channel(monkeypatch):
     from communication.communication_channels.discord.onboarding import welcome_handler
 
     message = _message(author_id=789)
+    welcome_view = MagicMock()
     forbidden = discord.Forbidden(
         MagicMock(status=403, reason="Forbidden"), "DMs disabled"
     )
@@ -89,6 +94,9 @@ async def test_blocked_welcome_dm_falls_back_to_channel(monkeypatch):
     monkeypatch.setattr(
         welcome_handler, "get_welcome_message", lambda *_args, **_kwargs: "Welcome"
     )
+    monkeypatch.setattr(
+        welcome_handler, "get_welcome_message_view", lambda _uid: welcome_view
+    )
     marked = []
     monkeypatch.setattr(welcome_handler, "mark_as_welcomed", marked.append)
 
@@ -96,6 +104,7 @@ async def test_blocked_welcome_dm_falls_back_to_channel(monkeypatch):
 
     message.channel.send.assert_awaited_once()
     assert "Discord ID" in message.channel.send.await_args.args[0]
+    assert message.channel.send.await_args.kwargs["view"] is welcome_view
     assert marked == ["789"]
 
 
@@ -111,6 +120,7 @@ async def test_new_server_user_is_welcomed_even_when_dm_is_blocked(
         channel=channel,
         guild=SimpleNamespace(id="guild-1"),
     )
+    welcome_view = MagicMock()
     if dm_blocked:
         message.author.send.side_effect = discord.Forbidden(
             MagicMock(status=403, reason="Forbidden"), "DMs disabled"
@@ -120,14 +130,17 @@ async def test_new_server_user_is_welcomed_even_when_dm_is_blocked(
     monkeypatch.setattr(
         welcome_handler, "get_welcome_message", lambda *_args, **_kwargs: "Welcome"
     )
+    monkeypatch.setattr(
+        welcome_handler, "get_welcome_message_view", lambda _uid: welcome_view
+    )
     marked = []
     monkeypatch.setattr(welcome_handler, "mark_as_welcomed", marked.append)
 
     await handler._handle_unrecognized_user_message(message, "654")
 
-    message.author.send.assert_awaited_once_with("Welcome")
+    message.author.send.assert_awaited_once_with("Welcome", view=welcome_view)
     if dm_blocked:
-        channel.send.assert_awaited_once_with("Welcome")
+        channel.send.assert_awaited_once_with("Welcome", view=welcome_view)
     else:
         channel.send.assert_not_awaited()
     assert marked == ["654"]

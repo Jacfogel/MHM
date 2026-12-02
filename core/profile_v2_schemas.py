@@ -170,6 +170,7 @@ class TagsMetadataV2Model(BaseModel):
 class ChatInteractionV2Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    interaction_id: str = ""
     user_message: str = ""
     ai_response: str = ""
     context_used: bool = False
@@ -181,6 +182,14 @@ class ChatInteractionV2Model(BaseModel):
     @classmethod
     def _validate_timestamp(cls, value: str) -> str:
         return _validate_full_timestamp(value)
+
+    @field_validator("interaction_id")
+    @classmethod
+    def _validate_interaction_id(cls, value: str) -> str:
+        """Bound the stable identifier used by self-service conversation controls."""
+        if not isinstance(value, str) or len(value) > 100:
+            raise v2_schema_validation_error("interaction_id must be at most 100 characters")
+        return value
 
 
 class AccountV2EnvelopeModel(BaseModel):
@@ -323,6 +332,17 @@ class PreferencesV2EnvelopeModel(BaseModel):
     health_personalization: HealthPersonalizationModel = Field(
         default_factory=HealthPersonalizationModel
     )
+    conversation_memory_enabled: bool = True
+
+    @field_validator("conversation_memory_enabled", mode="before")
+    @classmethod
+    def _strict_conversation_memory_flag(cls, value: Any) -> bool:
+        """Accept only an explicit boolean for the saved conversation-memory choice."""
+        if type(value) is not bool:
+            raise v2_schema_validation_error(
+                "conversation_memory_enabled must be a boolean"
+            )
+        return value
 
     @field_validator("updated_at")
     @classmethod

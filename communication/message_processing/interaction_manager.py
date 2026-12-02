@@ -101,8 +101,8 @@ class InteractionManager:
         rule_based_override = None
         message_stripped = message.strip()
         logger.info(
-            f"COMMAND_DETECTION: Processing message '{message_stripped[:50]}...' "
-            f"for user {user_id}"
+            "COMMAND_DETECTION: Processing user message "
+            f"(length={len(message_stripped)}) for user {user_id}"
         )
 
         user_state = conversation_manager.user_states.get(
@@ -393,13 +393,23 @@ def handle_user_message(
     Unexpected routing or mirroring errors return a completed retry response;
     callers must not assume a failure response rolls back handler side effects.
     """
-    response = get_interaction_manager().handle_message(user_id, message, channel_type)
-    if channel_type != "website":
-        from communication.communication_channels.website.inbox import (
-            append_website_chat_exchange,
-        )
+    from core.user_lifecycle import is_user_deleted, user_lifecycle_lock
 
-        append_website_chat_exchange(
-            user_id, message, getattr(response, "message", "") or ""
+    with user_lifecycle_lock(user_id):
+        if is_user_deleted(user_id):
+            return InteractionResponse(
+                message="This MHM account is no longer available. Sign in with an active account or contact MHM support.",
+                completed=True,
+            )
+        response = get_interaction_manager().handle_message(
+            user_id, message, channel_type
         )
-    return response
+        if channel_type != "website":
+            from communication.communication_channels.website.inbox import (
+                append_website_chat_exchange,
+            )
+
+            append_website_chat_exchange(
+                user_id, message, getattr(response, "message", "") or ""
+            )
+        return response

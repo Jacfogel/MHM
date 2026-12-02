@@ -43,6 +43,7 @@ class WebAssetRoutes:
             "script.js",
             "auth.js",
             "app.js",
+            "memory.js",
             "home.js",
             "setup.js",
             "settings.js",

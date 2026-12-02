@@ -190,7 +190,7 @@ class AIChatBotSingleton:
 
         # Validate user_prompt
         if not user_prompt or not isinstance(user_prompt, str):
-            logger.error(f"Invalid user_prompt: {user_prompt}")
+            logger.error("Invalid AI prompt input type")
             return "", "", ""
 
         if not user_prompt.strip():
@@ -328,7 +328,7 @@ class AIChatBotSingleton:
         # Check if inputs are valid - if cache key inputs are empty, inputs were invalid
         if not prompt_for_key or not prompt_for_key.strip():
             logger.error(
-                f"Invalid inputs provided to generate_response: mode={mode}, user_prompt={user_prompt}, user_id={user_id}"
+                f"Invalid AI response inputs: mode={mode}, has_user_id={bool(user_id)}"
             )
             return "MHM could not prepare a prompt from that message, so no AI reply was generated. Send a nonempty message; if this continues, keep a copy and ask your administrator for help."
 
@@ -364,7 +364,7 @@ class AIChatBotSingleton:
         )
 
         logger.debug(
-            f"AIChatBot generating response via OpenAI for prompt: {user_prompt[:60]} in mode {mode}..."
+            f"AIChatBot generating response; prompt_length={len(user_prompt)} mode={mode}"
         )
 
         try:

@@ -338,9 +338,9 @@ def test_policy_pages_are_readable_and_cross_linked(page_name):
     assert {"index.html", "privacy.html", "terms.html", "data.html"} <= page.hrefs
     assert "<h1>" in html
     expected_dates = {
-        "privacy.html": "November 21, 2026",
+        "privacy.html": "December 1, 2026",
         "terms.html": "October 7, 2026",
-        "data.html": "September 24, 2026",
+        "data.html": "December 1, 2026",
     }
     assert f"Last updated {expected_dates[page_name]}." in html
     assert any(source.startswith("script.js") for source in page.scripts)

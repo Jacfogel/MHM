@@ -19,7 +19,7 @@
   <main id="main" class="container legal-page">
     <span class="eyebrow">Your information</span>
     <h1>Privacy policy</h1>
-    <p class="legal-updated">Last updated November 21, 2026.</p>
+    <p class="legal-updated">Last updated December 1, 2026.</p>
     <p>Motivational Health Messages (MHM) is a personal support tool. This page describes what the service stores, why, and what you can do about it. It matches how MHM works today.</p>
 
     <h2>What MHM is for</h2>
@@ -28,7 +28,7 @@
     <h2>Information you give MHM</h2>
     <p>Creating an account asks for an email address and a password. The password is stored only as a salted scrypt hash. You can also sign in with a one-time email code. A preferred name and time zone can be saved during setup.</p>
     <p>If you fill them in, your account can also hold a birth date, pronouns, gender identity, interests, goals, health conditions, medications or treatments, allergies, reminder notes, notes for personalized messages, and people who matter to you. Check-ins can include mood, energy, and the other questions you turn on. Tasks, notebook entries, and message templates are stored when you create them.</p>
-    <p>Messages you exchange with MHM, including on Discord, can be saved so later replies and reminders have context.</p>
+    <p>Messages you exchange with MHM, including on Discord and the website, are saved by default so later replies can use recent context. In Account settings, you can review, correct, or delete saved exchanges, clear the full conversation history, or turn off persistent conversation memory. Turning it off clears saved conversation history and the website transcript copy; future turns are not added to saved history or used as later conversation context. MHM still processes the current message to produce a reply.</p>
 
     <h2>Connected services</h2>
     <ul>
@@ -60,11 +60,11 @@
     <p>After you sign in, the browser keeps an HttpOnly cookie named <code>mhm_session</code>. It is limited to API requests, lasts 12 hours, and uses SameSite=Lax. On the public HTTPS site it is also marked Secure. The session itself is kept in memory on the MHM gateway. Logging out revokes it. Restarting the service signs you out. Email codes expire after 10 minutes, can be tried a limited number of times, and are not written to the logs.</p>
 
     <h2>How long it is kept</h2>
-    <p>Account files, including billing status and Stripe identifiers, stay until the account is deleted. Stripe may retain its own transaction records under its policies and legal obligations. Sent-message history can be archived after 365 days when cleanup runs; archiving is not immediate deletion. Google Health files stay until you delete them or the account is deleted. Sessions and email codes expire on their own.</p>
+    <p>Account files, including billing status and Stripe identifiers, stay until the account is deleted. Saved conversation exchanges stay until you edit or delete them, turn off conversation memory, or delete the account. Turning off conversation memory removes saved chat exchanges and the website transcript copy from active account storage. Stripe may retain its own transaction records under its policies and legal obligations. Sent-message history can be archived after 365 days when cleanup runs; archiving is not immediate deletion. Google Health files stay until you delete them or the account is deleted. Sessions and email codes expire on their own.</p>
     <p>Phone-channel records are stored separately and attributed records are included in your account download. Routine terminal delivery details and completed inbound account attribution expire after 90 days when transport activity or maintenance runs; unresolved records remain for recovery. WhatsApp waiting message bodies expire after 24 hours and are checked before retrieval or export. Disconnecting WhatsApp removes its connection, waiting bodies and reply contexts. Account deletion also removes attributed phone records and number associations. Unlinked inbound receipt IDs remain to prevent duplicate commands, and a digest of a stopped number remains to prevent unwanted sends until START clears it. Historical receipts without account attribution cannot be included in an individual export. Existing backups and providers may retain their own copies under their retention policies.</p>
 
     <h2>Your choices</h2>
-    <p>You can edit settings, download a copy of your data, disconnect Discord or an extra sign-in, and delete saved Google Health data. Signed in, open <a href="app.html#account">Account</a>, then <strong>Your data</strong>, to download a copy or delete the account. Deletion is also described on <a href="data.html">Your data</a>.</p>
+    <p>You can edit settings, manage conversation memory, download a copy of your data, disconnect Discord or an extra sign-in, and delete saved Google Health data. Signed in, open <a href="app.html#account">Account</a> to manage conversation history. Open <strong>Your data</strong> to download a copy or delete the account. Deletion is also described on <a href="data.html">Your data</a>. Clearing conversation history does not remove copies already delivered to messaging providers or copies held in existing backups.</p>
 
     <h2>Children</h2>
     <p>MHM is a personal tool for the account holder. It is not directed to children under 13, and it does not knowingly create accounts for them.</p>

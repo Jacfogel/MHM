@@ -748,3 +748,13 @@ button:disabled { box-shadow: none; transform: none; }
 .checkin-choice[aria-pressed="true"] { border-color: var(--purple); background: var(--border); box-shadow: inset 0 0 0 1px var(--purple); }
 .checkin-text-answer { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; color: var(--ink); background: var(--soft); }
 textarea.checkin-text-answer { min-height: 100px; resize: vertical; }
+
+/* Saved conversation controls stay compact inside the account panel. */
+.account-panel .check-row { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; }
+.account-panel .check-row input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 3px 0 0; flex: 0 0 18px; accent-color: var(--purple); }
+.memory-list { display: grid; gap: 14px; margin: 16px 0; }
+.memory-entry { display: grid; gap: 12px; }
+.memory-entry h5 { margin: 0; }
+.memory-entry label { display: grid; gap: 6px; font-weight: 600; }
+.memory-entry textarea { box-sizing: border-box; width: 100%; min-height: 74px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; color: var(--ink); background: var(--soft); resize: vertical; }
+.memory-actions { display: flex; flex-wrap: wrap; gap: 10px; }

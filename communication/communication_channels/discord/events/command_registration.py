@@ -42,10 +42,15 @@ def register_discord_commands(host: DiscordHandlerHost) -> None:
             discord_user_id = str(interaction.user.id)
             internal_user_id = bot_module.get_user_id_by_identifier(discord_user_id)
             if not internal_user_id:
+                from communication.communication_channels.discord.onboarding.welcome_handler import (
+                    get_welcome_message_view,
+                )
+
                 await interaction.response.send_message(
                     "Please create or link a MHM account to use this feature. "
                     f"Your Discord ID: `{discord_user_id}`",
                     ephemeral=True,
+                    view=get_welcome_message_view(discord_user_id),
                 )
                 return
             response = handle_user_message(internal_user_id, _mapped, "discord")

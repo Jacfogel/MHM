@@ -31,7 +31,7 @@ async def test_feature_selection_defaults_and_timeout():
 
     assert view.tasks_enabled is True
     assert view.checkins_enabled is True
-    assert view.messages_enabled is False
+    assert view.messages_enabled is True
     assert view.timezone == "America/Regina"
     assert len(view.children) == 5
 

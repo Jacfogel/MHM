@@ -1,9 +1,9 @@
 # AI user context isolation
 
 > **File**: `specs/ai-user-context-isolation.md`
-> **Last Updated**: 2026-11-25
-> **Implementation**: `ai/client/cache_manager.py`, `ai/context/service.py`, `ai/context/assembly.py`, `ai/context/chatbot_context.py`, `ai/fallback/context.py`, `ai/context/lifecycle.py`, `user/context_manager.py`, `core/web_account_service.py`
-> **Automated tests**: `tests/ai/test_cache_manager.py`, `tests/unit/test_conversational_context_envelope.py`, `tests/behavior/test_retained_message_memory.py`, `tests/unit/test_web_account_service.py`, `tests/unit/test_logging_privacy.py`
+> **Last Updated**: 2026-12-01
+> **Implementation**: `ai/client/cache_manager.py`, `ai/context/service.py`, `ai/context/assembly.py`, `ai/context/chatbot_context.py`, `ai/fallback/context.py`, `ai/context/lifecycle.py`, `user/context_manager.py`, `core/response_tracking.py`, `core/user_lifecycle.py`, `core/web_privacy.py`, `core/web_account_service.py`, `communication/message_processing/interaction_manager.py`, `communication/communication_channels/website/inbox.py`
+> **Automated tests**: `tests/ai/test_cache_manager.py`, `tests/unit/test_conversational_context_envelope.py`, `tests/behavior/test_retained_message_memory.py`, `tests/unit/test_web_account_service.py`, `tests/unit/test_logging_privacy.py`, `tests/unit/test_conversation_memory_controls.py`
 
 ## Purpose
 
@@ -36,14 +36,39 @@ GIVEN an envelope belonging to another account, WHEN it is supplied for a user's
 - Cleanup SHALL be idempotent, SHALL preserve other users' entries, and SHALL not initialize unused cache/history instances.
 - Cleanup failure SHALL return the existing unconfirmed-deletion response instead of reporting success.
 
+### Requirement: Users control saved conversation memory
+
+- Authenticated memory reads and mutations SHALL use the account resolved by the server; client-supplied user IDs SHALL not select records.
+- A user SHALL be able to review, correct, delete one saved exchange, clear all saved exchanges, and disable persistent conversation memory.
+- Disabling persistent memory SHALL clear saved chat exchanges and the website transcript copy. Future exchanges SHALL not be added to saved history or returned as conversational context.
+- Edits and deletes SHALL use a revision of the complete current history and a stable interaction identifier, rejecting stale writes.
+- A successful edit, deletion, or clear SHALL invalidate initialized AI caches, session history, and conversation context for that user only.
+- Website account deletion and cross-channel message processing SHALL serialize on the same account lifecycle lock. A completed deletion SHALL prevent stale in-process message work from recreating the deleted account's conversation files.
+- Operational diagnostics SHALL not contain message or response previews.
+
+#### Scenario: Disable persistent memory
+
+GIVEN an account with saved cross-channel chat history, WHEN its signed-in user disables conversation memory, THEN the persistent history and website transcript copy are cleared, future chat turns are not retained, and old turns are absent from AI context.
+
+#### Scenario: Stale memory edit
+
+GIVEN two memory pages based on the same revision, WHEN one page changes a saved exchange, THEN a mutation from the older page is rejected without overwriting the newer history.
+
+#### Scenario: Message races with deletion
+
+GIVEN an account deletion and a cross-channel conversation request arriving concurrently, WHEN deletion completes, THEN the request either finishes before deletion and is removed with the account or is rejected after deletion; it cannot recreate conversation data.
+
 ## Out of scope
 
-User-controlled memory retention, deletion coordination with work already in flight, administrator deletion paths, shared sessions, and distributed workers are remaining roadmap work. This contract does not certify complete account isolation across every subsystem.
+Administrator deletion paths, shared sessions, and distributed workers remain out of scope. This contract does not certify complete account isolation across every subsystem or replace live pilot and backup-restore evidence.
 
 ## Manual test checklist
 
 - On isolated accounts, compare private conversation context and cached replies across account switching.
 - Delete one isolated website account and verify the other account's conversation still works.
+- Disable conversation memory, confirm history and website transcript disappear, then send another turn and confirm it is not retained or used as later context.
+- Edit and delete individual exchanges; verify stale tabs must reload before saving.
+- Race a cross-channel message with account deletion and verify no deleted conversation file is recreated.
 
 ## Related documentation
 

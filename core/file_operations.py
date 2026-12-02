@@ -174,6 +174,18 @@ def load_json_data(file_path, *, recover: bool = True):
         if "website_inbox" in file_path:
             logger.info(f"Website inbox is not created yet; using an empty inbox: {file_path}")
             return {"messages": [], "turns": []}
+        # A new account may not have check-in history until its first completed check-in.
+        if Path(file_path).name.casefold() == "checkins.json":
+            from storage.user_data_v2_base import SCHEMA_VERSION
+
+            logger.info(
+                "Check-in history is not created yet; using an empty collection."
+            )
+            return {
+                "schema_version": SCHEMA_VERSION,
+                "updated_at": now_timestamp_full(),
+                "checkins": [],
+            }
         # Use specialized file error handler for better recovery
         if not handle_file_error(e, file_path, "loading JSON data"):
             logger.error(f"File not found and recovery failed: {file_path}")

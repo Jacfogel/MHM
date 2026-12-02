@@ -107,9 +107,11 @@ This guide covers both how the systems work and how to restore from backups.
 
 **Backup Contents:**
 - All user data directories (`data/users/{user_id}/`)
-- Configuration files (`.env`, `requirements.txt`, `user_index.json`)
+- Non-secret configuration files (`requirements.txt`, `user_index.json`); `.env` credentials are excluded and must be restored from the deployment secret store
 > **Note:** Configuration semantics are canonically defined in [CONFIGURATION_REFERENCE.md](../CONFIGURATION_REFERENCE.md) (source of truth: `.env.example`; loader/validation: `core/config.py`).
 > Avoid duplicating per-setting definitions outside that reference.
+- **Encryption status:** `BackupManager` directory artifacts are currently plaintext. Store them only on access-restricted, encrypted storage. M1 remains blocked until encryption at the backup artifact layer or verified provider-managed encryption and key recovery are in place.
+- Backups created before `.env` exclusion may still contain runtime credentials. Treat those artifacts as secret-bearing; M1 also requires a documented migration or expiry plan for legacy plaintext backups.
 - Optional: Log files (disabled by default)
 - Optional: Project code (via `include_code` parameter)
 
@@ -203,6 +205,7 @@ This guide covers both how the systems work and how to restore from backups.
 4. **Restore config (if needed):**
    - Copy files from `config/` directory to project root
    - **WARNING**: This will overwrite existing config files!
+   - Runtime secrets such as `.env` are excluded from backups; restore them separately from the deployment secret store.
 
 ---
 
