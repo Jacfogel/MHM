@@ -216,8 +216,30 @@ class TestTaskReminderView:
         interaction = mock_interaction_factory()
         with patch("core.get_user_id_by_identifier", return_value=None):
             await button.callback(interaction)
-        message = interaction.followup.send.call_args.args[0]
+        message = interaction.response.send_message.call_args.args[0]
         assert "account" in message.lower()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "label", ["Done", "Snooze", "More", "Break down with AI"]
+    )
+    async def test_other_linked_account_cannot_use_reminder_actions(
+        self, mock_interaction_factory, label
+    ):
+        view = get_task_reminder_view("user-1", "task-1", "Private task")
+        button = next(child for child in view.children if child.label == label)
+        interaction = mock_interaction_factory()
+
+        with patch("core.get_user_id_by_identifier", return_value="other-user"), patch(
+            "communication.message_processing.interaction_manager.handle_user_message"
+        ) as handle_message:
+            await button.callback(interaction)
+
+        interaction.response.send_message.assert_awaited_once()
+        assert "another account" in interaction.response.send_message.call_args.args[0]
+        interaction.response.defer.assert_not_awaited()
+        interaction.followup.send.assert_not_awaited()
+        handle_message.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_break_down_button_suggests_steps(self, mock_interaction_factory):

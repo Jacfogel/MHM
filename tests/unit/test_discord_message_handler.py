@@ -238,6 +238,7 @@ async def test_identified_message_syncs_changed_discord_id_and_sends_response(
         "A helpful answer",
         {"kind": "text"},
         ["Try this"],
+        owner_user_id="user-1",
     )
 
 

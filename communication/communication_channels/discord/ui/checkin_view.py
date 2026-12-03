@@ -12,6 +12,28 @@ from core.error_handling import handle_errors
 logger = get_component_logger("discord")
 
 
+@handle_errors(
+    "validating check-in button owner",
+    context={"component": "discord"},
+    default_return=False,
+)
+async def _require_checkin_owner(
+    interaction: discord.Interaction, owner_id: str
+) -> bool:
+    """Reject check-in button clicks from accounts other than the session owner."""
+    from core import get_user_id_by_identifier
+
+    internal_user_id = get_user_id_by_identifier(str(interaction.user.id))
+    if internal_user_id == owner_id:
+        return True
+
+    await interaction.response.send_message(
+        "This check-in control belongs to another account, or your Discord profile is not linked.",
+        ephemeral=True,
+    )
+    return False
+
+
 @handle_errors("creating check-in view", default_return=None)
 def get_checkin_view(user_id: str) -> Optional["discord.ui.View"]:
     """
@@ -49,6 +71,8 @@ def get_checkin_view(user_id: str) -> Optional["discord.ui.View"]:
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Handle Cancel Check-in button click"""
+            if not await _require_checkin_owner(interaction, self.user_id):
+                return
             await interaction.response.defer()
 
             # Process cancel command through channel-agnostic pathway
@@ -81,6 +105,8 @@ def get_checkin_view(user_id: str) -> Optional["discord.ui.View"]:
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Handle Skip Question button click"""
+            if not await _require_checkin_owner(interaction, self.user_id):
+                return
             await interaction.response.defer()
 
             # Process skip command through channel-agnostic pathway

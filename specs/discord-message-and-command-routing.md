@@ -4,7 +4,7 @@
 > **Audience**: Developers, AI collaborators, and reviewers  
 > **Purpose**: Behavior requirements for routing Discord messages, slash commands, classic commands, and suggestion buttons into the channel-agnostic interaction system  
 > **Style**: Behavior requirements and scenarios (see [SPECS_GUIDE.md](SPECS_GUIDE.md))  
-> **Last Updated**: 2026-11-23
+> **Last Updated**: 2026-12-02
 > **Implementation**: `communication/communication_channels/discord/bot.py`, `communication/communication_channels/discord/events/message_handler.py`, `communication/communication_channels/discord/events/interaction_router.py`, `communication/communication_channels/discord/events/command_registration.py`, `communication/message_processing/interaction_manager.py`, `communication/message_processing/command_parser.py`, `communication/command_handlers/interaction_handlers.py`, `communication/command_handlers/shared_types.py`  
 > **Related**: [COMMUNICATION_GUIDE.md](../communication/COMMUNICATION_GUIDE.md), [DISCORD_GUIDE.md](../communication/communication_channels/discord/DISCORD_GUIDE.md), [discord-welcome-and-onboarding.md](discord-welcome-and-onboarding.md)  
 > **Automated tests**: `tests/behavior/test_discord_bot_behavior.py`, `tests/behavior/test_discord_automation_complete.py`, `tests/behavior/test_communication_interaction_manager_behavior.py`, `tests/behavior/test_message_route_classifier_behavior.py`  
@@ -19,6 +19,13 @@ The Discord adapter SHALL NOT duplicate task, profile, schedule, notebook, check
 ## 2. Requirements
 
 Basic shared help SHALL provide practical examples and point to the explicit 'commands' request for the full command list. It SHALL NOT append the registry's complete list of slash aliases.
+
+#### Scenario: Fallback help examples remain executable
+
+- **GIVEN** fallback help displays natural-language examples
+- **WHEN** a user sends one of those examples
+- **THEN** the command parser maps it to the matching feature intent
+- **AND** extracts any values shown in the example without changing user-entered casing
 
 ### 2.1. Requirement: Discord user identity maps to an internal MHM user
 
@@ -124,6 +131,14 @@ Suggestion buttons returned by channel-agnostic handlers SHALL be rendered as Di
 - **WHEN** the user clicks the button  
 - **THEN** the Discord adapter processes the button label, or stored string payload, as a normal user message  
 - **AND** routes it through `handle_user_message(..., "discord")`  
+
+#### Scenario: Category help button opens matching guidance
+
+- **GIVEN** a suggestion button is labeled "Help with tasks", "Help with check-ins", "Help with profile", "Help with schedule", or "Help with analytics"
+- **WHEN** the linked user clicks it
+- **THEN** the label is parsed as a help request for that category without requiring AI interpretation
+- **AND** the response contains the matching category-specific guidance
+- **AND** no task, profile, or schedule changes are made
 
 #### Scenario: Suggestion button cannot be resolved
 

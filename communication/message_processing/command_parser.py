@@ -660,6 +660,8 @@ class EnhancedCommandParser:
                 r"check.?in\s+progress",
             ],
             "checkin_history": [
+                r"^show\s+my\s+check.?ins?$",
+                r"^show\s+my\s+check.?ins?\s+history$",
                 r"tell\s+me\s+about\s+my\s+check.?in\s+history",
                 r"about\s+my\s+check.?in\s+history",
                 r"check.?in\s+history",
@@ -706,7 +708,7 @@ class EnhancedCommandParser:
                 r"update\s+(?:my\s+)?profile",
                 r"change\s+(?:my\s+)?profile",
                 r"edit\s+(?:my\s+)?profile",
-                r"update\s+(name|gender_identity|email)\s+(.+)",
+                r"update\s+(?:my\s+)?(name|gender_identity|email)\s+(?:to\s+)?(.+)",
             ],
             "profile_stats": [
                 r"profile\s+stats",
@@ -716,7 +718,7 @@ class EnhancedCommandParser:
             ],
             "help": [
                 r"^help$",  # Exact match for "help" - check first
-                r"^help\s+(tasks?|check.?in|profile|notebook|notes?)$",
+                r"^help\s+(?:with\s+)?(tasks?|check.?ins?|profile|notebook|notes?|schedule|analytics)$",
                 r"^what\s+can\s+you\s+do$",
                 r"^how\s+do\s+i\s+use\s+this$",
                 r"^how\s+do\s+i\s+create\s+a\s+task$",
@@ -770,7 +772,7 @@ class EnhancedCommandParser:
                 r"turn\s+(on|off)\s+(?:my\s+)?(tasks?|check.?ins?|messages?)\s+schedule",
             ],
             "schedule_status": [
-                r"schedule\s+status",
+                r"^schedule\s+status$",
                 r"are\s+(?:my\s+)?schedules?\s+active",
                 r"check\s+schedule\s+status",
                 r"schedule\s+info",
@@ -1161,6 +1163,11 @@ class EnhancedCommandParser:
             priority_intents = [
                 ("help", True),
                 ("list_tasks", True),
+                # Resolve profile updates before broad task-update patterns.
+                ("update_profile", True),
+                # Resolve these before the notebook and general status patterns.
+                ("checkin_history", True),
+                ("schedule_status", True),
                 ("add_link_to_task", True),
                 ("remove_link_from_task", True),
                 ("append_note_to_task", True),
@@ -1579,8 +1586,13 @@ class EnhancedCommandParser:
         if intent != "update_profile":
             return False
         if len(match.groups()) >= 2:
-            field = match.group(1).strip()
-            value = match.group(2).strip()
+            # Matching runs against a lowercase copy; recover the user's original
+            # casing for values such as names when the same pattern matches it.
+            original_message = getattr(self, "_rule_parse_original_message", "")
+            original_match = match.re.match(original_message.strip())
+            source_match = original_match or match
+            field = source_match.group(1).strip().lower()
+            value = source_match.group(2).strip()
             entities[field] = value
         return True
 
@@ -2003,7 +2015,16 @@ class EnhancedCommandParser:
         """Extract help and examples entities."""
         if intent == "help":
             if match.groups():
-                entities["topic"] = match.group(1).strip()
+                raw_topic = match.group(1).strip().lower()
+                compact_topic = re.sub(r"[\s-]+", "", raw_topic)
+                entities["topic"] = {
+                    "task": "tasks",
+                    "tasks": "tasks",
+                    "checkin": "checkin",
+                    "checkins": "checkin",
+                    "note": "notebook",
+                    "notes": "notebook",
+                }.get(compact_topic, compact_topic)
             return True
 
         if intent == "examples":

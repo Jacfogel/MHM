@@ -1434,6 +1434,7 @@ class TestDiscordBotIntegration:
         button = view.children[0]
         assert button.label == "Show More (5 more)"
         assert bot._suggestion_button_payloads[button.custom_id] == payloads[0]
+        assert bot._suggestion_button_owners[button.custom_id] is None
         assert not bot._has_display_rich_data({"suggestion_payloads": payloads})
         assert bot._has_display_rich_data(
             {"title": "Results", "suggestion_payloads": payloads}
@@ -1482,6 +1483,7 @@ class TestDiscordBotIntegration:
             "intent": "search_entries",
             "entities": {"query": "project", "offset": 5, "limit": 5},
         }
+        assert bot._suggestion_button_owners[button.custom_id] is None
         assert not bot._has_display_rich_data(rich_data)
         assert bot._has_display_rich_data({"title": "Results", **rich_data})
 

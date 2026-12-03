@@ -104,6 +104,24 @@ class HelpHandler(InteractionHandler):
                 "• Profile stats: 'profile stats' or 'my statistics'",
                 True,
             )
+        elif topic == "schedule":
+            return InteractionResponse(
+                "**Schedule Management Help:**\n"
+                "- View schedules: 'Show my schedule'\n"
+                "- Check schedule status: 'Schedule status'\n"
+                "- Enable task reminders: 'Enable my task schedule'\n"
+                "- Disable task reminders: 'Disable my task schedule'",
+                True,
+            )
+        elif topic == "analytics":
+            return InteractionResponse(
+                "**Analytics & Insights Help:**\n"
+                "- View your overview: 'Show my analytics'\n"
+                "- Review mood patterns: 'Mood trends for 7 days'\n"
+                "- Review habits: 'Habit analysis'\n"
+                "- Review sleep: 'Sleep analysis'",
+                True,
+            )
         elif topic in ("notebook", "note", "notes"):
             from communication.command_handlers.notebook_handler import (
                 NotebookHandler,

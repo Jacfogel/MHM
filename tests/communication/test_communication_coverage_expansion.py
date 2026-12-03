@@ -216,6 +216,7 @@ class TestDiscordInteractionRouter:
         bot._suggestion_button_payloads = {
             "suggestion_1": {"intent": "list_tasks", "entities": {}}
         }
+        bot._suggestion_button_owners = {"suggestion_1": "internal-user"}
         bot._has_display_rich_data.return_value = False
         bot._get_action_row_inputs.return_value = ([], [])
 
@@ -236,7 +237,45 @@ class TestDiscordInteractionRouter:
         ):
             await _handle_suggestion_button(bot, interaction, "suggestion_1")
 
-        interaction.followup.send.assert_awaited_once_with(content="Your tasks.")
+        interaction.response.defer.assert_awaited_once_with(
+            ephemeral=True, thinking=True
+        )
+        interaction.followup.send.assert_awaited_once_with(
+            content="Your tasks.", ephemeral=True
+        )
+
+    @pytest.mark.asyncio
+    async def test_suggestion_button_rejects_different_account(self):
+        from communication.communication_channels.discord.events.interaction_router import (
+            _handle_suggestion_button,
+        )
+
+        bot = MagicMock()
+        bot._suggestion_button_payloads = {
+            "suggestion_owned": {"intent": "checkin_status", "entities": {}}
+        }
+        bot._suggestion_button_owners = {"suggestion_owned": "owner-1"}
+        interaction = AsyncMock()
+        interaction.user.id = 222
+
+        with patch(
+            "communication.communication_channels.discord.events.interaction_router._extract_suggestion_button_label",
+            return_value="View check-in status",
+        ), patch(
+            "communication.communication_channels.discord.events.interaction_router.get_user_id_by_identifier",
+            return_value="clicker-2",
+        ), patch(
+            "communication.command_handlers.interaction_handlers.get_interaction_handler"
+        ) as get_handler:
+            await _handle_suggestion_button(bot, interaction, "suggestion_owned")
+
+        interaction.response.defer.assert_awaited_once_with(
+            ephemeral=True, thinking=True
+        )
+        interaction.followup.send.assert_awaited_once_with(
+            "This button belongs to another account.", ephemeral=True
+        )
+        get_handler.assert_not_called()
 
     def test_extract_suggestion_label_from_component(self):
         from communication.communication_channels.discord.events.interaction_router import (
@@ -314,10 +353,13 @@ class TestDiscordInteractionRouter:
         interaction = AsyncMock()
         response = InteractionResponse("Rich", rich_data={"title": "T"}, suggestions=["OK"])
 
-        await _send_suggestion_followup(bot, interaction, response)
+        await _send_suggestion_followup(
+            bot, interaction, response, owner_user_id="internal-user"
+        )
         kwargs = interaction.followup.send.await_args.kwargs
         assert kwargs["embed"] is not None
         assert kwargs["view"] is not None
+        assert kwargs["ephemeral"] is True
 
     @pytest.mark.asyncio
     async def test_start_command_welcome_sends_dm(self):
@@ -412,6 +454,7 @@ class TestDiscordInteractionRouter:
 
         bot = MagicMock()
         bot._suggestion_button_payloads = {}
+        bot._suggestion_button_owners = {"suggestion_x": "user-555"}
         interaction = AsyncMock()
         interaction.user.id = 555
 

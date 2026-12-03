@@ -181,14 +181,32 @@ class TestCheckinView:
         # Call the button handler (Discord callbacks only take interaction)
         await cancel_button.callback(mock_interaction)
         
-        # Verify interaction was deferred
-        mock_interaction.response.defer.assert_called_once()
-        
-        # Verify error message was sent
-        mock_interaction.followup.send.assert_called_once()
-        call_args = mock_interaction.followup.send.call_args
-        assert "Could not find your account" in call_args[0][0] or "account" in call_args[0][0].lower(), \
-            "Should send error message for invalid user"
+        # A user who does not own this view is rejected before the action runs.
+        mock_interaction.response.send_message.assert_called_once()
+        mock_interaction.response.defer.assert_not_called()
+        mock_interaction.followup.send.assert_not_called()
+        assert "another account" in mock_interaction.response.send_message.call_args.args[0]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("label", ["Cancel Check-in", "Skip Question"])
+    async def test_other_linked_account_cannot_use_checkin_controls(
+        self, mock_interaction_factory, label
+    ):
+        view = get_checkin_view("owner-1")
+        assert view is not None
+        button = find_button_by_label(view, label)
+        assert button is not None
+        interaction = mock_interaction_factory(discord_user_id="222")
+
+        with patch("core.get_user_id_by_identifier", return_value="other-user"), patch(
+            "communication.message_processing.interaction_manager.handle_user_message"
+        ) as handle_message:
+            await button.callback(interaction)
+
+        interaction.response.send_message.assert_called_once()
+        interaction.response.defer.assert_not_called()
+        interaction.followup.send.assert_not_called()
+        handle_message.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_skip_question_button_handler_with_valid_user(

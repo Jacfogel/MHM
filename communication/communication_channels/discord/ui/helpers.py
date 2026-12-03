@@ -70,7 +70,11 @@ async def deliver_handler_response(
                 response.suggestions, response.rich_data
             )
             if button_labels:
-                view = discord_bot._create_action_row(button_labels, button_payloads)
+                view = discord_bot._create_action_row(
+                    button_labels,
+                    button_payloads,
+                    owner_user_id=internal_user_id(interaction),
+                )
 
     content: str = response.message or ""
     if embed is not None and view is not None:

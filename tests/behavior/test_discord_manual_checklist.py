@@ -424,6 +424,9 @@ class TestManualChecklistTaskListUi:
         view.discord_bot = None
         interaction = AsyncMock()
         with patch(
+            "communication.communication_channels.discord.ui.task_list_ui._internal_user_id",
+            return_value="user-1",
+        ), patch(
             "communication.communication_channels.discord.ui.task_list_ui.get_task_by_id",
             return_value={"title": "Buy milk", "short_id": "tbuy001", "id": "task-abc123"},
         ):

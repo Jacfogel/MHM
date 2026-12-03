@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable
 from typing import Any, cast
+from uuid import uuid4
 
 import discord
 
@@ -24,7 +25,7 @@ class DiscordRichDeliveryMixin:
     bot: Any
     last_outbound_message_id: str | None
     _suggestion_button_payloads: dict[str, Any]
-    _suggestion_button_counter: int
+    _suggestion_button_owners: dict[str, str | None]
 
     @handle_errors(
         "validating Discord user accessibility",
@@ -62,6 +63,7 @@ class DiscordRichDeliveryMixin:
         message: str,
         rich_data: dict[str, Any] | None = None,
         suggestions: list[str] | None = None,
+        owner_user_id: str | None = None,
     ) -> bool:
         """Send a message directly to a Discord channel."""
         rich_data = rich_data or {}
@@ -75,7 +77,9 @@ class DiscordRichDeliveryMixin:
         if not view:
             labels, payloads = self._get_action_row_inputs(suggestions, rich_data)
             if labels:
-                view = self._create_action_row(labels, payloads)
+                view = self._create_action_row(
+                    labels, payloads, owner_user_id=owner_user_id
+                )
 
         if embed and view:
             sent = await channel.send(content=message or None, embed=embed, view=view)
@@ -127,6 +131,15 @@ class DiscordRichDeliveryMixin:
         self.last_outbound_message_id = None
         rich_data = rich_data or {}
         suggestions = suggestions or []
+        button_owner_id = str(rich_data.get("user_id") or "").strip() or None
+        if recipient.startswith("discord_user:"):
+            button_owner_id = recipient.split(":", 1)[1]
+        elif recipient.startswith("discord_direct:"):
+            from core import get_user_id_by_identifier
+
+            button_owner_id = get_user_id_by_identifier(
+                recipient.split(":", 1)[1]
+            )
         embed = (
             self._create_discord_embed(message, rich_data)
             if self._has_display_rich_data(rich_data)
@@ -144,7 +157,9 @@ class DiscordRichDeliveryMixin:
         else:
             labels, payloads = self._get_action_row_inputs(suggestions, rich_data)
             if labels:
-                view = self._create_action_row(labels, payloads)
+                view = self._create_action_row(
+                    labels, payloads, owner_user_id=button_owner_id
+                )
 
         if recipient.startswith("discord_user:"):
             internal_user_id = recipient.split(":", 1)[1]
@@ -443,14 +458,16 @@ class DiscordRichDeliveryMixin:
         self,
         suggestions: list[str],
         suggestion_payloads: list[Any] | None = None,
+        *,
+        owner_user_id: str | None = None,
     ) -> discord.ui.View | None:
         if not suggestions or not isinstance(suggestions, list):
             logger.error(f"Invalid suggestions: {suggestions}")
             return None
         view = discord.ui.View()
         for index, suggestion in enumerate(suggestions[:25]):
-            self._suggestion_button_counter += 1
-            custom_id = f"suggestion_{self._suggestion_button_counter}_{index}"
+            # Avoid old buttons resolving to a new action after a bot restart.
+            custom_id = f"suggestion_{uuid4().hex}_{index}"
             payload = (
                 suggestion_payloads[index]
                 if suggestion_payloads
@@ -459,9 +476,13 @@ class DiscordRichDeliveryMixin:
                 else suggestion
             )
             self._suggestion_button_payloads[custom_id] = payload
+            self._suggestion_button_owners[custom_id] = (
+                str(owner_user_id).strip() if owner_user_id else None
+            )
             if len(self._suggestion_button_payloads) > 500:
                 oldest_key = next(iter(self._suggestion_button_payloads))
                 self._suggestion_button_payloads.pop(oldest_key, None)
+                self._suggestion_button_owners.pop(oldest_key, None)
             view.add_item(
                 discord.ui.Button(
                     style=self._discord_button_style_for_suggestion(suggestion),

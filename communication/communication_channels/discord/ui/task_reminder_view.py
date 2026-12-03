@@ -15,6 +15,26 @@ from core.error_handling import handle_errors
 logger = get_component_logger("discord")
 
 
+@handle_errors(
+    "validating task reminder owner",
+    context={"component": "discord"},
+    default_return=False,
+)
+async def _require_task_owner(interaction: discord.Interaction, owner_id: str) -> bool:
+    """Reject task UI interactions from Discord accounts other than the owner."""
+    from core import get_user_id_by_identifier
+
+    internal_user_id = get_user_id_by_identifier(str(interaction.user.id))
+    if internal_user_id == owner_id:
+        return True
+
+    await interaction.response.send_message(
+        "This task belongs to another account, or your Discord account is not linked.",
+        ephemeral=True,
+    )
+    return False
+
+
 @handle_errors("restoring task reminder buttons", default_return=None)
 def restore_task_reminder_views(client) -> None:
     """Register saved task buttons so old reminder messages survive a restart."""
@@ -78,6 +98,8 @@ def get_task_reminder_view(
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Handle Complete Task button click"""
+            if not await _require_task_owner(interaction, self.user_id):
+                return
             await interaction.response.defer()
 
             from communication.message_processing.interaction_manager import (
@@ -116,6 +138,8 @@ def get_task_reminder_view(
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Handle Remind Me Later by asking when to ping again."""
+            if not await _require_task_owner(interaction, self.user_id):
+                return
             await interaction.response.defer()
 
             from communication.message_processing.interaction_manager import (
@@ -157,6 +181,8 @@ def get_task_reminder_view(
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Handle More button click - show additional information"""
+            if not await _require_task_owner(interaction, self.user_id):
+                return
             short_id = display_short_id(
                 record_id=self.task_id,
                 kind="task",
@@ -194,6 +220,8 @@ def get_task_reminder_view(
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Suggest smaller steps and let the user save them as subtasks."""
+            if not await _require_task_owner(interaction, self.user_id):
+                return
             await interaction.response.defer(ephemeral=True)
             from communication.message_processing.interaction_manager import (
                 handle_user_message,
@@ -258,6 +286,8 @@ def get_task_snooze_choice_view(
             self, interaction: discord.Interaction, command: str
         ) -> None:
             """Defer and run a channel-agnostic snooze command."""
+            if not await _require_task_owner(interaction, self.user_id):
+                return
             await interaction.response.defer()
             from communication.message_processing.interaction_manager import (
                 handle_user_message,
@@ -312,6 +342,8 @@ def get_task_snooze_choice_view(
             self, interaction: discord.Interaction, button: discord.ui.Button
         ):
             """Open a modal so the user can type a custom snooze time."""
+            if not await _require_task_owner(interaction, self.user_id):
+                return
             await interaction.response.send_modal(
                 _TaskSnoozeCustomModal(self.user_id, self.task_id, self.task_title)
             )
@@ -342,6 +374,8 @@ class _TaskSnoozeCustomModal(discord.ui.Modal, title="Remind me when?"):
     )
     async def on_submit(self, interaction: discord.Interaction) -> None:
         """Snooze the reminder until the typed time."""
+        if not await _require_task_owner(interaction, self.user_id):
+            return
         await interaction.response.defer(ephemeral=True)
         from communication.message_processing.interaction_manager import (
             handle_user_message,

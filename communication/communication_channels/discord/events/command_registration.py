@@ -65,7 +65,9 @@ def register_discord_commands(host: DiscordHandlerHost) -> None:
                     response.suggestions, response.rich_data
                 )
                 if labels:
-                    view = host._create_action_row(labels, payloads)
+                    view = host._create_action_row(
+                        labels, payloads, owner_user_id=internal_user_id
+                    )
             if embed and view:
                 await interaction.response.send_message(embed=embed, view=view)
             elif embed:

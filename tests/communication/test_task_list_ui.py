@@ -295,6 +295,65 @@ class TestTaskListViewFactory:
         assert button.label == "Show More"
         assert button.callback is not None
 
+    @pytest.mark.asyncio
+    async def test_show_more_rejects_another_account(self):
+        from communication.communication_channels.discord.ui.task_list_ui import (
+            _bind_show_more_callback,
+        )
+
+        button = MagicMock(label="Show More")
+        _bind_show_more_callback(
+            button, {"intent": "list_tasks", "entities": {"offset": 10}}, None,
+            "owner-1",
+        )
+        interaction = AsyncMock()
+        with patch(
+            "communication.communication_channels.discord.ui.task_list_ui._internal_user_id",
+            return_value="clicker-2",
+        ), patch(
+            "communication.communication_channels.discord.ui.task_list_ui._run_handler_intent"
+        ) as run_handler:
+            await button.callback(interaction)
+
+        interaction.response.send_message.assert_awaited_once()
+        assert "another account" in interaction.response.send_message.call_args.args[0]
+        run_handler.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_show_more_sends_owner_page_ephemerally(self):
+        from communication.communication_channels.discord.ui.task_list_ui import (
+            _bind_show_more_callback,
+        )
+
+        button = MagicMock(label="Show More")
+        _bind_show_more_callback(
+            button, {"intent": "list_tasks", "entities": {"offset": 10}}, None,
+            "owner-1",
+        )
+        interaction = AsyncMock()
+        response = InteractionResponse("Next page", True)
+        with patch(
+            "communication.communication_channels.discord.ui.task_list_ui._internal_user_id",
+            return_value="owner-1",
+        ), patch(
+            "communication.communication_channels.discord.ui.task_list_ui._run_handler_intent",
+            return_value=response,
+        ) as run_handler, patch(
+            "communication.communication_channels.discord.ui.task_list_ui.deliver_handler_response",
+            new_callable=AsyncMock,
+        ) as deliver:
+            await button.callback(interaction)
+
+        interaction.response.defer.assert_awaited_once_with(
+            ephemeral=True, thinking=True
+        )
+        run_handler.assert_called_once_with(
+            "owner-1", "list_tasks", {"offset": 10}, "Show More"
+        )
+        deliver.assert_awaited_once_with(
+            interaction, response, None, ephemeral=True
+        )
+
 
 @pytest.mark.unit
 @pytest.mark.communication
@@ -438,3 +497,31 @@ class TestTaskListSelectCallback:
         interaction.followup.send.assert_awaited_once_with(
             "Task completed.", ephemeral=True
         )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("action", ["complete_button", "more_button"])
+    async def test_detail_actions_reject_other_linked_account(self, action):
+        from communication.communication_channels.discord.ui.task_list_ui import (
+            TaskDetailView,
+        )
+
+        view = TaskDetailView.__new__(TaskDetailView)
+        view.user_id = "user-1"
+        view.task_id = "task-1"
+        interaction = AsyncMock()
+
+        with patch(
+            "communication.communication_channels.discord.ui.task_list_ui._internal_user_id",
+            return_value="other-user",
+        ), patch(
+            "communication.communication_channels.discord.ui.task_list_ui._run_handler_intent"
+        ) as run_handler, patch(
+            "communication.communication_channels.discord.ui.task_list_ui.get_task_by_id"
+        ) as get_task:
+            await getattr(view, action)(interaction, MagicMock())
+
+        interaction.response.send_message.assert_awaited_once()
+        assert "another account" in interaction.response.send_message.call_args.args[0]
+        interaction.response.defer.assert_not_awaited()
+        run_handler.assert_not_called()
+        get_task.assert_not_called()

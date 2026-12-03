@@ -112,7 +112,7 @@ async def _handle_welcome_button(
 async def _handle_suggestion_button(
     bot: DiscordHandlerHost, interaction: discord.Interaction, custom_id: str
 ) -> None:
-    await interaction.response.defer()
+    await interaction.response.defer(ephemeral=True, thinking=True)
 
     button_label = _extract_suggestion_button_label(interaction, custom_id)
     discord_logger.info(
@@ -143,6 +143,22 @@ async def _handle_suggestion_button(
         )
         return
 
+    owner_map = getattr(bot, "_suggestion_button_owners", None)
+    expected_user_id = (
+        owner_map.get(custom_id) if isinstance(owner_map, dict) else None
+    )
+    if not expected_user_id:
+        await interaction.followup.send(
+            "This button has expired or its account could not be verified. Run the command again.",
+            ephemeral=True,
+        )
+        return
+    if internal_user_id != expected_user_id:
+        await interaction.followup.send(
+            "This button belongs to another account.", ephemeral=True
+        )
+        return
+
     response = _build_suggestion_button_response(
         bot, custom_id, button_label, internal_user_id
     )
@@ -152,7 +168,9 @@ async def _handle_suggestion_button(
             ephemeral=True,
         )
         return
-    await _send_suggestion_followup(bot, interaction, response)
+    await _send_suggestion_followup(
+        bot, interaction, response, owner_user_id=internal_user_id
+    )
 
 
 @handle_errors("extracting suggestion button label", default_return=None)
@@ -225,7 +243,11 @@ def _build_suggestion_button_response(
 
 @handle_errors("sending suggestion button followup", default_return=None)
 async def _send_suggestion_followup(
-    bot: DiscordHandlerHost, interaction: discord.Interaction, response: Any
+    bot: DiscordHandlerHost,
+    interaction: discord.Interaction,
+    response: Any,
+    *,
+    owner_user_id: str | None = None,
 ) -> None:
     embed = None
     if bot._has_display_rich_data(response.rich_data):
@@ -236,18 +258,24 @@ async def _send_suggestion_followup(
         response.suggestions, response.rich_data
     )
     if button_labels:
-        view = bot._create_action_row(button_labels, button_payloads)
+        view = bot._create_action_row(
+            button_labels, button_payloads, owner_user_id=owner_user_id
+        )
 
     if embed and view:
         await interaction.followup.send(
-            content=response.message or "", embed=embed, view=view
+            content=response.message or "", embed=embed, view=view, ephemeral=True
         )
     elif embed:
-        await interaction.followup.send(content=response.message or "", embed=embed)
+        await interaction.followup.send(
+            content=response.message or "", embed=embed, ephemeral=True
+        )
     elif view:
-        await interaction.followup.send(content=response.message, view=view)
+        await interaction.followup.send(
+            content=response.message, view=view, ephemeral=True
+        )
     else:
-        await interaction.followup.send(content=response.message)
+        await interaction.followup.send(content=response.message, ephemeral=True)
 
 
 @handle_errors("handling Discord application command interaction", default_return=None)

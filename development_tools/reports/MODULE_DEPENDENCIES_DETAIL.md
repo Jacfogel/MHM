@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/MODULE_DEPENDENCIES_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-02 02:06:16
+> **Last Generated**: 2026-12-02 19:15:30
 > **Source**: `python development_tools/generate_module_dependencies.py` - Module Dependencies Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete dependency map for all modules in the MHM codebase  
@@ -16,11 +16,11 @@
 
 ### Module Dependencies Coverage: 100.0% - COMPLETED
 - **Files Scanned**: 335
-- **Total Imports Found**: 3070
+- **Total Imports Found**: 3074
 - **Dependencies Documented**: 335 (100% coverage)
-- **Standard Library Imports**: 866 (28.2%)
+- **Standard Library Imports**: 867 (28.2%)
 - **Third-Party Imports**: 243 (7.9%)
-- **Local Imports**: 1961 (63.9%)
+- **Local Imports**: 1964 (63.9%)
 - **Last Updated**: 2026-12-02
 
 **Status**: COMPLETED - All module dependencies have been documented with detailed dependency and usage information.
@@ -29,9 +29,9 @@
 
 ## Import Statistics
 
-- **Standard Library**: 866 imports (28.2%)
+- **Standard Library**: 867 imports (28.2%)
 - **Third-Party**: 243 imports (7.9%)
-- **Local**: 1961 imports (63.9%)
+- **Local**: 1964 imports (63.9%)
 
 ## Module Dependencies by Directory
 
@@ -2187,7 +2187,7 @@
 
 **Dependency Changes**:
 - Added: communication.command_handlers.account_handler, communication.command_handlers.shared_types, core.error_handling, core.logger, storage.user_data_presets
-- Removed: communication/communication_channels/discord/events/interaction_router.py, communication/communication_channels/discord/onboarding/welcome_handler.py
+- Removed: communication/communication_channels/discord/events/interaction_router.py
 
 <!-- MANUAL_ENHANCEMENT_START -->
 <!-- Add any additional context, key functions, or special considerations here -->
@@ -2212,7 +2212,7 @@
 
 **Dependency Changes**:
 - Added: communication.core.welcome_manager, core.error_handling, core.logger
-- Removed: communication/communication_channels/discord/events/interaction_router.py, communication/communication_channels/discord/events/message_handler.py, communication/communication_channels/discord/webhooks/handler.py
+- Removed: communication/communication_channels/discord/events/command_registration.py, communication/communication_channels/discord/events/interaction_router.py, communication/communication_channels/discord/events/message_handler.py, communication/communication_channels/discord/webhooks/handler.py
 
 <!-- MANUAL_ENHANCEMENT_START -->
 <!-- Add any additional context, key functions, or special considerations here -->
@@ -2310,13 +2310,14 @@
   - **Local**:
     - `communication.communication_channels.interaction_view_factory (create_interaction_view)` (NEW)
     - `communication.message_processing.flows.flow_constants (FLOW_CONTROL_SKIP_LABELS, FLOW_UNDO_BUTTON_PREFIX)` (NEW)
-    - `core (get_user_data)` (NEW)
+    - `core (get_user_data, get_user_id_by_identifier)` (NEW)
     - `core.error_handling (handle_errors)` (NEW)
     - `core.logger (get_component_logger)` (NEW)
   - **Standard Library**:
     - `__future__ (annotations)`
     - `collections.abc (Awaitable)`
     - `typing (Any, cast)`
+    - `uuid (uuid4)`
   - **Third-party**:
     - `discord`
 - **Used by**:

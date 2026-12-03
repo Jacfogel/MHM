@@ -22,6 +22,7 @@ class DiscordHandlerHost(Protocol):
     _on_ready_fired: bool
     _reconnect_attempts: int
     _suggestion_button_payloads: dict[str, Any]
+    _suggestion_button_owners: dict[str, str | None]
     _commands_registered: bool
 
     def get_status(self) -> ChannelStatus:
@@ -76,7 +77,11 @@ class DiscordHandlerHost(Protocol):
         ...
 
     def _create_action_row(
-        self, button_labels: list[str], button_payloads: list[Any] | None = None
+        self,
+        button_labels: list[str],
+        button_payloads: list[Any] | None = None,
+        *,
+        owner_user_id: str | None = None,
     ) -> Any:
         """Create a Discord UI view containing the given suggestion or pagination buttons."""
         ...
@@ -93,6 +98,7 @@ class DiscordHandlerHost(Protocol):
         message: str,
         rich_data: dict[str, Any] | None = None,
         suggestions: list[str] | None = None,
+        owner_user_id: str | None = None,
     ) -> bool:
         """Send a message (with optional embed, rich data, and buttons) to a channel."""
         ...

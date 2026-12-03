@@ -257,6 +257,52 @@ class TestCommandDiscoveryHelp:
         # Verify commands are actionable
         assert "Julie" in message  # Example name
 
+    def test_help_topic_buttons_open_deterministic_category_guidance(self, test_data_dir):
+        from communication.message_processing.command_parser import EnhancedCommandParser
+
+        user_id = "test_user_help_topic_buttons"
+        TestUserFactory.create_basic_user(user_id, test_data_dir=test_data_dir)
+
+        parser = EnhancedCommandParser()
+        buttons = {
+            "Help with tasks": (
+                "tasks",
+                "**Task Management Help:**",
+                "show my tasks",
+            ),
+            "Help with check-ins": (
+                "checkin",
+                "**Check-in Help:**",
+                "check-in history",
+            ),
+            "Help with profile": (
+                "profile",
+                "**Profile Management Help:**",
+                "update name",
+            ),
+            "Help with schedule": (
+                "schedule",
+                "**Schedule Management Help:**",
+                "Enable my task schedule",
+            ),
+            "Help with analytics": (
+                "analytics",
+                "**Analytics & Insights Help:**",
+                "Mood trends for 7 days",
+            ),
+        }
+
+        for label, (expected_topic, expected_heading, expected_example) in buttons.items():
+            parsed = parser.parse(label, user_id=user_id)
+            assert parsed.method == "rule_based"
+            assert parsed.parsed_command.intent == "help"
+            assert parsed.parsed_command.entities["topic"] == expected_topic
+
+            response = HelpHandler().handle(user_id, parsed.parsed_command)
+            assert response.completed is True
+            assert expected_heading in response.message
+            assert expected_example.lower() in response.message.lower()
+
     def test_examples_response(self, test_data_dir):
         """Test examples response provides natural language examples."""
         handler = HelpHandler()
@@ -423,3 +469,56 @@ def test_basic_pipeline_help_keeps_full_alias_list_in_commands():
     full = get_commands_response(definitions)
     assert "/tasks" in full.message
     assert "/showmoodgraphs" in full.message
+
+
+@pytest.mark.behavior
+@pytest.mark.communication
+def test_fallback_help_examples_parse_to_the_intended_commands():
+    from unittest.mock import Mock
+
+    from communication.message_processing.command_parser import EnhancedCommandParser
+    from communication.message_processing.command_registry import build_command_definitions
+    from communication.message_processing.help_responses import get_help_response
+
+    parser = EnhancedCommandParser()
+    examples = [
+        ("I need to call mom tomorrow", "create_task"),
+        ("Show me my tasks", "list_tasks"),
+        ("Complete task 1", "complete_task"),
+        ("I want to check in", "start_checkin"),
+        ("Show my check-ins", "checkin_history"),
+        ("Show my profile", "show_profile"),
+        ("Update my name to Julie", "update_profile"),
+        ("Show my schedule", "show_schedule"),
+        ("Schedule status", "schedule_status"),
+        ("Enable my task schedule", "update_schedule"),
+        ("Show my analytics", "show_analytics"),
+        ("Mood trends for 7 days", "mood_trends"),
+        ("Habit analysis", "habit_analysis"),
+    ]
+
+    help_response = get_help_response(
+        "help-example-validation",
+        "unrecognized request",
+        command_parser=Mock(get_suggestions=Mock(return_value=[])),
+        command_definitions=build_command_definitions(),
+    )
+    assert all(example in help_response.message for example, _ in examples)
+
+    for example, expected_intent in examples:
+        result = parser.parse(example, user_id="help-example-validation")
+        assert result.parsed_command.intent == expected_intent, example
+
+    assert parser.parse(examples[0][0]).parsed_command.entities == {
+        "title": "call mom",
+        "due_date": "tomorrow",
+        "confirm": True,
+    }
+    assert parser.parse(examples[2][0]).parsed_command.entities["task_identifier"] == "1"
+    assert parser.parse(examples[4][0]).parsed_command.entities["days"] == 30
+    assert parser.parse(examples[6][0]).parsed_command.entities["name"] == "Julie"
+    assert parser.parse(examples[9][0]).parsed_command.entities == {
+        "action": "enable",
+        "category": "task",
+    }
+    assert parser.parse(examples[11][0]).parsed_command.entities["days"] == 7

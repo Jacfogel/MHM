@@ -36,6 +36,8 @@ Guidelines:
 - Added user controls for persistent conversation history, serialized conversation/deletion work, hardened backups, completed the error-handling and dependency audit fixes, and integrated M2's checklist into the existing roadmap. The owner accepts M1 as the working baseline; backup encryption and remaining manual evidence stay open.
 - Repaired Discord onboarding so welcome paths include account setup controls, all three account features default to enabled, and enabled check-ins use default questions. The owner completed and verified a saved check-in in the isolated Discord trial; duplicate-interaction routing and first-use check-in history handling were also corrected.
 - The owner reports the full audit now passes. The five reported Tier 3 Discord welcome failures were resolved; 64 focused tests passed. Owner-run rehearsal is partial M2 evidence and does not close the unaided-participant, provider, budget, support, pause, or recovery gates.
+- Validated all 13 fallback-help examples and fixed routing collisions for check-in history, profile updates, and schedule status; profile updates now preserve entered casing. The focused help-discovery tests pass.
+- Fixed the five Discord help-topic buttons to open matching, rule-routed category guidance, including new dedicated schedule and analytics help.
 
 ### 2026-11-30 - Visual website check-ins **COMPLETED**
 

@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-02 02:06:08
+> **Last Generated**: 2026-12-02 19:15:11
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -16,14 +16,14 @@
 
 ### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
 - **Files Scanned**: 337
-- **Functions Found**: 3413
+- **Functions Found**: 3415
 - **Methods Found**: 1759
 - **Classes Found**: 305
-- **Total Items**: 5172
-- **Functions Documented**: 3041
+- **Total Items**: 5174
+- **Functions Documented**: 3043
 - **Methods Documented**: 1565
 - **Classes Documented**: 232
-- **Total Documented**: 4606
+- **Total Documented**: 4608
 - **Template-Generated**: 86
 - **Last Updated**: 2026-12-02
 
@@ -42,7 +42,7 @@
 ### **Core System Functions** (738)
 Core system utilities, configuration, error handling, and data management functions.
 
-### **Communication Functions** (958)
+### **Communication Functions** (960)
 Bot implementations, channel management, and communication utilities.
 
 ### **User Interface Functions** (571)
@@ -2122,7 +2122,7 @@ Returns:
 - [OK] `_has_display_rich_data(self, rich_data)` - Return whether rich_data contains fields that should render in a Discord embed.
 - [OK] `_resolve_interaction_view_from_rich_data(self, rich_data)` - Resolve a requested channel-specific interaction view.
 - [OK] `_schedule_ready_tasks(self, bot)` - Schedule post-ready maintenance such as slash-command sync after login.
-- [OK] `_send_to_channel(self, channel, message, rich_data, suggestions)` - Send a message (with optional embed, rich data, and buttons) to a channel.
+- [OK] `_send_to_channel(self, channel, message, rich_data, suggestions, owner_user_id)` - Send a message (with optional embed, rich data, and buttons) to a channel.
 - [OK] `_set_status(self, status, reason)` - Update channel lifecycle status, optionally recording a human-readable reason.
 - [OK] `_shared__update_connection_status(self, status, error_info)` - Record detailed Discord connection status and optional diagnostic metadata.
 - [OK] `_start_discord_webhook_server_for_ready(self)` - Start the Discord webhook server once the bot connection is ready.
@@ -2137,7 +2137,7 @@ Returns:
   - [OK] `DiscordHandlerHost._has_display_rich_data(self, rich_data)` - Return whether rich_data contains fields that should render in a Discord embed.
   - [OK] `DiscordHandlerHost._resolve_interaction_view_from_rich_data(self, rich_data)` - Resolve a requested channel-specific interaction view.
   - [OK] `DiscordHandlerHost._schedule_ready_tasks(self, bot)` - Schedule post-ready maintenance such as slash-command sync after login.
-  - [OK] `DiscordHandlerHost._send_to_channel(self, channel, message, rich_data, suggestions)` - Send a message (with optional embed, rich data, and buttons) to a channel.
+  - [OK] `DiscordHandlerHost._send_to_channel(self, channel, message, rich_data, suggestions, owner_user_id)` - Send a message (with optional embed, rich data, and buttons) to a channel.
   - [OK] `DiscordHandlerHost._set_status(self, status, reason)` - Update channel lifecycle status, optionally recording a human-readable reason.
   - [OK] `DiscordHandlerHost._shared__update_connection_status(self, status, error_info)` - Record detailed Discord connection status and optional diagnostic metadata.
   - [OK] `DiscordHandlerHost._start_discord_webhook_server_for_ready(self)` - Start the Discord webhook server once the bot connection is ready.
@@ -2346,6 +2346,7 @@ skipping questions, and accessing help during the check-in flow.
 
 Args:
     user_id: The internal user ID for the check-in session
+- [OK] `_require_checkin_owner(interaction, owner_id)` - Reject check-in button clicks from accounts other than the session owner.
 - [OK] `cancel_checkin_button(self, interaction, button)` - Handle Cancel Check-in button click
 - [OK] `get_checkin_view(user_id)` - Create a Discord View with buttons for check-in flow.
 
@@ -2426,7 +2427,7 @@ Returns True when this interaction was a create-hub task modal.
 - [OK] `_remember_outbound_message(self, sent, rich_data)` - Store the Discord message id for the message that was just sent.
 - [MISSING] `_resolve_interaction_view_from_rich_data(self, rich_data)` - No description
 - [OK] `_send_message_internal(self, recipient, message, rich_data, suggestions, custom_view)` - Send a Discord message inside the bot event loop.
-- [OK] `_send_to_channel(self, channel, message, rich_data, suggestions)` - Send a message directly to a Discord channel.
+- [OK] `_send_to_channel(self, channel, message, rich_data, suggestions, owner_user_id)` - Send a message directly to a Discord channel.
 - [OK] `_validate_discord_user_accessibility(self, user_id)` - Validate if a Discord user ID is still accessible.
 **Classes:**
 - [OK] `DiscordRichDeliveryMixin` - Rich delivery surface shared by the thin Discord bot host.
@@ -2442,14 +2443,14 @@ Returns True when this interaction was a create-hub task modal.
   - [OK] `DiscordRichDeliveryMixin._remember_outbound_message(self, sent, rich_data)` - Store the Discord message id for the message that was just sent.
   - [MISSING] `DiscordRichDeliveryMixin._resolve_interaction_view_from_rich_data(self, rich_data)` - No description
   - [OK] `DiscordRichDeliveryMixin._send_message_internal(self, recipient, message, rich_data, suggestions, custom_view)` - Send a Discord message inside the bot event loop.
-  - [OK] `DiscordRichDeliveryMixin._send_to_channel(self, channel, message, rich_data, suggestions)` - Send a message directly to a Discord channel.
+  - [OK] `DiscordRichDeliveryMixin._send_to_channel(self, channel, message, rich_data, suggestions, owner_user_id)` - Send a message directly to a Discord channel.
   - [OK] `DiscordRichDeliveryMixin._validate_discord_user_accessibility(self, user_id)` - Validate if a Discord user ID is still accessible.
 
 #### `communication/communication_channels/discord/ui/task_list_ui.py`
 **Functions:**
 - [OK] `__init__(self, user_id, task_id, discord_bot)` - Special Python method
 - [OK] `__init__(self, user_id, task_items, discord_bot, list_offset)` - Special Python method
-- [MISSING] `_bind_show_more_callback(button, payload, discord_bot)` - No description
+- [MISSING] `_bind_show_more_callback(button, payload, discord_bot, owner_user_id)` - No description
 - [MISSING] `_format_task_detail(user_id, task_id)` - No description
 - [MISSING] `_run_handler_intent(user_id, intent, entities, original_message)` - No description
 - [MISSING] `_start_flow(self, interaction, flow_kind)` - No description
@@ -2490,6 +2491,7 @@ Args:
 - [OK] `__init__(self, user_id, task_id, task_title, steps)` - Store the suggested steps for this task.
 - [OK] `__init__(self, parent_view)` - Special Python method
 - [OK] `__init__(self, parent_view)` - Offer the suggested steps, with all of them selected.
+- [OK] `_require_task_owner(interaction, owner_id)` - Reject task UI interactions from Discord accounts other than the owner.
 - [OK] `_run_snooze_command(self, interaction, command)` - Defer and run a channel-agnostic snooze command.
 - [OK] `add_all(self, interaction, button)` - Save every suggested step.
 - [OK] `add_steps(self, interaction, titles)` - Save the chosen steps under the original task.

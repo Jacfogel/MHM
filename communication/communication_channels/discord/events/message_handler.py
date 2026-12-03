@@ -176,6 +176,7 @@ async def _process_identified_user_message(
         response.message,
         response.rich_data,
         response.suggestions,
+        owner_user_id=internal_user_id,
     )
 
     if send_success:

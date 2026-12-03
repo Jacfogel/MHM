@@ -88,7 +88,7 @@ class DiscordBot(
         self._sessions_to_cleanup = []
         self._sync_task = None
         self._suggestion_button_payloads: dict[str, Any] = {}
-        self._suggestion_button_counter = 0
+        self._suggestion_button_owners: dict[str, str | None] = {}
         self._webhook_server = None
         self._ngrok_process = None
         self._ngrok_pid = None

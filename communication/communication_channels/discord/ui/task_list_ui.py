@@ -175,9 +175,10 @@ class TaskDetailView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ):
         internal_id = _internal_user_id(interaction)
-        if not internal_id:
+        if not internal_id or internal_id != self.user_id:
             await interaction.response.send_message(
-                "Account not found.", ephemeral=True
+                "This task belongs to another account, or your Discord account is not linked.",
+                ephemeral=True,
             )
             return
         await interaction.response.defer(ephemeral=True)
@@ -194,6 +195,13 @@ class TaskDetailView(discord.ui.View):
     async def more_button(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ):
+        internal_id = _internal_user_id(interaction)
+        if not internal_id or internal_id != self.user_id:
+            await interaction.response.send_message(
+                "This task belongs to another account, or your Discord account is not linked.",
+                ephemeral=True,
+            )
+            return
         task = get_task_by_id(self.user_id, self.task_id)
         short_id = (
             str(task.get("short_id") or self.task_id[:8]) if task else self.task_id[:8]
@@ -264,16 +272,18 @@ def _bind_show_more_callback(
     button: discord.ui.Button,
     payload: dict[str, Any],
     discord_bot: DiscordBot | None,
+    owner_user_id: str,
 ) -> None:
     @handle_errors("task list show-more button", default_return=None)
     async def callback(interaction: discord.Interaction) -> None:
         internal_id = _internal_user_id(interaction)
-        if not internal_id:
+        if not internal_id or internal_id != owner_user_id:
             await interaction.response.send_message(
-                "Account not found.", ephemeral=True
+                "This task list belongs to another account, or your Discord account is not linked.",
+                ephemeral=True,
             )
             return
-        await interaction.response.defer()
+        await interaction.response.defer(ephemeral=True, thinking=True)
         intent = str(payload.get("intent") or "list_tasks")
         entities = payload.get("entities") or {}
         if not isinstance(entities, dict):
@@ -282,7 +292,7 @@ def _bind_show_more_callback(
             internal_id, intent, entities, button.label or "Show More"
         )
         await deliver_handler_response(
-            interaction, response, discord_bot, ephemeral=False
+            interaction, response, discord_bot, ephemeral=True
         )
 
     button.callback = callback
@@ -317,7 +327,7 @@ def get_task_list_view(
                 style=discord.ButtonStyle.primary,
                 custom_id=f"task_list_more_{user_id}_{payload.get('entities', {}).get('offset', 0)}",
             )
-            _bind_show_more_callback(button, payload, discord_bot)
+            _bind_show_more_callback(button, payload, discord_bot, user_id)
             view.add_item(button)
 
     return view
