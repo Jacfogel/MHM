@@ -6,6 +6,24 @@
 
 ## Archived Entries
 
+### 2026-11-23 - Clearer website delivery choices **COMPLETED**
+- Corrected the Tier 3 website test that still expected the old free-trial wording.
+- Made Messages manage categories and delivery as well as editable default and custom messages, preserving libraries when paused.
+- Kept the Home chat welcome after replies and moved the full command list out of basic help into the existing commands request.
+- Simplified signup copy and delivery cards, labeled the phone plan SMS, and gated phone enrollment on paid access.
+- Added a profile-completion reminder under personalized messages, Email trial wording and made setup progress show feature details only from Features onward, with no Free trial step for SMS/WhatsApp.
+
+
+### 2026-11-23 - Resume interrupted account signup **COMPLETED**
+- Corrected two Tier 3 test failures and the changelog guide link; both affected Python files pass (82 tests).
+- Moved channel connection and paid signup to a subsequent Connect step; phone fields accept drafts and validate/normalize international numbers.
+- First-run delivery now uses responsive option cards, highlights Discord as recommended, and clarifies trial pricing and included Email/Discord.
+- Retrying account creation now emails a sign-in code for an existing active account, preserving its password and setup progress.
+
+### 2026-11-23 - Setup delivery and paid phone enrollment **COMPLETED**
+- Audit follow-up corrected the outdated website assertion and five billing-test type findings; all 44 affected tests passed and full-project Pyright is clean.
+- Fixed setup delivery layout, conditional connection controls, recovery errors, and paid phone checkout returning to verification.
+
 ### 2026-11-20 - Paid SMS tiers, website refactors, and reminder validation **COMPLETED**
 
 - Added verified SMS enrollment plus $10 CAD/month Discord and $20 CAD/month Discord + SMS plans. Trials can use Email or Discord; only the active phone tier grants SMS. Preserved existing account data and billing status. Published both plan choices; switched to matching live Stripe prices, portal, and signed webhook on 2026-11-21 and restarted MHM. Verified and expired unpaid live checkouts; no payment was taken. Test payments cannot unlock real SMS. Tier regressions: 184 Python and 62 website checks passed.

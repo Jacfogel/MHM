@@ -58,6 +58,22 @@ test('connection refresh shows opt-out and unresolved outcomes without offering 
   assert.equal(view.calls.length, 1);
 });
 
+test('recovery list shows only safe references and explains hidden older records', async () => {
+  const attempts = Array.from({length: 20}, (_, index) => ({
+    reference: `attempt-${index}`, state: 'unconfirmed', updated: '2026-12-03 12:00:00',
+  }));
+  const replies = [{reference: 'reply-reference', state: 'needs_review', updated: '2026-12-03 12:01:00'}];
+  const view = await screen({available: true, eligible: true, connected: true,
+    delivery: {unresolved_attempts: 21, inbound_needing_review: 1,
+      attempt_reviews: attempts, inbound_reviews: replies}});
+  const rows = view.box.children[8].children;
+  assert.equal(rows.length, 22);
+  assert.match(rows[0].textContent, /Submission attempt-0: Submission outcome is unconfirmed/);
+  assert.match(rows[20].textContent, /Reply reply-reference: Reply needs operator review/);
+  assert.match(rows[21].textContent, /Showing the 20 most recently updated records/);
+  assert.equal(rows.some(row => /message body|phone number/i.test(row.textContent)), false);
+});
+
 test('paid user sends proof and consent without changing delivery automatically', async () => {
   const view = await screen({available: true, eligible: true, phone: ''});
   assert.equal(view.phone.disabled, false);

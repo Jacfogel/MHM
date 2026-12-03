@@ -23,6 +23,10 @@ window.MHMSms = {
     const status = document.createElement('p'); status.setAttribute('role', 'status');
     box.append(heading, phoneLabel, consentLabel, start, verify, disconnect, status); parent.append(box);
     const recovery = document.createElement('p'); recovery.setAttribute('role', 'status'); box.append(recovery);
+    const reviewList = document.createElement('ul');
+    reviewList.className = 'delivery-review-list';
+    reviewList.setAttribute('aria-label', 'SMS records that need review');
+    box.append(reviewList);
     for (const button of [start, verify, disconnect]) button.className = 'button button-small';
     status.className = 'form-status';
     let token = ''; let pendingPhone = '';
@@ -99,9 +103,38 @@ window.MHMSms = {
         const review = (info.delivery?.unresolved_attempts || 0) + (info.delivery?.inbound_needing_review || 0);
         recovery.textContent = info.stopped ? 'SMS is stopped. Send START from your phone to resume; reconnecting does not clear STOP.' : '';
         if (review) recovery.textContent += ` ${review} delivery or reply record(s) need review. Contact your MHM administrator before repeating a message or requested change. Provider acceptance does not confirm delivery.`;
+        reviewList.textContent = '';
+        const attemptLabels = {
+          submitting: 'Submission was interrupted or may still be processing',
+          unconfirmed: 'Submission outcome is unconfirmed',
+        };
+        const inboundLabels = {
+          processing: 'Reply processing was interrupted or may still be processing',
+          needs_review: 'Reply needs operator review',
+          reply_unconfirmed: 'Reply outcome is unconfirmed',
+        };
+        const attemptReviews = info.delivery?.attempt_reviews || [];
+        const inboundReviews = info.delivery?.inbound_reviews || [];
+        for (const item of attemptReviews) {
+          const row = document.createElement('li');
+          row.textContent = `Submission ${item.reference}: ${attemptLabels[item.state] || 'Needs review'} (updated ${item.updated}).`;
+          reviewList.append(row);
+        }
+        for (const item of inboundReviews) {
+          const row = document.createElement('li');
+          row.textContent = `Reply ${item.reference}: ${inboundLabels[item.state] || 'Needs review'} (updated ${item.updated}).`;
+          reviewList.append(row);
+        }
+        if (info.delivery?.unresolved_attempts > attemptReviews.length ||
+            info.delivery?.inbound_needing_review > inboundReviews.length) {
+          const more = document.createElement('li');
+          more.textContent = 'Showing the 20 most recently updated records of each type. Contact your MHM administrator for older records.';
+          reviewList.append(more);
+        }
         onState(info);
       } catch (error) {
         recovery.textContent = '';
+        reviewList.textContent = '';
         setPhoneControlsAvailable(false);
         onState({failed: true});
         if (!start.dataset) start.dataset = {};

@@ -74,6 +74,52 @@ command responses are shortened to fit. Simulated chunks do not predict billing.
 
 ## 3. Delivery and recovery
 
+### 3.1. Operator pause and uncertain-send recovery
+
+For the current single-process local deployment, stop outbound work by stopping
+the whole headless service. From the project root, with the project environment
+active, run:
+
+```powershell
+python run_headless_service.py status
+python run_headless_service.py stop
+python run_headless_service.py status
+```
+
+Record the local time when the stop was requested and when `status` confirms the
+service is stopped. If the service cannot be confirmed stopped, treat outbound
+delivery as still active. Stop any other MHM instance that shares the provider
+account before considering the pause complete. This procedure also stops the
+website gateway and Discord bot; it is an emergency whole-service pause, not a
+per-channel switch. For a UI-managed service, use its Stop Service control and
+confirm stopped state in the UI. Do not start a second service to investigate.
+
+While paused, review Account > Delivery for unresolved counts and inspect the
+account's delivery-attempt records through the authorized storage/export path.
+For each `submitting` or `unconfirmed` attempt, compare its timestamp and
+provider ID (when present) with the provider's message history, then check the
+corresponding saved task or check-in before deciding whether an action already
+occurred. A missing provider ID or elapsed time alone does not establish
+rejection. Record only an inspected provider outcome with
+`finish_delivery_attempt`; this records a finding and does not resend. Never
+replay an uncertain submission automatically or manually until provider history
+and saved MHM state have been reconciled.
+
+Resume only after the cause is understood, each unresolved attempt has a
+recorded disposition or remains explicitly under review, and the operator has
+confirmed which accounts and channels may send. Check for reminders that became
+overdue while paused; the scheduler may deliver them late after recovery. Start
+the existing service once with `python run_headless_service.py start`, then
+confirm `status`; review the first subsequent delivery and provider receipt
+before treating recovery as complete. Keep recipient STOP state intact.
+
+This runbook documents the local host procedure only. Before a pilot, record and
+exercise the exact provider-console outbound pause control for each enabled
+provider, including alert recipients and any other running deployment. A
+provider-side control is required if the local service cannot be stopped or its
+state cannot be confirmed. Do not mark the M2 pause gate complete until the live
+exercise is recorded in [MULTI_USER_ROADMAP.md](../../../development_docs/MULTI_USER_ROADMAP.md).
+
 Provider acceptance is not handset delivery. Twilio IDs and signed status callbacks
 are stored in `BASE_DATA_DIR/sms_state.sqlite3`. Terminal delivery states are not
 replaced by late queued/sent events. [Twilio status definitions](https://www.twilio.com/docs/messaging/api/message-resource)
@@ -102,10 +148,13 @@ account, a random attempt ID, timestamps, state, and any returned provider ID.
 It never stores message text, credentials, connection tokens or phone numbers.
 `submitting` survives interruption; `unconfirmed` survives a timeout without a
 provider ID. Neither is replayed automatically. Account > Delivery and setup
-connection refresh show account-scoped review counts and STOP status. Several
-records may belong to one interaction. Account exports include attempt details
-for operator investigation; check the provider and saved task/check-in before
-repeating a change. Through the storage API, an operator may mark an inspected
+connection refresh show account-scoped review counts, STOP status, and up to 20
+unresolved record references with state and update time. The user can share a
+reference with support; the list excludes message content and phone numbers and
+does not resolve or replay records. Several records may belong to one
+interaction. Account exports include attempt details for operator
+investigation; check the provider and saved task/check-in before repeating a
+change. Through the storage API, an operator may mark an inspected
 attempt `accepted` or `rejected` with `finish_delivery_attempt`; this only records
 the finding and never sends a message. Do not guess an outcome from elapsed time.
 Resolved attempts expire after 90 days; unresolved attempts remain for review.

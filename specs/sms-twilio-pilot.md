@@ -19,6 +19,7 @@
 - STOP/START SHALL update durable local stop state; provider keyword confirmations SHALL NOT be duplicated. Stopped numbers SHALL NOT receive application texts.
 - Task and check-in mutations SHALL use existing shared handlers. A single linked prompt MAY accept a short reply. Multiple or missing prompt contexts SHALL require an explicit target and SHALL NOT guess a task.
 - Outbound submission SHALL return acceptance separately from delivery. Timeouts/server errors SHALL be unconfirmed and SHALL NOT trigger automatic resending. Signed callbacks SHALL record delivery states without late events regressing a terminal result.
+- Authenticated SMS connection refresh SHALL return the signed-in account's unresolved outbound and inbound review counts plus up to 20 account-scoped submission summaries and 20 reply summaries with opaque reference, state, and last-updated timestamp. It SHALL NOT return message content, phone numbers, credentials, or records owned by another account. The website SHALL display those summaries as support references and SHALL NOT offer replay or self-resolution.
 - The listener SHALL bind only to loopback, reject oversized/non-form requests and duplicate form fields, and avoid logging request bodies or credentials.
 
 ## Billing tier reconciliation
@@ -36,6 +37,7 @@
 - **Automated**: invalid signature/account/recipient does not run commands; actual loopback HTTP signature validation and lifecycle are tested.
 - **Automated**: concurrent/restarted receipts, processing failures, STOP/START/HELP, late callbacks, uncertain sends, ambiguous targets, and check-in response routing.
 - **Automated**: phone-bound, expiring, single-use enrollment proofs, account ownership conflicts, paid-plan enforcement, multi-account routing, revocation, and STOP after downgrade (`tests/behavior/test_sms_enrollment.py`).
+- **Automated**: Authenticated connection refresh returns only the signed-in account's limited review summaries with no extra data (`test_authenticated_website_connection_and_trial_rejection` in `tests/behavior/test_sms_enrollment.py`). Storage isolation/cap and browser rendering have separate focused coverage.
 - **Manual**: live carrier delivery, provider registration, a real check-in exchange, STOP/START on a phone, and HTTPS reverse-proxy configuration.
 
 ## Limits

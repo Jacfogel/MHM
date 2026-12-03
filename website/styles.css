@@ -716,6 +716,7 @@ button[aria-busy="true"] { cursor: wait; }
 .account-panel .phone-consent input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 3px 0 0; flex: 0 0 18px; accent-color: var(--purple); }
 .sms-connection, .whatsapp-connection { margin-top: 20px; }
 .sms-connection .button, .whatsapp-connection .button { margin: 8px 8px 8px 0; }
+.delivery-review-list { padding-left: 22px; overflow-wrap: anywhere; font-size: .875rem; }
 button:disabled { box-shadow: none; transform: none; }
 
 /* First-run delivery choices */

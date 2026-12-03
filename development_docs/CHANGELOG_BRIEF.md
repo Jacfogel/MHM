@@ -31,6 +31,10 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-03 - M2 pause and uncertain-send runbook **COMPLETED**
+
+- Documented local service pause and recovery; added signed-in-account-only SMS recovery references. Twilio (20), SMS enrollment (21), and browser UI (10) focused checks pass with local socket/gateway cases excluded; style and syntax checks pass. Route integration and live provider/operator gates remain open.
+
 ### 2026-12-03 - Encrypted backups and M1 owner closure **COMPLETED**
 
 - Confirmed the local backup key is configured and recorded isolated full-backup restore and per-user encrypted ZIP integrity drills. Fixed Windows encrypted-artifact publishing and made pre-restore safety backup names unique. Corrected backup tests for encrypted artifacts and fixed config-file inclusion in encrypted full backups; 10 focused serial cases and 5 parallel cases passed. The owner closed M1 with explicit acceptance of unverified key recovery, historical plaintext-backup handling, remaining manual isolation/service-recovery checks, and owner/privacy review; these are not recorded as passing checks. M2 live gates remain open.
@@ -71,21 +75,3 @@ Guidelines:
 ### 2026-11-23 - Correct social signup account selection **COMPLETED**
 - Prevented Google/Facebook signup and login from linking to an unrelated signed-in browser account; Connect now requires explicit intent and a live session.
 - Passed 129 account-service, website-page, and browser/proxy checks, published the website, restarted the gateway, and verified live signup/Connect responses. Any previously incorrect saved link still needs identification.
-
-### 2026-11-23 - Clearer website delivery choices **COMPLETED**
-- Corrected the Tier 3 website test that still expected the old free-trial wording.
-- Made Messages manage categories and delivery as well as editable default and custom messages, preserving libraries when paused.
-- Kept the Home chat welcome after replies and moved the full command list out of basic help into the existing commands request.
-- Simplified signup copy and delivery cards, labeled the phone plan SMS, and gated phone enrollment on paid access.
-- Added a profile-completion reminder under personalized messages, Email trial wording and made setup progress show feature details only from Features onward, with no Free trial step for SMS/WhatsApp.
-
-
-### 2026-11-23 - Resume interrupted account signup **COMPLETED**
-- Corrected two Tier 3 test failures and the changelog guide link; both affected Python files pass (82 tests).
-- Moved channel connection and paid signup to a subsequent Connect step; phone fields accept drafts and validate/normalize international numbers.
-- First-run delivery now uses responsive option cards, highlights Discord as recommended, and clarifies trial pricing and included Email/Discord.
-- Retrying account creation now emails a sign-in code for an existing active account, preserving its password and setup progress.
-
-### 2026-11-23 - Setup delivery and paid phone enrollment **COMPLETED**
-- Audit follow-up corrected the outdated website assertion and five billing-test type findings; all 44 affected tests passed and full-project Pyright is clean.
-- Fixed setup delivery layout, conditional connection controls, recovery errors, and paid phone checkout returning to verification.

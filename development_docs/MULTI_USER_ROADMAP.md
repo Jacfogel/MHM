@@ -17,7 +17,9 @@ recognize an existing matching verified connection without renewing consent, whi
 enforcing active-account, plan, owner, and opt-out boundaries. SMS and WhatsApp
 persist an account-scoped attempt before provider submission, including unresolved
 outcomes without a provider ID. Connection refresh exposes only that account's
-review counts and STOP status. Export/deletion and retention cover the new records.
+review counts and STOP status; SMS now also lists limited references, states, and
+timestamps for that account's unresolved records. Export/deletion and retention
+cover the new records.
 The paired changelogs record automated validation; no fresh live provider evidence
 or deployment is implied.
 
@@ -39,7 +41,7 @@ exercise, provider configuration, or operational recovery is implied.
 
 ### 1.1. M2 live operational checklist
 
-**Last reviewed:** 2026-12-02. **Status:** OPEN; no live pilot evidence was
+**Last reviewed:** 2026-12-03. **Status:** OPEN; no live pilot evidence was
 supplied or observed during this audit. M2 requires a new participant to finish
 setup and receive a useful message without developer intervention. Record
 redacted evidence here; do not include participant message content, personal
@@ -52,7 +54,7 @@ identifiers, secrets, or full phone numbers.
 | Restart and delivery/auth/billing recovery | **OPEN - live exercise** | Exercise restart, provider timeout, duplicate and out-of-order events, expired codes, STOP, late payment update, cancellation, downgrade, and uncertain-send recovery. Record environment, dated result, visible user/operator recovery, and proof that uncertain sends were not replayed automatically. Reference automated tests separately. |
 | Backup and participant support | **BLOCKED - sole operator** | Project owner confirmed they are currently the only person working on MHM and no M2 exercises have occurred. Name a backup operator; publish a participant-facing support contact, supported hours and timezone, and incident escalation/response expectation before pilot enrollment. Do not promise continuous monitoring. |
 | Provider budget controls and review | **BLOCKED - provider settings not evidenced** | For each active provider: configured threshold or explicit alert-only/no-hard-cap status; alert recipients; review owner and cadence; dated provider-console evidence; alert response procedure. Review Canadian and US SMS separately if both are enabled. |
-| Manual pause and uncertain-send reconciliation | **OPEN - exact deployment procedure not yet exercised** | Exact controls that stop new outbound work in the deployed service and each active provider; operator; pause timestamp; verification no new sends leave; queue/attempt review; provider reconciliation; controlled resume and proof. Recipient STOP is an opt-out, not a substitute for a global pause. |
+| Manual pause and uncertain-send reconciliation | **OPEN - provider exercise pending** | The local single-process stop, status check, uncertain-attempt reconciliation, and controlled-resume procedure is documented in [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md#31-operator-pause-and-uncertain-send-recovery). Still record the exact outbound pause control for each active provider/deployment and exercise pause, no-new-send verification, attempt/provider reconciliation, and controlled resume. Recipient STOP is an opt-out, not a substitute for a global pause. |
 
 **Evidence log:** No live M2 evidence was available on 2026-12-02. Add a dated
 entry for each exercise; if needed, retain links to redacted provider screenshots
@@ -64,6 +66,8 @@ or test reports outside this source tree.
 | 2026-12-02 | Local rehearsal baseline (not live gate evidence) | Owner identified their PC as the current environment and confirmed the latest commit is a good baseline; repository HEAD verified as `28791bc7`. This does not establish a live deployment, participant exercise, or provider configuration. | Project owner |
 | 2026-12-02 | Discord isolated onboarding and check-in (partial evidence only) | Owner selected Discord and authorized the configured OpenAI API for normal MHM requests. The isolated preflight initially reported zero users, channels `discord,website`, and `website_gateway=False`; email was disabled. The bot came online; `/start` displayed Create a New Account and Link to Existing Account controls. Discord confirmed account creation and linking. The owner then shared a 40060 `Interaction has already been acknowledged` error from the create-account button; button routing was changed to a single global interaction route and automated messages now default to enabled for future accounts. After restart, `/help` returned the command list. `/checkin` initially returned "No check-in questions are enabled" because the new account had no saved choices; the owner later completed a check-in using the resource-defined default questions. `checkin status` returned a dated record, confirming the result was saved. A first-use missing `checkins.json` error was also observed; reads now return an empty v2 collection for this expected case. This owner-run interaction does not satisfy the unaided participant gate. | Project owner |
 | 2026-12-02 | Local provider configuration snapshot (not console evidence) | Local config reports Discord configured, email configured, Twilio SMS enabled, and WhatsApp disabled. No provider-console budget threshold, alert recipient, or review evidence was inspected; the Discord rehearsal disabled email and SMS. | Project owner |
+| 2026-12-03 | Local pause/reconciliation runbook (documentation only) | Added current local headless-service stop/status controls, unresolved-attempt/provider-history reconciliation guidance, and controlled-resume steps to the SMS guide. No provider-console pause control was inspected and no live pause/resume exercise occurred; the gate remains open. | Project owner |
+| 2026-12-03 | Account-scoped SMS recovery summaries (automated only; not live gate evidence) | Added per-account unresolved submission/reply references, states, and timestamps to authenticated refresh and the SMS settings UI. The Twilio behavior batch passed 20 tests with the loopback listener case excluded; enrollment/billing boundaries passed 21 tests with the live gateway case excluded; all 10 browser-module tests passed. Ruff, JavaScript syntax, and whitespace checks passed. Live gateway/loopback route integration remains unverified because those runs stalled in this environment. No live provider, participant, or deployment exercise occurred. | Project owner |
 
 **Closure rule:** M2 is **CLOSED** only when every live gate has dated passing
 evidence or the product owner explicitly removes it from scope, and M1 has been

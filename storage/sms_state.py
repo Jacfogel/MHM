@@ -144,11 +144,35 @@ class SmsState:
 
     @handle_errors("reading account phone delivery health", user_friendly=False, re_raise=True, retry_after_recovery=False)
     def delivery_health(self, user_id):
-        """Return account-scoped review counts without exposing message content."""
+        """Return account-scoped review counts and safe references, never message content."""
         with self.connection() as db:
             attempts = db.execute("SELECT COUNT(*) FROM delivery_attempts WHERE user_id=? AND state IN ('submitting','unconfirmed')", (user_id,)).fetchone()[0]
             inbound = db.execute("SELECT COUNT(*) FROM inbound i JOIN receipt_owners o ON o.sid=i.sid AND o.direction='inbound' WHERE o.user_id=? AND i.state IN ('processing','needs_review','reply_unconfirmed')", (user_id,)).fetchone()[0]
-        return {"unresolved_attempts": attempts, "inbound_needing_review": inbound}
+            attempt_rows = db.execute(
+                "SELECT id, state, updated FROM delivery_attempts "
+                "WHERE user_id=? AND state IN ('submitting','unconfirmed') "
+                "ORDER BY updated DESC LIMIT 20",
+                (user_id,),
+            ).fetchall()
+            inbound_rows = db.execute(
+                "SELECT i.sid, i.state, i.updated FROM inbound i "
+                "JOIN receipt_owners o ON o.sid=i.sid AND o.direction='inbound' "
+                "WHERE o.user_id=? AND i.state IN ('processing','needs_review','reply_unconfirmed') "
+                "ORDER BY i.updated DESC LIMIT 20",
+                (user_id,),
+            ).fetchall()
+        return {
+            "unresolved_attempts": attempts,
+            "inbound_needing_review": inbound,
+            "attempt_reviews": [
+                {"reference": row[0], "state": row[1], "updated": row[2]}
+                for row in attempt_rows
+            ],
+            "inbound_reviews": [
+                {"reference": row[0], "state": row[1], "updated": row[2]}
+                for row in inbound_rows
+            ],
+        }
 
     @handle_errors("SMS state add_context", user_friendly=False, re_raise=True, retry_after_recovery=False)
     def add_context(self, phone, kind, task_id=""):

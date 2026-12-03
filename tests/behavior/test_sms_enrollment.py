@@ -224,11 +224,33 @@ async def test_authenticated_website_connection_and_trial_rejection(website_gate
     assert (await client.post("/api/sms/enrollment", headers=headers,
                               json={"action": "start", "phone": PHONE, "consent": True})).status == 400
     state.set_stopped(PHONE, True)
-    state.begin_delivery_attempt("existing")
-    state.begin_delivery_attempt("another-user")
+    attempt_id = state.begin_delivery_attempt("existing")
+    other_attempt_id = state.begin_delivery_attempt("another-user")
+    inbound_id = "SM" + "c" * 32
+    other_inbound_id = "SM" + "d" * 32
+    assert state.claim(inbound_id, "existing")
+    state.finish(inbound_id, "needs_review")
+    assert state.claim(other_inbound_id, "another-user")
+    state.finish(other_inbound_id, "reply_unconfirmed")
     info = await (await client.get("/api/sms/enrollment")).json()
     assert info["stopped"] is True
     assert info["delivery"]["unresolved_attempts"] == 1
+    assert info["delivery"]["inbound_needing_review"] == 1
+    attempt_reviews = info["delivery"]["attempt_reviews"]
+    inbound_reviews = info["delivery"]["inbound_reviews"]
+    assert len(attempt_reviews) == len(inbound_reviews) == 1
+    assert set(attempt_reviews[0]) == {"reference", "state", "updated"}
+    assert set(inbound_reviews[0]) == {"reference", "state", "updated"}
+    assert {key: attempt_reviews[0][key] for key in ("reference", "state")} == {
+        "reference": attempt_id, "state": "submitting"
+    }
+    assert {key: inbound_reviews[0][key] for key in ("reference", "state")} == {
+        "reference": inbound_id, "state": "needs_review"
+    }
+    assert attempt_reviews[0]["updated"] and inbound_reviews[0]["updated"]
+    assert other_attempt_id not in str(info["delivery"])
+    assert other_inbound_id not in str(info["delivery"])
+    assert PHONE not in str(info["delivery"])
     change_preferences = Mock(return_value=True)
     monkeypatch.setattr("core.update_user_preferences", change_preferences)
     assert (await client.post("/api/sms/enrollment", headers=headers,

@@ -40,10 +40,14 @@ outbound website messages. Later turns are not saved or returned as conversation
 context. Run the focused regression and Worker proxy tests listed in the AI
 isolation spec; manually verify the privacy settings UI when deploying the site.
 
-SMS and WhatsApp connection refresh now report the signed-in account's STOP state
-and counts of unresolved submission and inbound reply records. Recovery guidance
-asks the user to contact the operator before repeating a message or mutation.
-The response contains counts, not message content or other accounts' records.
+SMS and WhatsApp connection refresh report the signed-in account's STOP state
+and counts of unresolved submission and inbound reply records. SMS also lists up
+to 20 of that account's unresolved records by opaque reference, state, and update
+time so the user can give support a precise reference. It contains no message
+content or phone number and cannot be used to replay or resolve a submission.
+Recovery guidance asks the user to contact the operator before repeating a
+message or mutation; the list does not replace an operator review. Other
+accounts' records are never included.
 Retrying a successful phone connection after a lost response reports its saved
 state without changing consent timestamps; current account/plan checks still run.
 

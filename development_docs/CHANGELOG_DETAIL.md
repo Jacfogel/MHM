@@ -34,6 +34,12 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-03 - M2 pause and uncertain-send runbook
+
+- **Operator recovery procedure**: Added a local single-process emergency pause using the documented headless-service status/stop controls, steps for reconciling persisted uncertain phone submissions against provider history and saved task/check-in state, and guarded resume guidance to [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md). The M2 roadmap now links this runbook and records that provider-console controls and a live pause/resume exercise remain open; documentation does not count as operational evidence.
+- **Account-scoped recovery references**: The authenticated SMS connection refresh now includes up to 20 unresolved submission and 20 reply references with state and update time for the signed-in account. The page shows those references without bodies or phone numbers, flags when additional records are hidden by the display limit, wraps long references, and does not allow replay or self-resolution. Updated the SMS behavior spec and operator/website guides; the dedicated operator UI remains unimplemented.
+- **Validation**: The Twilio behavior batch passed 20 tests with the loopback-listener case excluded; SMS enrollment/billing boundaries passed 21 tests with the live gateway case excluded; all 10 `website/sms-enrollment.test.mjs` checks passed. This includes the account-scoped storage privacy test. `git diff --check`, `node --check website/sms-enrollment.js`, and targeted Ruff passed. The authenticated GET-route and live loopback tests stalled in this environment and were interrupted; route integration results remain unverified. `doc-sync` ran without output for more than 20 seconds and was interrupted. No live service or provider controls were used.
+
 ### 2026-12-03 - Encrypted backups and M1 owner closure
 
 - **Windows backup publishing**: The first isolated run showed that hard-link creation was denied in the Windows sandbox. Encrypted artifacts now publish through Windows' no-overwrite rename path; POSIX keeps the atomic hard-link path. Pre-restore safety backups now include a timestamped unique name so repeated restores do not collide.

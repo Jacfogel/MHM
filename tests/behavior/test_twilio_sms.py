@@ -80,6 +80,43 @@ def test_uncertain_send_never_retries(live, failure):
     assert "Hello" not in str(attempts)
 
 
+def test_delivery_health_lists_only_account_scoped_review_summaries(live):
+    _, transport = live
+    state = transport.state
+    attempt_id = state.begin_delivery_attempt("pilot-test")
+    state.finish_delivery_attempt(attempt_id, "unconfirmed")
+    other_attempt_id = state.begin_delivery_attempt("another-user")
+    inbound_id = "SM" + "b" * 32
+    other_inbound_id = "SM" + "c" * 32
+    assert state.claim(inbound_id, "pilot-test")
+    state.finish(inbound_id, "needs_review")
+    assert state.claim(other_inbound_id, "another-user")
+    state.finish(other_inbound_id, "reply_unconfirmed")
+    own_attempt_ids = {attempt_id}
+    own_inbound_ids = {inbound_id}
+    for index in range(20):
+        own_attempt = state.begin_delivery_attempt("pilot-test")
+        state.finish_delivery_attempt(own_attempt, "unconfirmed")
+        own_attempt_ids.add(own_attempt)
+        own_reply = "SM" + f"{index:032x}"
+        assert state.claim(own_reply, "pilot-test")
+        state.finish(own_reply, "needs_review")
+        own_inbound_ids.add(own_reply)
+
+    health = state.delivery_health("pilot-test")
+
+    assert health["unresolved_attempts"] == 21
+    assert health["inbound_needing_review"] == 21
+    assert len(health["attempt_reviews"]) == len(health["inbound_reviews"]) == 20
+    assert all(item["reference"] in own_attempt_ids for item in health["attempt_reviews"])
+    assert all(item["state"] == "unconfirmed" and item["updated"] for item in health["attempt_reviews"])
+    assert all(item["reference"] in own_inbound_ids for item in health["inbound_reviews"])
+    assert all(item["state"] == "needs_review" and item["updated"] for item in health["inbound_reviews"])
+    assert other_attempt_id not in str(health)
+    assert other_inbound_id not in str(health)
+    assert PHONE not in str(health)
+
+
 def test_provider_optout_rejection_blocks_future_sends(live):
     _, transport = live
     transport.client.messages.create.side_effect = TwilioRestException(400, "uri", msg="SECRET", code=21610)
