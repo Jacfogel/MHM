@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import io
 import os
 import shutil
 import zipfile
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core.config import BASE_DATA_DIR, get_backups_dir
+from core.backup_encryption import encrypt_backup_payload, write_encrypted_backup
 from core.error_handling import handle_errors
 from core.file_operations import get_user_data_dir, get_user_file_path, load_json_data
 from core.logger import get_component_logger
@@ -50,6 +52,10 @@ def backup_user_data(
         logger.error("Empty user_id provided")
         return ""
 
+    if Path(user_id).name != user_id or "/" in user_id or "\\" in user_id:
+        logger.error("Invalid user_id for backup filename")
+        return ""
+
     if not isinstance(include_messages, bool):
         logger.error(f"Invalid include_messages: {include_messages}")
         return ""
@@ -57,11 +63,12 @@ def backup_user_data(
     try:
         dest = _backup_dir(backup_dir)
         timestamp = now_timestamp_filename()
-        backup_filename = f"user_backup_{user_id}_{timestamp}.zip"
+        backup_filename = f"user_backup_{user_id}_{timestamp}.zip.enc"
         backup_path = str(Path(dest) / backup_filename)
         Path(dest).mkdir(parents=True, exist_ok=True)
 
-        with zipfile.ZipFile(backup_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+        archive_buffer = io.BytesIO()
+        with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as zipf:
             added_files = set()
             user_dir = Path(get_user_data_dir(user_id))
             if user_dir.exists():
@@ -90,8 +97,10 @@ def backup_user_data(
             }
             zipf.writestr("backup_metadata.json", json.dumps(metadata, indent=2))
 
-        logger.info(f"User backup created: {backup_path}")
-        return backup_path
+        encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
+        written_path = write_encrypted_backup(backup_path, encrypted_payload)
+        logger.info(f"Encrypted user backup created: {written_path}")
+        return written_path
     except Exception as e:
         logger.error(f"Error creating backup for user {user_id}: {e}")
         return ""

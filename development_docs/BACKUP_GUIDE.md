@@ -95,7 +95,7 @@ This guide covers both how the systems work and how to restore from backups.
 ### 2.1. Location
 
 - **Code**: `core/backup_manager.py`
-- **Backups**: `data/backups/*` (directory backups by policy; zip backups are read-only compatibility for historical artifacts)
+- **Backups**: `data/backups/*` (`.mhmenc` full backups and `.zip.enc` per-user backups; older directory and ZIP artifacts may remain plaintext)
 - **Scheduler**: `scheduler/manager.py` and `scheduler/maintenance.py` (weekly backup check)
 
 ### 2.2. How It Works
@@ -110,17 +110,22 @@ This guide covers both how the systems work and how to restore from backups.
 - Non-secret configuration files (`requirements.txt`, `user_index.json`); `.env` credentials are excluded and must be restored from the deployment secret store
 > **Note:** Configuration semantics are canonically defined in [CONFIGURATION_REFERENCE.md](../CONFIGURATION_REFERENCE.md) (source of truth: `.env.example`; loader/validation: `core/config.py`).
 > Avoid duplicating per-setting definitions outside that reference.
-- **Encryption status:** `BackupManager` directory artifacts are currently plaintext. Store them only on access-restricted, encrypted storage. M1 remains blocked until encryption at the backup artifact layer or verified provider-managed encryption and key recovery are in place.
+- **Encryption:** New full backups use a versioned Fernet-encrypted ZIP artifact (`.mhmenc`); per-user backups use `.zip.enc`. Both require `BACKUP_ENCRYPTION_KEY`, a Fernet key held in the deployment secret store. Keep an independent recovery copy in a password manager. Do not reuse `GOOGLE_HEALTH_TOKEN_ENCRYPTION_KEY`. The key is not included in backups.
+- **Memory limit:** Fernet processes the complete archive in memory. Current local weekly artifacts are about 5–6 MB; reassess the archive format before backup sizes grow substantially.
+- **Legacy artifacts:** Existing directory backups and old per-user `.zip` files are not changed or deleted by this implementation. Treat them as plaintext and secret-bearing. M1 remains open until a dated migration or expiry plan is carried out and encrypted restore is proven with the recovered key.
 - Backups created before `.env` exclusion may still contain runtime credentials. Treat those artifacts as secret-bearing; M1 also requires a documented migration or expiry plan for legacy plaintext backups.
 - Optional: Log files (disabled by default)
 - Optional: Project code (via `include_code` parameter)
 
 **Backup Format:**
-- Directory backups by policy (zip read support retained only for historical artifacts)
-- Includes `manifest.json` with metadata:
+- Full backups are encrypted `.mhmenc` files containing a ZIP archive.
+- Per-user backups are encrypted `.zip.enc` files containing a ZIP archive.
+- The full-backup archive includes `manifest.json` with metadata:
   - Backup name and creation timestamp
   - What's included (users, config, logs, code)
-  - System info (user count, backup size)
+  - System info (user count and file count)
+
+New backup creation and restoration fail closed when `BACKUP_ENCRYPTION_KEY` is missing or invalid, or when authentication fails. Live restore also requires the key because it first creates an encrypted safety backup. Restore decrypts into a temporary directory only after authenticating and checking archive paths; the temporary plaintext is removed after the restore operation. Directory backups created by earlier versions remain readable through the legacy directory restore path. Keep the key stable while backups depend on it; re-encrypt retained artifacts before retiring an old key.
 
 **Retention Policy:**
 - **Age-based**: Keep backups for 30 days (configurable via `BACKUP_RETENTION_DAYS`)
@@ -129,20 +134,21 @@ This guide covers both how the systems work and how to restore from backups.
 - **Enforcement**: Both policies apply (whichever is stricter)
 
 **Backup Naming:**
-- Format: `mhm_backup_YYYYMMDD_HHMMSS` or `weekly_backup_YYYYMMDD_HHMMSS` (directory by default)
-- Historical zip artifacts may still exist with `.zip` suffix
+- Format: `mhm_backup_YYYYMMDD_HHMMSS.mhmenc` or `weekly_backup_YYYYMMDD_HHMMSS.mhmenc`
+- Historical plaintext directories and `.zip` artifacts may still exist
 
 **On-demand per-user zip backups:**
-- `storage.user_data_operations.UserDataManager.backup_user_data()` / `storage.user_data_backup.backup_user_data()` creates `user_backup_{user_id}_{timestamp}.zip` in `data/backups/` when saving user data with backup enabled (separate from weekly `BackupManager` directory backups)
+- `storage.user_data_operations.UserDataManager.backup_user_data()` / `storage.user_data_backup.backup_user_data()` creates `user_backup_{user_id}_{timestamp}.zip.enc` in `data/backups/` when saving user data with backup enabled (separate from weekly full backups)
 
 **Manifest-less directory cleanup:**
-- Canonical directory backups always include `manifest.json` (written at end of `BackupManager.create_backup`)
+- Legacy directory backups include `manifest.json`; new encrypted full backups contain the manifest inside the authenticated archive.
 - `cleanup_manifest_less_backup_directories()` in `core/backup_manager.py` removes directories under `data/backups/` that lack `manifest.json` and are older than one hour (avoids deleting in-progress creates)
 - Runs after `BackupManager` retention and during `core/auto_cleanup.cleanup_old_backup_files()` (monthly auto-cleanup)
 
 **Verification:**
 - Automatic verification after creation
 - Health monitoring in scheduler
+- **2026-12-03 isolated drill:** A synthetic `.mhmenc` backup authenticated, exposed no plaintext marker, and restored matching data to a temporary destination. A synthetic `.zip.enc` per-user backup decrypted to a valid ZIP with matching account metadata and content. Drill data was removed. The drill used the configured key from `.env`; independent recovery from the password-manager copy remains unverified.
 
 ### 2.3. Restoring User Data from Backups
 
@@ -155,7 +161,12 @@ This guide covers both how the systems work and how to restore from backups.
 
 #### Option A: Using BackupManager (Recommended)
 
-1. **List available backups:**
+1. **Configure the backup key before creating or restoring encrypted artifacts:**
+   - Generate a Fernet key: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
+   - Store it in the local `.env` or deployment secret store as `BACKUP_ENCRYPTION_KEY`.
+   - Save an independent copy in a password manager. Do not place the recovery copy in the backup directory or Git.
+
+2. **List available backups:**
    ```python
    from core.backup_manager import backup_manager
    backups = backup_manager.list_backups()
@@ -163,7 +174,7 @@ This guide covers both how the systems work and how to restore from backups.
        print(f"{backup['file_name']} - {backup['created_at']} - {backup['file_size'] / 1024 / 1024:.2f} MB")
    ```
 
-2. **Restore from backup:**
+3. **Restore from backup:**
    ```python
    from core.backup_manager import backup_manager
    
@@ -182,20 +193,20 @@ This guide covers both how the systems work and how to restore from backups.
    )
    ```
 
-3. **Verify restoration:**
+4. **Verify restoration:**
    - Check that user directories exist in `data/users/`
    - Verify user data files (account.json, preferences.json, etc.)
    - Test the application to ensure users can log in
 
 #### Option B: Manual Restore
 
-1. **Extract the backup ZIP:**
-   - If backup is already a directory: copy/browse directly.
-   - If backup is a zip file: Right-click -> "Extract All", or use `Expand-Archive`.
+1. **Open the artifact through MHM:**
+   - New `.mhmenc` and `.zip.enc` artifacts must be restored through MHM's backup APIs with `BACKUP_ENCRYPTION_KEY` configured; do not try to extract them as ordinary ZIP files.
+   - Older plaintext directory or `.zip` artifacts remain readable as legacy artifacts and should be handled as secret-bearing data.
 
 2. **Verify backup contents:**
-   - Check `manifest.json` to see what's included
-   - Verify `users/` directory exists with user data
+   - For encrypted full backups, use `backup_manager.validate_backup(...)` after configuring the key; the manifest is encrypted inside the artifact.
+   - For legacy plaintext directories, check `manifest.json` and verify the `users/` directory as before.
 
 3. **Restore user data:**
    - Copy `users/` directory from extracted backup to `data/users/`
@@ -563,7 +574,7 @@ Retention policies are configured in:
 **Solutions:**
 - **Expected cleanup**: Manifest-less directories older than one hour are removed automatically by backup retention (`BackupManager._cleanup_old_backups` and monthly `cleanup_old_backup_files`)
 - **Manual removal**: Safe to delete after confirming weekly `weekly_backup_*` artifacts exist
-- **Not counted by `backup verify`**: Health checks only list backups with `manifest.json` or `.zip` artifacts
+- **Not counted by `backup verify`**: Health checks list legacy directories and new `.mhmenc` full backups; per-user `.zip.enc` archives are retained separately and are not restore-drill candidates.
 
 ### 9.3. Message Archives Empty
 
@@ -601,7 +612,7 @@ Retention policies are configured in:
 2. Verify backup file integrity: `backup_manager.validate_backup(path)`
 3. Check disk space: Ensure enough space available
 4. Check file permissions: Ensure write access to restore location
-5. Try manual restore: if artifact is a directory, copy files directly; if historical zip, extract manually and copy files
+5. Confirm `BACKUP_ENCRYPTION_KEY` is configured and matches the key used at creation. New encrypted backups must be restored through MHM; only legacy plaintext directories may be copied manually.
 
 ### 9.7. Partial Restore
 
@@ -609,8 +620,8 @@ Retention policies are configured in:
 
 **Solutions:**
 1. Check restore logs for errors
-2. Verify backup contents: open backup artifact and check `manifest.json`
-3. Manually restore missing files from extracted backup
+2. Verify encrypted backup contents with `backup_manager.validate_backup(path)`; do not edit encrypted artifacts manually.
+3. Restore into an isolated destination and inspect the result before a live restore.
 4. Verify system state: `validate_system_state()`
 
 ### 9.8. Corrupted Backup
@@ -621,7 +632,7 @@ Retention policies are configured in:
 1. Try validating: `backup_manager.validate_backup(path)`
 2. Check for other backups: List all backups and try a different one
 3. Check backup file size: Corrupted files may be smaller than expected
-4. Try opening manually: if directory artifact contents are unreadable (or zip extract fails for historical zip), backup is likely corrupted
+4. Check the key first; a wrong key and a damaged artifact both fail authentication. If the configured key is correct, treat validation failure as corruption and do not restore it.
 
 ---
 

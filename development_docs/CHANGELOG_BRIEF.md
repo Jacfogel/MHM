@@ -31,9 +31,13 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-03 - Encrypted backups and M1 owner closure **COMPLETED**
+
+- Confirmed the local backup key is configured and recorded isolated full-backup restore and per-user encrypted ZIP integrity drills. Fixed Windows encrypted-artifact publishing and made pre-restore safety backup names unique. Corrected backup tests for encrypted artifacts and fixed config-file inclusion in encrypted full backups; 10 focused serial cases and 5 parallel cases passed. The owner closed M1 with explicit acceptance of unverified key recovery, historical plaintext-backup handling, remaining manual isolation/service-recovery checks, and owner/privacy review; these are not recorded as passing checks. M2 live gates remain open.
+
 ### 2026-12-02 - M1 hardening and M2 Discord rehearsal **COMPLETED**
 
-- Added user controls for persistent conversation history, serialized conversation/deletion work, hardened backups, completed the error-handling and dependency audit fixes, and integrated M2's checklist into the existing roadmap. The owner accepts M1 as the working baseline; backup encryption and remaining manual evidence stay open.
+- Added user controls for persistent conversation history, serialized conversation/deletion work, Fernet-encrypted full and per-user backups with a dedicated key, completed the error-handling and dependency audit fixes, and integrated M2's checklist into the existing roadmap. Key setup/recovery, the encrypted restore drill, historical plaintext backup handling, and remaining manual evidence stay open.
 - Repaired Discord onboarding so welcome paths include account setup controls, all three account features default to enabled, and enabled check-ins use default questions. The owner completed and verified a saved check-in in the isolated Discord trial; duplicate-interaction routing and first-use check-in history handling were also corrected.
 - The owner reports the full audit now passes. The five reported Tier 3 Discord welcome failures were resolved; 64 focused tests passed. Owner-run rehearsal is partial M2 evidence and does not close the unaided-participant, provider, budget, support, pause, or recovery gates.
 - Validated all 13 fallback-help examples and fixed routing collisions for check-in history, profile updates, and schedule status; profile updates now preserve entered casing. The focused help-discovery tests pass.

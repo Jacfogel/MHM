@@ -99,6 +99,10 @@ if os.getenv("MHM_TESTING") == "1":
 else:
     BASE_DATA_DIR = os.getenv("BASE_DATA_DIR", "data")
 
+# Required to create or restore encrypted backup artifacts. Keep this key in
+# the deployment secret store and in an independently recoverable password vault.
+BACKUP_ENCRYPTION_KEY = os.getenv("BACKUP_ENCRYPTION_KEY", "").strip()
+
 # Paths - Updated for better organization
 USER_INFO_DIR_PATH = _normalize_path(
     os.getenv("USER_INFO_DIR_PATH", str(Path(BASE_DATA_DIR) / "users"))

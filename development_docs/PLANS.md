@@ -4,7 +4,7 @@
 > **Audience**: Human Developer & AI Collaborators  
 > **Purpose**: Top-level index for unresolved active, monitoring, planned, and deferred MHM work
 > **Style**: Concise, current, action-oriented  
-> **Last Updated**: 2026-11-24
+> **Last Updated**: 2026-12-03
 > **Child plan**: [TEST_PLAN.md](TEST_PLAN.md)\
 > **History**: [AI_DEV_TOOLS_IMPROVEMENT_PLAN_V6.md](../archive/AI_DEV_TOOLS_IMPROVEMENT_PLAN_V6.md) (archived), [HEALTH_INTEGRATION_PLAN.md](../archive/HEALTH_INTEGRATION_PLAN.md) (archived), [AI_DEV_TOOLS_IMPROVEMENT_PLAN_V5.md](../archive/AI_DEV_TOOLS_IMPROVEMENT_PLAN_V5.md), [AI_DEV_TOOLS_IMPROVEMENT_PLAN_V4.md](../archive/AI_DEV_TOOLS_IMPROVEMENT_PLAN_V4.md), and changelogs.
 
@@ -65,7 +65,7 @@ Avoid mixed status labels such as `MOSTLY COMPLETE`, `[WARNING]`, `FUTURE CONSID
 | Appropriate coupling reductions | **MONITORING** | Medium | [PRIORITIES_BRIEF.md](../development_tools/PRIORITIES_BRIEF.md) | Revisit when triage confirms a wrong-layer dependency or a private API dependency causes maintenance problems (2026-11-16) |
 | SMS channel | **ACTIVE** | Medium | This file Section 7.1 | Paid-account SMS enrollment deployed; expanded paid-user live validation remains |
 | Messaging pilot launch policy | **ACTIVE** | High | This file Section 7.3 | Canada and US adult pilot; owner-led operations and provider budgets; outstanding launch gates |
-| Multi-user product roadmap | **ACTIVE** | High | [Multi-user roadmap](MULTI_USER_ROADMAP.md) | M1 conversation-memory controls implemented; isolated restore/privacy review and [M2 live checklist](MULTI_USER_ROADMAP.md#11-m2-live-operational-checklist) remain |
+| Multi-user product roadmap | **ACTIVE** | High | [Multi-user roadmap](MULTI_USER_ROADMAP.md) | M1 closed by owner acceptance with documented unverified exceptions; [M2 live checklist](MULTI_USER_ROADMAP.md#11-m2-live-operational-checklist) remains open |
 | Apple Health ingest | **PLANNED** | Later | This file Section 7.2 | Phone-pushed daily summaries beside Google Health |
 
 ---

@@ -283,6 +283,7 @@ Standard categories (`motivational`, `health`, `quotes_to_ponder`, `word_of_the_
 
 ## 9. Backups and developer diagnostics
 
+- `BACKUP_ENCRYPTION_KEY` - required for creating encrypted MHM backups and for live restores (which first create an encrypted safety backup). Generate a Fernet key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Store it in the deployment secret store and keep an independent recovery copy in a password manager. Do not reuse the Google Health token key. Keep the key stable while backups need to remain restorable; key rotation requires re-encrypting retained artifacts or retaining access to the prior key. Losing the key makes encrypted backups unrecoverable.
 - `BACKUP_RETENTION_DAYS`
 - `FILE_AUDIT_ENABLED`
 - `FILE_AUDIT_DIRS`
@@ -290,7 +291,7 @@ Standard categories (`motivational`, `health`, `quotes_to_ponder`, `word_of_the_
 - `FILE_AUDIT_IGNORE_DIRS`
 - `FILE_AUDIT_STACK`
 
-**Breaks if wrong:** backups are not retained as expected, file auditing becomes noisy, or auditing misses important directories.
+**Breaks if wrong:** backup creation and restoration fail closed if the key is missing or invalid; backups are not retained as expected; or file auditing becomes noisy or misses important directories.
 
 ---
 

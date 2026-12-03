@@ -2,11 +2,11 @@
 
 > **File**: `development_docs/MULTI_USER_ROADMAP.md`
 > **Purpose**: Implementation phases for safely supporting additional MHM users
-> **Last Updated**: 2026-12-02
+> **Last Updated**: 2026-12-03
 
 ## 1. Implementation status
 
-**ACTIVE.** AI cache identity boundaries, copied context, owned envelope validation, prompt-log redaction, website account-deletion cleanup, user-controlled conversation-memory review/correction/deletion/disablement, and in-flight conversation/deletion serialization are implemented. On 2026-12-01, the M1 isolation/recovery test batch passed 234 tests and the cache/retention/account behavior batch passed 45 tests; the existing logging-privacy and focused memory-control batches also passed. An isolated restore drill passed with 55 files and its temporary restore directory was removed. Internal code review found no cross-account exposure in the reviewed authentication, memory, cache invalidation, and deletion paths, but found plaintext directory backups and `.env` credential inclusion; `.env` is now excluded, while backup-artifact encryption/key recovery remains unresolved. M1 remains **OPEN** pending encrypted or verified provider-encrypted backups, the remaining manual isolation scenarios, and recorded owner/privacy review. **Owner decision (2026-12-01):** proceed with M2 work using M1 as the accepted working baseline; this does not close M1 or waive the recorded release gaps.
+**M1: CLOSED BY OWNER ACCEPTANCE (2026-12-03). Roadmap status: ACTIVE for M2.** AI cache identity boundaries, copied context, owned envelope validation, prompt-log redaction, website account-deletion cleanup, user-controlled conversation-memory controls, and in-flight conversation/deletion serialization are implemented. On 2026-12-01, the M1 isolation/recovery test batch passed 234 tests and the cache/retention/account behavior batch passed 45 tests; the existing logging-privacy and focused memory-control batches also passed. An isolated restore drill passed with 55 files and its temporary restore directory was removed. New full and per-user backups use a dedicated Fernet key; the owner confirmed it is configured and a recovery copy saved, and synthetic isolated full-backup restore and per-user archive checks passed on 2026-12-03. M1 is closed at the owner's direction with accepted exceptions: recovery from the separate key copy was not demonstrated, historical plaintext backups were not migrated or expired, some manual isolation/service-recovery scenarios remain unverified, and a recorded owner/privacy review is outstanding. This administrative closure does not mean those checks passed. M2's live operational gates remain open.
 
 The confirmed pilot policy in [PLANS.md](PLANS.md#73-messaging-pilot-launch-policy) governs: 10 to 25 adults in Canada or the United States, current plan prices, and provider-owned spending controls. It supersedes conflicting suggestions from the original Page, including Canada-only scope and application cost ledgers/caps. Operational launch gates remain unverified until evidenced; WhatsApp stays disabled.
 
@@ -66,8 +66,9 @@ or test reports outside this source tree.
 | 2026-12-02 | Local provider configuration snapshot (not console evidence) | Local config reports Discord configured, email configured, Twilio SMS enabled, and WhatsApp disabled. No provider-console budget threshold, alert recipient, or review evidence was inspected; the Discord rehearsal disabled email and SMS. | Project owner |
 
 **Closure rule:** M2 is **CLOSED** only when every live gate has dated passing
-evidence or the product owner explicitly removes it from scope, and the M1
-release gate has passed independently. Repository tests alone cannot close M2.
+evidence or the product owner explicitly removes it from scope, and M1 has been
+closed, including any owner-accepted exceptions. Repository tests alone cannot
+close M2.
 
 **Queue assessment:** The existing RetryManager owns an in-memory retry queue and
 deduplicates pending delivery keys. It is not a durable outbound job queue. This
@@ -239,7 +240,13 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 - [ ] Test consent, STOP/START, plan denial, failed payment, and cancellation at dispatch.
 
-- [ ] Encrypt backup artifacts and prove key recovery or provider-managed encryption. `.env` credentials are now excluded; current directory backups remain plaintext and their storage encryption is unverified.
+- [x] Encrypt newly created full and per-user backup artifacts with a separate Fernet key; `.env` remains excluded. Existing plaintext backups were not deleted or rewritten.
+
+- [x] Configure `BACKUP_ENCRYPTION_KEY` and save an independent recovery copy; owner confirmation recorded 2026-12-03.
+
+- [x] Isolated synthetic backup drill passed 2026-12-03: full `.mhmenc` artifact authenticated, contained no plaintext marker, and restored the matching marker to an isolated destination; per-user `.zip.enc` decrypted to a valid ZIP with matching user metadata and content. Temporary drill data was removed.
+
+- [ ] Retrieve the key from the password manager in a fresh process and repeat the restore drill; decide how to migrate or expire historical plaintext backups.
 
 - [x] Validate the selected backup and require a valid pre-restore safety backup; 44 backup behavior/helper tests passed, including fail-closed handling for invalid source, failed safety-backup creation, and invalid safety backup.
 
@@ -247,7 +254,7 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 - [ ] Exercise application startup and service recovery from the isolated restored data.
 
-**M1 evidence boundary (updated 2026-12-02):** The owner reports the full
+**M1 evidence and closure (updated 2026-12-03):** The owner reports the full
 audit now passes. The targeted M1 isolation/recovery batch (234 tests) and
 cache/retention/account behavior batch (45 tests) passed. After the backup
 changes, 44 backup behavior/helper tests, targeted Ruff, Pyright, and a repeated
@@ -256,11 +263,23 @@ internal review of authentication/origin
 checks, account scoping, memory revisions, cache invalidation, and deletion found
 no cross-account exposure in those paths. It identified plaintext backups and
 `.env` inclusion; new backups now exclude `.env`, but historical artifacts may
-still contain secrets. Backup encryption/key recovery, migration or expiry of
-legacy plaintext backups, and a recorded owner privacy/security review remain
-open. M1 is **not closed** until
-those items and the remaining manual isolation and service-recovery scenarios
-have passing evidence.
+still contain secrets. The owner configured the backup key and saved a recovery
+copy. A synthetic encrypted full-backup restore and per-user ZIP integrity check
+passed on 2026-12-03 using the configured key. The owner then explicitly closed
+M1, accepting as exceptions: retrieval from the independent recovery copy,
+legacy plaintext backup migration or expiry, remaining manual isolation and
+service-recovery scenarios, and a recorded owner privacy/security review. These
+items remain visible and unverified; closure records the owner's risk decision,
+not passing evidence.
+
+**Backup encryption implementation (2026-12-03):** New full backups are
+versioned Fernet-encrypted ZIP artifacts (`.mhmenc`); new per-user backups use
+`.zip.enc`. Both use `BACKUP_ENCRYPTION_KEY`, separate from the optional Google
+Health token key. The key remains the operator's responsibility to place in the
+secret store and a password manager. The isolated synthetic encrypted restore
+drill passed using the configured key; key recovery from the separately stored
+copy remains unverified. Existing plaintext directories and `.zip` artifacts remain untouched;
+a migration or expiry decision is still required.
 
 #### Before paid beta
 

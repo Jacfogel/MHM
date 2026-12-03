@@ -11,6 +11,7 @@ Tests the actual behavior, user interactions, and side effects for:
 """
 
 import contextlib
+import io
 import pytest
 from unittest.mock import patch
 import os
@@ -18,6 +19,7 @@ import json
 import zipfile
 import shutil
 import uuid
+from pathlib import Path
 
 from storage.user_data_operations import (
 
@@ -34,6 +36,7 @@ from storage.user_data_operations import (
     get_all_user_summaries,
     get_user_analytics_summary
 )
+from core.backup_encryption import decrypt_backup_payload
 
 pytestmark = [pytest.mark.storage]
 
@@ -229,10 +232,11 @@ class TestUserDataManagerBackup:
         # Assert: Should return backup path
         assert backup_path != "", "Should return backup path"
         assert os.path.exists(backup_path), "Backup file should exist"
-        assert backup_path.endswith('.zip'), "Backup should be zip file"
+        assert backup_path.endswith('.zip.enc'), "Backup should be encrypted ZIP file"
         
         # Assert: Backup should contain files
-        with zipfile.ZipFile(backup_path, 'r') as zipf:
+        decrypted_archive = decrypt_backup_payload(Path(backup_path).read_bytes())
+        with zipfile.ZipFile(io.BytesIO(decrypted_archive), 'r') as zipf:
             files = zipf.namelist()
             assert len(files) > 0, "Backup should contain files"
             assert 'backup_metadata.json' in files, "Backup should contain metadata"

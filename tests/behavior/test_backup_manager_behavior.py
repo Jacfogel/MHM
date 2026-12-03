@@ -10,10 +10,12 @@ Tests focus on real side effects and system changes:
 
 import os
 import json
+import io
 import zipfile
 import shutil
 import uuid
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -24,9 +26,16 @@ from core.backup_manager import (
     validate_system_state,
     perform_safe_operation,
 )
+from core.backup_encryption import decrypt_backup_payload
 from tests.test_helpers.test_utilities import TestUserFactory, TestDataFactory
 import core.config
 import contextlib
+
+
+def _open_encrypted_backup(backup_path: str) -> zipfile.ZipFile:
+    """Open an encrypted backup's authenticated ZIP payload for assertions."""
+    encrypted_payload = Path(backup_path).read_bytes()
+    return zipfile.ZipFile(io.BytesIO(decrypt_backup_payload(encrypted_payload)))
 
 
 @pytest.mark.core
@@ -38,7 +47,7 @@ class TestBackupManagerBehavior:
     def setup_backup_manager(self, test_path_factory, monkeypatch):
         """Set up backup manager with an isolated per-test data directory."""
         # Guard against leaked env mutations from earlier tests in the same
-        # no_parallel process; force test-mode backups to use directory format.
+        # no_parallel process. Backups remain encrypted in test mode.
         monkeypatch.setenv("MHM_TESTING", "1")
 
         self.test_data_dir = test_path_factory
@@ -149,27 +158,17 @@ class TestBackupManagerBehavior:
         # Verify backup was created
         assert backup_path is not None
         assert os.path.exists(backup_path)
-        # Backups are directory-based; path should point to a directory.
-        assert os.path.isdir(backup_path)
+        assert backup_path.endswith(".mhmenc")
 
-        # Verify backup contains user data
-        entries = []
-        for root, _dirs, files in os.walk(backup_path):
-            for f in files:
-                rel = os.path.relpath(os.path.join(root, f), backup_path).replace("\\", "/")
-                entries.append(rel)
+        with _open_encrypted_backup(backup_path) as archive:
+            entries = archive.namelist()
 
-        # Should contain user data
-        user_files = [e for e in entries if e.startswith("users/")]
-        assert len(user_files) > 0
+            # Should contain user data and a readable manifest.
+            user_files = [e for e in entries if e.startswith("users/")]
+            assert len(user_files) > 0
+            assert "manifest.json" in entries
+            manifest = json.loads(archive.read("manifest.json"))
 
-        # Should contain manifest
-        assert "manifest.json" in entries
-
-        # Verify manifest content
-        manifest_path = os.path.join(backup_path, "manifest.json")
-        with open(manifest_path, encoding="utf-8") as f:
-            manifest = json.load(f)
         assert manifest["backup_name"] == "test_user_backup"
         assert manifest["includes"]["users"] is True
         assert manifest["includes"]["config"] is False
@@ -196,14 +195,13 @@ class TestBackupManagerBehavior:
         assert os.path.exists(backup_path)
 
         # Verify backup contains config files
-        assert os.path.isdir(backup_path)
-        config_dir = os.path.join(backup_path, "config")
-        assert os.path.isdir(config_dir)
-        # Should contain user_index.json (which we know exists)
-        assert os.path.exists(os.path.join(config_dir, "user_index.json"))
-        assert os.path.exists(os.path.join(config_dir, "requirements.txt"))
-        # Runtime credentials are held outside backups in the deployment secret store.
-        assert not os.path.exists(os.path.join(config_dir, ".env"))
+        assert backup_path.endswith(".mhmenc")
+        with _open_encrypted_backup(backup_path) as archive:
+            entries = archive.namelist()
+            assert "config/user_index.json" in entries
+            assert "config/requirements.txt" in entries
+            # Runtime credentials are held outside backups in the deployment secret store.
+            assert "config/.env" not in entries
 
     @pytest.mark.no_parallel
     def test_create_backup_with_all_components_real_behavior(self):
@@ -235,22 +233,14 @@ class TestBackupManagerBehavior:
         # Verify backup was created
         assert backup_path is not None
         assert os.path.exists(backup_path)
-        assert os.path.isdir(backup_path)
-
-        # Verify backup contains all components
-        entries = []
-        for root, _dirs, files in os.walk(backup_path):
-            for f in files:
-                rel = os.path.relpath(os.path.join(root, f), backup_path).replace("\\", "/")
-                entries.append(rel)
-
-        # Note: users/ directory might be empty if no users exist, but we created one above
-        user_files = [e for e in entries if e.startswith("users/")]
-        assert (
-            len(user_files) > 0
-        ), f"Backup should contain user files. Found: {entries[:20]}"
-        assert any(e.startswith("config/") for e in entries)
-        assert "manifest.json" in entries
+        assert backup_path.endswith(".mhmenc")
+        with _open_encrypted_backup(backup_path) as archive:
+            entries = archive.namelist()
+            # Note: users/ directory might be empty if no users exist, but we created one above.
+            user_files = [e for e in entries if e.startswith("users/")]
+            assert len(user_files) > 0, f"Backup should contain user files. Found: {entries[:20]}"
+            assert any(e.startswith("config/") for e in entries)
+            assert "manifest.json" in entries
 
     @pytest.mark.no_parallel
     def test_backup_rotation_by_count_real_behavior(self):
@@ -259,20 +249,21 @@ class TestBackupManagerBehavior:
         for i in range(15):
             self.backup_manager.create_backup(f"test_backup_{i}")
 
-        # Verify only max_backups remain (directory-based backups)
-        backup_dirs = [
+        # Rotation applies to encrypted backup artifacts, not directories.
+        backup_files = [
             d
             for d in os.listdir(self.backup_dir)
-            if os.path.isdir(os.path.join(self.backup_dir, d))
+            if d.endswith(".mhmenc")
         ]
-        assert len(backup_dirs) <= self.backup_manager.max_backups
+        assert len(backup_files) <= self.backup_manager.max_backups
 
     def test_backup_rotation_by_age_real_behavior(self):
         """Test backup rotation removes old backups by age."""
         # Create a real backup and then age it to simulate an old artifact.
         old_backup_path = self.backup_manager.create_backup("old_backup")
         assert old_backup_path is not None
-        assert os.path.isdir(old_backup_path)
+        assert old_backup_path.endswith(".mhmenc")
+        assert os.path.isfile(old_backup_path)
 
         # Set old modification time (older than retention days)
         from core.time_utilities import (
@@ -294,122 +285,31 @@ class TestBackupManagerBehavior:
     @pytest.mark.no_parallel
     def test_list_backups_real_behavior(self):
         """Test listing backups returns correct metadata."""
-        # Create multiple backups with unique names to avoid parallel test interference
-        import uuid
-
         test_id = uuid.uuid4().hex[:8]
-        backup_paths = []
-
-        # Use unique backup names per test run to avoid interference in parallel execution
-        # Temporarily disable cleanup to prevent backups from being deleted during test
         original_max_backups = self.backup_manager.max_backups
         original_retention_days = self.backup_manager.backup_retention_days
-        original_cleanup_method = (
-            self.backup_manager._create_backup__cleanup_old_backups
-        )
+        original_cleanup_method = self.backup_manager._create_backup__cleanup_old_backups
         try:
-            # Set high limits to prevent cleanup during test
             self.backup_manager.max_backups = 100
             self.backup_manager.backup_retention_days = 365
-            # Disable cleanup entirely during test
             self.backup_manager._create_backup__cleanup_old_backups = lambda: None
-
-            # Ensure backup directory exists before creating backups
-            # The backup manager's backup_dir might be different from self.backup_dir due to patching
-            # Ensure both exist
-            os.makedirs(self.backup_manager.backup_dir, exist_ok=True)
-            os.makedirs(self.backup_dir, exist_ok=True)
-
+            backup_paths = []
             for i in range(3):
                 backup_name = f"test_backup_{test_id}_{i}"
-                # Ensure backup directory exists before creating backup (race condition fix)
-                os.makedirs(self.backup_manager.backup_dir, exist_ok=True)
                 backup_path = self.backup_manager.create_backup(backup_name)
+                assert backup_path is not None
+                assert os.path.isfile(backup_path)
+                assert backup_path.endswith(".mhmenc")
+                assert self.backup_manager.validate_backup(backup_path)[0] is True
                 backup_paths.append(backup_path)
-                # Ensure backup directory exists and contains files before proceeding - retry in case of race conditions
-                if backup_path:
-                    dir_exists = False
-                    has_files = False
-                    for attempt in range(5):
-                        os.makedirs(backup_path, exist_ok=True)
-                        dir_exists = os.path.isdir(backup_path)
-                        if dir_exists and any(
-                            os.path.isfile(os.path.join(backup_path, f))
-                            for f in os.listdir(backup_path)
-                        ):
-                            has_files = True
-                            break
-                        if attempt < 4:
-                            import time
-
-                            time.sleep(0.1)
-                    assert (
-                        dir_exists and has_files
-                    ), f"Backup {i} should be created as non-empty directory at {backup_path}. Backup dir exists: {os.path.exists(self.backup_manager.backup_dir)}, Entries in backup root: {os.listdir(self.backup_manager.backup_dir) if os.path.exists(self.backup_manager.backup_dir) else 'N/A'}"
-                else:
-                    raise AssertionError(f"Backup {i} creation returned None")
-
-            # Small delay to ensure file system operations complete (race condition fix)
-            import time
-
-            time.sleep(0.3)  # Increased delay to ensure files are flushed
-
-            # Verify backup directories exist before listing - retry in case of race conditions
-            # Also verify backup directory still exists (might be cleaned up by other tests)
-            # Re-ensure backup directory exists before checking (parallel tests may delete it)
-            os.makedirs(self.backup_manager.backup_dir, exist_ok=True)
-            os.makedirs(self.backup_dir, exist_ok=True)
-
-            for backup_path in backup_paths:
-                # Ensure backup directory exists before checking dir (re-check in case it was deleted)
-                if not os.path.exists(self.backup_manager.backup_dir):
-                    os.makedirs(self.backup_manager.backup_dir, exist_ok=True)
-
-                dir_exists = False
-                for attempt in range(5):
-                    # Re-ensure directory exists on each retry (parallel tests may delete it)
-                    if not os.path.exists(self.backup_manager.backup_dir):
-                        os.makedirs(self.backup_manager.backup_dir, exist_ok=True)
-
-                    if backup_path and os.path.isdir(backup_path):
-                        dir_exists = True
-                        break
-                    if attempt < 4:
-                        time.sleep(0.1)  # Brief delay before retry
-                assert (
-                    dir_exists
-                ), f"Backup directory should exist: {backup_path}. Backup dir: {self.backup_manager.backup_dir}, Dir exists: {os.path.exists(self.backup_manager.backup_dir)}, Entries in backup dir: {os.listdir(self.backup_manager.backup_dir) if os.path.exists(self.backup_manager.backup_dir) else 'N/A'}"
-
-            # List backups
             backups = self.backup_manager.list_backups()
-            # Filter to only backups created by this test using unique test_id
             backups = [b for b in backups if test_id in b.get("backup_name", "")]
-
-            # If no backups found, check if backup directory exists and list all files
-            if len(backups) == 0:
-                backup_dir = self.backup_manager.backup_dir
-                if os.path.exists(backup_dir):
-                    all_files = [
-                        f for f in os.listdir(backup_dir) if f.endswith(".zip")
-                    ]
-                    all_backups = self.backup_manager.list_backups()
-                    raise AssertionError(
-                        f"Expected 3 backups with test_id {test_id}, found 0. "
-                        f"Backup dir: {backup_dir}, Files in dir: {all_files}, "
-                        f"All backups: {[b.get('backup_name') for b in all_backups]}"
-                    )
-
-            # Verify correct number of backups
-            assert (
-                len(backups) == 3
-            ), f"Expected 3 backups, found {len(backups)}. All backups: {[b.get('backup_name') for b in self.backup_manager.list_backups()]}"
+            assert len(backups) == 3
+            assert {backup["file_path"] for backup in backups} == set(backup_paths)
         finally:
-            # Restore original settings
             self.backup_manager.max_backups = original_max_backups
             self.backup_manager.backup_retention_days = original_retention_days
-            self.backup_manager._create_backup__cleanup_old_backups = (
-                original_cleanup_method
-            )
+            self.backup_manager._create_backup__cleanup_old_backups = original_cleanup_method
 
         # Verify backup metadata
         for backup in backups:
@@ -437,23 +337,12 @@ class TestBackupManagerBehavior:
 
         # Validate the backup
         is_valid, errors = self.backup_manager.validate_backup(backup_path)
-        # If validation reports false, double-check zip integrity and manifest
-        if not is_valid:
-            try:
-                with zipfile.ZipFile(backup_path, "r") as zipf:
-                    assert (
-                        "manifest.json" in zipf.namelist()
-                    ), "Manifest missing in backup"
-                is_valid = True
-            except Exception:
-                pass
-        # Verify validation passes
-        assert is_valid is True
+        assert is_valid is True, f"Encrypted backup validation failed: {errors}"
 
     def test_validate_backup_with_corrupted_file_real_behavior(self):
         """Test backup validation with corrupted file."""
         # Create a corrupted backup file
-        corrupted_backup_path = os.path.join(self.backup_dir, "corrupted_backup.zip")
+        corrupted_backup_path = os.path.join(self.backup_dir, "corrupted_backup.mhmenc")
         with open(corrupted_backup_path, "w") as f:
             f.write("This is not a valid zip file")
 
@@ -467,7 +356,14 @@ class TestBackupManagerBehavior:
         assert any(
             any(
                 keyword in error.lower()
-                for keyword in ["corrupted", "zip", "failed", "invalid"]
+                for keyword in [
+                    "corrupted",
+                    "zip",
+                    "failed",
+                    "invalid",
+                    "format",
+                    "authentication",
+                ]
             )
             for error in errors
         )
@@ -525,29 +421,14 @@ class TestBackupManagerBehavior:
                 backup_path
             ), f"Backup file should exist at {backup_path}"
 
-        # Verify backup directory structure and manifest
-        assert os.path.isdir(backup_path)
-        entries = []
-        for root, _dirs, files in os.walk(backup_path):
-            for f in files:
-                rel = os.path.relpath(os.path.join(root, f), backup_path).replace("\\", "/")
-                entries.append(rel)
-
-        # Should contain manifest
-        assert (
-            "manifest.json" in entries
-        ), f"Manifest should be in backup. Files: {entries}"
-
-        # Should contain user data (at least the test user from fixture, if users exist)
-        user_files = [e for e in entries if e.startswith("users/")]
-        if len(user_dirs) > 0:
-            assert (
-                len(user_files) > 0
-            ), f"Should contain user files when users exist. Found files: {entries}"
-
-        # Should contain config files
-        config_files = [e for e in entries if e.startswith("config/")]
-        assert len(config_files) > 0
+        # Verify the encrypted archive structure and manifest.
+        with _open_encrypted_backup(backup_path) as archive:
+            entries = archive.namelist()
+            assert "manifest.json" in entries
+            user_files = [entry for entry in entries if entry.startswith("users/")]
+            if user_dirs:
+                assert user_files
+            assert any(entry.startswith("config/") for entry in entries)
 
         # Validate backup using the validation method
         # Use the same backup manager instance that created the backup for validation
@@ -817,16 +698,12 @@ class TestBackupManagerBehavior:
         assert backup_path is not None
         assert os.path.exists(backup_path)
 
-        # Verify backup contains user data and manifest within directory
-        assert os.path.isdir(backup_path)
-        entries = []
-        for root, _dirs, files in os.walk(backup_path):
-            for f in files:
-                rel = os.path.relpath(os.path.join(root, f), backup_path).replace("\\", "/")
-                entries.append(rel)
-        user_files = [e for e in entries if e.startswith("users/")]
-        assert len(user_files) > 0
-        assert "manifest.json" in entries
+        # Verify user data and manifest inside the encrypted archive.
+        with _open_encrypted_backup(backup_path) as archive:
+            entries = archive.namelist()
+            user_files = [entry for entry in entries if entry.startswith("users/")]
+            assert user_files
+            assert "manifest.json" in entries
 
     @pytest.mark.slow
     def test_backup_manager_error_handling_real_behavior(self):
@@ -861,7 +738,8 @@ class TestBackupManagerBehavior:
         assert backup_path is not None
         assert os.path.exists(backup_path)
 
-        # Verify the manifest and the empty users payload.
-        manifest_path = os.path.join(backup_path, "manifest.json")
-        assert os.path.exists(manifest_path)
-        assert os.listdir(os.path.join(backup_path, "users")) == []
+        # Verify the manifest records users as included, with no user files present.
+        with _open_encrypted_backup(backup_path) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["includes"]["users"] is True
+            assert not any(name.startswith("users/") for name in archive.namelist())
