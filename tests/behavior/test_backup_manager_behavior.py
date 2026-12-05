@@ -44,7 +44,7 @@ class TestBackupManagerBehavior:
     """Test BackupManager behavior with real file system operations."""
 
     @pytest.fixture(autouse=True)
-    def setup_backup_manager(self, test_path_factory, monkeypatch):
+    def setup_backup_manager(self, test_path_factory, monkeypatch, backup_encryption_key):
         """Set up backup manager with an isolated per-test data directory."""
         # Guard against leaked env mutations from earlier tests in the same
         # no_parallel process. Backups remain encrypted in test mode.

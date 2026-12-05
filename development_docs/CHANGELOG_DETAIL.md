@@ -34,6 +34,11 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-05 - Repair nightly backup and delivery tests
+
+- **Backup test isolation**: GitHub Actions run `47353264659` exposed backup tests that depended on a locally configured key. Full-backup and per-user backup tests now use the shared `backup_encryption_key` fixture to exercise real encryption with a fresh per-test key. Documented the fixture in [TESTING_GUIDE.md](../tests/TESTING_GUIDE.md).
+- **Delivery recovery coverage**: Updated the SMS and WhatsApp restart test to check both counts and recovery references, including empty lists for an unrelated account and removal of resolved attempts from review.
+
 ### 2026-12-03 - M2 pause and uncertain-send runbook
 
 - **Operator recovery procedure**: Added a local single-process emergency pause using the documented headless-service status/stop controls, steps for reconciling persisted uncertain phone submissions against provider history and saved task/check-in state, and guarded resume guidance to [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md). The M2 roadmap now links this runbook and records that provider-console controls and a live pause/resume exercise remain open; documentation does not count as operational evidence.

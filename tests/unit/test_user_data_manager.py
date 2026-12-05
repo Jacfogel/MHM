@@ -222,6 +222,7 @@ class TestUserDataManagerBackup:
         return actual_user_id
     
     @pytest.mark.unit
+    @pytest.mark.usefixtures("backup_encryption_key")
     def test_backup_user_data_success(self, manager, test_user, test_data_dir):
         """Test: backup_user_data creates backup successfully"""
         # Arrange: User is created in fixture
@@ -242,6 +243,7 @@ class TestUserDataManagerBackup:
             assert 'backup_metadata.json' in files, "Backup should contain metadata"
     
     @pytest.mark.unit
+    @pytest.mark.usefixtures("backup_encryption_key")
     def test_backup_user_data_without_messages(self, manager, test_user, test_data_dir):
         """Test: backup_user_data creates backup without messages"""
         # Arrange: User is created in fixture
@@ -603,6 +605,7 @@ class TestUserDataManagerConvenienceFunctions:
         assert result, f"Should return True on success. Got: {result}"
     
     @pytest.mark.unit
+    @pytest.mark.usefixtures("backup_encryption_key")
     def test_backup_user_data_function(self, test_user, test_data_dir):
         """Test: backup_user_data convenience function works"""
         # Arrange: User is created in fixture
@@ -774,6 +777,7 @@ class TestUserDataManagerDeleteUser:
         return actual_user_id
     
     @pytest.mark.unit
+    @pytest.mark.usefixtures("backup_encryption_key")
     def test_delete_user_completely_with_backup(self, manager, test_user, test_data_dir):
         """Test: delete_user_completely deletes user with backup"""
         # Arrange: User is created in fixture

@@ -301,6 +301,10 @@ Install Node.js 20 or newer before running the full suite. A serial pytest bridg
 executes every `website/*.test.mjs` browser test and reports Node failures as
 ordinary pytest failures.
 
+Use the `backup_encryption_key` fixture when a test creates or restores an
+encrypted backup. It generates a fresh key for the test's isolated artifacts,
+so the same tests run locally and in CI without a deployment key.
+
 ### 4.1. Quick reference
 
 Common commands:

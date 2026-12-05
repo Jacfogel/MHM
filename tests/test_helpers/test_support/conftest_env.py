@@ -43,6 +43,16 @@ def ensure_qt_runtime():
         raise
 
 
+@pytest.fixture
+def backup_encryption_key(monkeypatch):
+    """Configure a fresh Fernet key for a test's isolated backups."""
+    from cryptography.fernet import Fernet
+
+    monkeypatch.setattr(
+        "core.config.BACKUP_ENCRYPTION_KEY", Fernet.generate_key().decode("ascii")
+    )
+
+
 @pytest.fixture(scope="function", autouse=True)
 def ensure_valid_cwd():
     """Keep cwd valid across tests to avoid coverage teardown path errors."""

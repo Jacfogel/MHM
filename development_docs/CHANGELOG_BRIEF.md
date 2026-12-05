@@ -31,6 +31,10 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-05 - Repair nightly backup and delivery tests **COMPLETED**
+
+- Encrypted backup tests now generate their own keys. SMS and WhatsApp tests verify that recovery references survive a restart and stay scoped to their account.
+
 ### 2026-12-03 - M2 pause and uncertain-send runbook **COMPLETED**
 
 - Documented local service pause and recovery; added signed-in-account-only SMS recovery references. Twilio (20), SMS enrollment (21), and browser UI (10) focused checks pass with local socket/gateway cases excluded; style and syntax checks pass. Route integration and live provider/operator gates remain open.
@@ -71,7 +75,3 @@ Guidelines:
 
 ### 2026-11-24 - Repair nightly test classification **COMPLETED**
 - Added the missing behavior and communication markers to the standalone help regression test that failed the nightly suite's category policy guard.
-
-### 2026-11-23 - Correct social signup account selection **COMPLETED**
-- Prevented Google/Facebook signup and login from linking to an unrelated signed-in browser account; Connect now requires explicit intent and a live session.
-- Passed 129 account-service, website-page, and browser/proxy checks, published the website, restarted the gateway, and verified live signup/Connect responses. Any previously incorrect saved link still needs identification.
