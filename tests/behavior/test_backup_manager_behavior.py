@@ -707,21 +707,13 @@ class TestBackupManagerBehavior:
 
     @pytest.mark.slow
     def test_backup_manager_error_handling_real_behavior(self):
-        """Test backup manager error handling."""
-        # Test with invalid backup directory
-        with patch.object(
-            core.config,
-            "get_backups_dir",
-            return_value="/invalid/path/that/cannot/be/created",
-        ):
-            backup_manager = BackupManager()
+        """Fail cleanly when an existing file blocks the backup directory."""
+        backup_dir = Path(self.backup_dir)
+        backup_dir.rmdir()
+        backup_dir.write_text("existing file", encoding="utf-8")
 
-            # Try to create backup
-            backup_path = backup_manager.create_backup("error_test_backup")
-
-            # Verify backup creation failed gracefully or succeeded with error handling
-        # The backup manager may still create the backup even with invalid paths
-        assert backup_path is not None or backup_path is None
+        assert self.backup_manager.create_backup("error_test_backup") is None
+        assert backup_dir.read_text(encoding="utf-8") == "existing file"
 
     def test_backup_manager_with_empty_user_directory_real_behavior(self, monkeypatch):
         """Create a valid backup with an empty user directory."""

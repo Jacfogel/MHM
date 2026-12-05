@@ -37,7 +37,9 @@ Retired document and rule names in historical entries refer to their Git history
 ### 2026-12-05 - Repair nightly backup and delivery tests
 
 - **Backup test isolation**: GitHub Actions run `47353264659` exposed backup tests that depended on a locally configured key. Full-backup and per-user backup tests now use the shared `backup_encryption_key` fixture to exercise real encryption with a fresh per-test key. Documented the fixture in [TESTING_GUIDE.md](../tests/TESTING_GUIDE.md).
+- **Backup write failure**: Replaced the root-level destination that stalled on Windows with an existing file in the isolated test directory. The test now checks that the backup fails and the blocking file is preserved.
 - **Delivery recovery coverage**: Updated the SMS and WhatsApp restart test to check both counts and recovery references, including empty lists for an unrelated account and removal of resolved attempts from review.
+- **Verification**: All 83 tests in the affected modules passed on Windows with the deployment key unset. GitHub Actions run `47496550093` passed the full Ubuntu nightly suite with the key fixture and delivery assertions in place.
 
 ### 2026-12-03 - M2 pause and uncertain-send runbook
 

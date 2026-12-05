@@ -33,7 +33,7 @@ Guidelines:
 
 ### 2026-12-05 - Repair nightly backup and delivery tests **COMPLETED**
 
-- Encrypted backup tests now generate their own keys. SMS and WhatsApp tests verify that recovery references survive a restart and stay scoped to their account.
+- Encrypted backup tests now generate their own keys and keep failure-path files inside the test directory. SMS and WhatsApp tests verify that recovery references survive a restart and stay scoped to their account.
 
 ### 2026-12-03 - M2 pause and uncertain-send runbook **COMPLETED**
 
