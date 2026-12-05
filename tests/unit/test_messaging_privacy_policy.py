@@ -26,19 +26,46 @@ def enroll(state, uid, phone):
 
 
 @pytest.mark.parametrize("factory", [SmsState, WhatsAppState])
-def test_submission_attempts_survive_restart_and_remain_account_scoped(tmp_path, factory):
+def test_submission_attempts_survive_restart_and_remain_account_scoped(
+    tmp_path, monkeypatch, factory
+):
+    updated = now_timestamp_full()
+    monkeypatch.setattr("storage.sms_state.now_timestamp_full", lambda: updated)
     state = factory(tmp_path / "attempts.sqlite3")
     one = state.begin_delivery_attempt("one")
     two = state.begin_delivery_attempt("two")
     state.claim("needs-review", user_id="one")
     state.finish("needs-review", "reply_unconfirmed")
     restored = factory(state.path)
-    assert restored.delivery_health("one") == {"unresolved_attempts": 1, "inbound_needing_review": 1}
-    assert restored.delivery_health("two") == {"unresolved_attempts": 1, "inbound_needing_review": 0}
-    assert restored.delivery_health("third")["unresolved_attempts"] == 0
+    assert restored.delivery_health("one") == {
+        "unresolved_attempts": 1,
+        "inbound_needing_review": 1,
+        "attempt_reviews": [
+            {"reference": one, "state": "submitting", "updated": updated}
+        ],
+        "inbound_reviews": [
+            {"reference": "needs-review", "state": "reply_unconfirmed", "updated": updated}
+        ],
+    }
+    assert restored.delivery_health("two") == {
+        "unresolved_attempts": 1,
+        "inbound_needing_review": 0,
+        "attempt_reviews": [
+            {"reference": two, "state": "submitting", "updated": updated}
+        ],
+        "inbound_reviews": [],
+    }
+    assert restored.delivery_health("third") == {
+        "unresolved_attempts": 0,
+        "inbound_needing_review": 0,
+        "attempt_reviews": [],
+        "inbound_reviews": [],
+    }
     assert [row["id"] for row in restored.export_user("one")["delivery_attempts"]] == [one]
     restored.finish_delivery_attempt(one, "accepted", "provider-receipt")
-    assert restored.delivery_health("one")["unresolved_attempts"] == 0
+    resolved = restored.delivery_health("one")
+    assert resolved["unresolved_attempts"] == 0
+    assert resolved["attempt_reviews"] == []
     restored.delete_user("one")
     assert restored.export_user("one")["delivery_attempts"] == []
     assert restored.export_user("two")["delivery_attempts"][0]["id"] == two
