@@ -86,10 +86,26 @@ def test_expired_proof_and_phone_ownership_conflict_fail_closed(enrollment, monk
     assert state.verify_enrollment(PHONE, token2)
     with pytest.raises(ValidationError):
         connect_sms("two", PHONE, token2, True, "two")
-    future = format_timestamp(now_datetime_full() + timedelta(minutes=16), TIMESTAMP_FULL)
-    monkeypatch.setattr("storage.sms_state.now_timestamp_full", lambda: future)
-    assert not state.enrollment_verified(PHONE, token2, "two")
-    assert not state.bind_enrollment("two", PHONE, token2, "two")
+    # Let the original request cool down, then exercise expiry on an available number.
+    clock = now_datetime_full() + timedelta(seconds=61)
+    monkeypatch.setattr("storage.sms_state.now_datetime_full", lambda: clock)
+    monkeypatch.setattr(
+        "storage.sms_state.now_timestamp_full",
+        lambda: format_timestamp(clock, TIMESTAMP_FULL),
+    )
+    available_phone = "+15555550199"
+    expired_proof = begin_sms_enrollment(available_phone, True, "two")
+    assert state.verify_enrollment(available_phone, expired_proof)
+    clock += timedelta(minutes=16)
+    with pytest.raises(ValidationError, match="before it expires"):
+        connect_sms("two", available_phone, expired_proof, True, "two")
+    assert state.enrolled_user(available_phone) is None
+
+    fresh_proof = begin_sms_enrollment(available_phone, True, "two")
+    assert state.verify_enrollment(available_phone, fresh_proof)
+    assert connect_sms("two", available_phone, fresh_proof, True, "two")
+    assert sms_user_for_phone(available_phone) == "two"
+    assert sms_user_for_phone(PHONE) == "one"
 
 
 def test_revocation_preserves_stop_history_and_downgrade_blocks_sms(enrollment):
@@ -170,6 +186,50 @@ def test_signed_link_proves_phone_without_running_account_commands(sms_connectio
     assert transport.state.enrolled_user("+15555550199") is None
     route.assert_not_called()
     transport.client.messages.create.assert_not_called()
+
+
+@pytest.mark.parametrize("loss", [
+    {"subscription_status": "past_due"},
+    {"subscription_status": "canceled"},
+    {"subscription_plan": "discord"},
+    {"billing_livemode": False},
+])
+def test_sms_dispatch_requires_both_restored_access_and_fresh_start(
+    sms_connection, monkeypatch, loss
+):
+    _, transport = sms_connection
+    paid = {
+        "phone": PHONE, "account_status": "active", "subscription_status": "active",
+        "subscription_plan": "phone", "billing_livemode": True,
+    }
+    account = paid.copy()
+    monkeypatch.setattr(
+        "core.sms_enrollment.get_user_data", lambda *_: {"account": account.copy()}
+    )
+    submit = transport.client.messages.create
+    assert sms_user_for_phone(PHONE) == "pilot-test"
+
+    # A valid route at scheduling time must not authorize a later submission.
+    account.update(loss)
+    assert request(transport, "STOP", sid="SM" + "1" * 32) == 200
+    assert transport.state.stopped(PHONE)
+    assert request(transport, "START", sid="SM" + "2" * 32) == 200
+    assert not transport.state.stopped(PHONE)
+    assert transport.send(PHONE, "Reminder", user_id="pilot-test") is False
+
+    # Billing recovery and a replay of the earlier START cannot override STOP.
+    assert request(transport, "STOP", sid="SM" + "3" * 32) == 200
+    account.update(paid)
+    assert request(transport, "START", sid="SM" + "2" * 32) == 200
+    assert transport.state.stopped(PHONE)
+    assert transport.send(PHONE, "Reminder", user_id="pilot-test") is False
+    submit.assert_not_called()
+
+    assert request(transport, "START", sid="SM" + "4" * 32) == 200
+    submit.assert_not_called()
+    assert transport.send(PHONE, "New reminder", user_id="pilot-test")
+    submit.assert_called_once()
+    assert submit.call_args.kwargs["body"] == "New reminder"
 
 
 def test_two_accounts_route_by_verified_phone_and_preserve_stop_after_downgrade(sms_connection, monkeypatch):

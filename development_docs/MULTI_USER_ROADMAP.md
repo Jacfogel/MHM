@@ -2,13 +2,13 @@
 
 > **File**: `development_docs/MULTI_USER_ROADMAP.md`
 > **Purpose**: Implementation phases for safely supporting additional MHM users
-> **Last Updated**: 2026-12-03
+> **Last Updated**: 2026-12-13
 
 ## 1. Implementation status
 
 **M1: CLOSED BY OWNER ACCEPTANCE (2026-12-03). Roadmap status: ACTIVE for M2.** AI cache identity boundaries, copied context, owned envelope validation, prompt-log redaction, website account-deletion cleanup, user-controlled conversation-memory controls, and in-flight conversation/deletion serialization are implemented. On 2026-12-01, the M1 isolation/recovery test batch passed 234 tests and the cache/retention/account behavior batch passed 45 tests; the existing logging-privacy and focused memory-control batches also passed. An isolated restore drill passed with 55 files and its temporary restore directory was removed. New full and per-user backups use a dedicated Fernet key; the owner confirmed it is configured and a recovery copy saved, and synthetic isolated full-backup restore and per-user archive checks passed on 2026-12-03. M1 is closed at the owner's direction with accepted exceptions: recovery from the separate key copy was not demonstrated, historical plaintext backups were not migrated or expired, some manual isolation/service-recovery scenarios remain unverified, and a recorded owner/privacy review is outstanding. This administrative closure does not mean those checks passed. M2's live operational gates remain open.
 
-The confirmed pilot policy in [PLANS.md](PLANS.md#73-messaging-pilot-launch-policy) governs: 10 to 25 adults in Canada or the United States, current plan prices, and provider-owned spending controls. It supersedes conflicting suggestions from the original Page, including Canada-only scope and application cost ledgers/caps. Operational launch gates remain unverified until evidenced; WhatsApp stays disabled.
+The confirmed pilot policy in [PLANS.md](PLANS.md#73-messaging-pilot-launch-policy) governs. Launch with Discord and SMS for 3 to 5 trusted adults, expanding later to 10 to 25 adults in Canada or the United States. Keep current plan prices and provider-managed spending controls. This policy supersedes conflicting suggestions from the original Page, including Canada-only scope and application cost ledgers/caps. Operational launch gates remain unverified until evidenced; WhatsApp stays disabled.
 
 **Current M2 work:** the owner selected Discord for the first exercise on the local PC at commit `28791bc7` and authorized the configured OpenAI API for normal MHM requests. In the isolated run, preflight found zero accounts, only Discord plus the inert website channel enabled, and the website gateway disabled. The bot came online; `/start` showed create/link controls; the owner submitted account creation and Discord confirmed the account was created and linked. Automated messages were disabled in that run, so the new-account default is now changed to enabled for future accounts. A subsequent `Interaction has already been acknowledged` (40060) error was logged while opening account creation; button routing has since been changed to a single global interaction route. After restart, `/help` returned the command list. `/checkin` first found no saved question choices; the flow now falls back to predefined questions marked enabled by default when choices are absent. The owner completed a live check-in, and `checkin status` returned a dated record, confirming persistence. A missing `checkins.json` file also generated an error log on first history access; reads now use an empty v2 collection for this expected first-use case. This remains partial owner-run evidence, not the unaided participant gate. M2 live exercises, provider evidence, and support arrangements cannot be completed through repository changes alone. Shared session/database migration follows measured capacity requirements.
 
@@ -41,24 +41,22 @@ exercise, provider configuration, or operational recovery is implied.
 
 ### 1.1. M2 live operational checklist
 
-**Last reviewed:** 2026-12-03. **Status:** OPEN; no live pilot evidence was
-supplied or observed during this audit. M2 requires a new participant to finish
-setup and receive a useful message without developer intervention. Record
-redacted evidence here; do not include participant message content, personal
-identifiers, secrets, or full phone numbers.
+**Last reviewed:** 2026-12-13. **Status:** OPEN - awaiting recruitment. No participants have been recruited. M2 requires a new participant
+to finish setup and receive a useful message without developer intervention.
+Record redacted evidence here and omit participant message content, personal
+identifiers, secrets, and full phone numbers.
 
 | Gate | Status | Evidence required before closure |
 |---|---|---|
 | Unaided setup and first useful message | **OPEN** | Date; channel; deployment/version; observer; setup steps completed without help; whether the first task, check-in, or reminder was useful; failures and recovery. Use an adult participant within the approved Canada/US scope. |
 | Active channel/provider configuration | **OPEN** | Provider; sender type; permitted destination; consent and entitlement state; signed inbound callback; delivery receipt; STOP/START test for phone messaging; destination-specific pricing source and review date. WhatsApp remains disabled and is not an M2 dependency. |
-| Restart and delivery/auth/billing recovery | **OPEN - live exercise** | Exercise restart, provider timeout, duplicate and out-of-order events, expired codes, STOP, late payment update, cancellation, downgrade, and uncertain-send recovery. Record environment, dated result, visible user/operator recovery, and proof that uncertain sends were not replayed automatically. Reference automated tests separately. |
-| Backup and participant support | **BLOCKED - sole operator** | Project owner confirmed they are currently the only person working on MHM and no M2 exercises have occurred. Name a backup operator; publish a participant-facing support contact, supported hours and timezone, and incident escalation/response expectation before pilot enrollment. Do not promise continuous monitoring. |
-| Provider budget controls and review | **BLOCKED - provider settings not evidenced** | For each active provider: configured threshold or explicit alert-only/no-hard-cap status; alert recipients; review owner and cadence; dated provider-console evidence; alert response procedure. Review Canadian and US SMS separately if both are enabled. |
-| Manual pause and uncertain-send reconciliation | **OPEN - provider exercise pending** | The local single-process stop, status check, uncertain-attempt reconciliation, and controlled-resume procedure is documented in [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md#31-operator-pause-and-uncertain-send-recovery). Still record the exact outbound pause control for each active provider/deployment and exercise pause, no-new-send verification, attempt/provider reconciliation, and controlled resume. Recipient STOP is an opt-out, not a substitute for a global pause. |
+| Restart and delivery/auth/billing recovery | **OPEN - isolated drills passed** | Exercise restart, provider timeout, duplicate and out-of-order events, expired codes, STOP, late payment update, cancellation, downgrade, and uncertain-send recovery in the intended deployment and provider environment. Record environment, dated result, visible user/operator recovery, and proof that uncertain sends were not replayed automatically. Reference isolated results separately. |
+| Participant support | **OPEN - support email pending** | The owner accepts sole operation and downtime risk for the private pilot. Publish and test a support email with a 48-hour response target. No guaranteed uptime or continuous monitoring. |
+| Provider budget controls and review | **BLOCKED - provider settings not evidenced** | The owner reviews combined spending weekly against CAD 50 per month. Enable alerts wherever available. For each active provider: configured threshold or explicit alert-only/no-hard-cap status; alert recipients; review owner and cadence; dated provider-console evidence; alert response procedure. Review Canadian and US SMS separately if both are enabled. |
+| Manual pause and uncertain-send reconciliation | **OPEN - provider exercise pending** | The persistent local SMS-only pause, emergency service stop, reconciliation and controlled resume are documented in [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md#31-operator-pause-and-uncertain-send-recovery). Still record the exact outbound pause control for each active provider/deployment and exercise pause, no-new-send verification, attempt/provider reconciliation, and controlled resume. Recipient STOP is an opt-out, not a substitute for a global pause. |
 
-**Evidence log:** No live M2 evidence was available on 2026-12-02. Add a dated
-entry for each exercise; if needed, retain links to redacted provider screenshots
-or test reports outside this source tree.
+Add a dated evidence entry for each exercise. If needed, retain links to redacted
+provider screenshots or test reports outside this source tree.
 
 | Date | Gate/scenario | Result and evidence reference | Operator |
 |---|---|---|---|
@@ -67,7 +65,15 @@ or test reports outside this source tree.
 | 2026-12-02 | Discord isolated onboarding and check-in (partial evidence only) | Owner selected Discord and authorized the configured OpenAI API for normal MHM requests. The isolated preflight initially reported zero users, channels `discord,website`, and `website_gateway=False`; email was disabled. The bot came online; `/start` displayed Create a New Account and Link to Existing Account controls. Discord confirmed account creation and linking. The owner then shared a 40060 `Interaction has already been acknowledged` error from the create-account button; button routing was changed to a single global interaction route and automated messages now default to enabled for future accounts. After restart, `/help` returned the command list. `/checkin` initially returned "No check-in questions are enabled" because the new account had no saved choices; the owner later completed a check-in using the resource-defined default questions. `checkin status` returned a dated record, confirming the result was saved. A first-use missing `checkins.json` error was also observed; reads now return an empty v2 collection for this expected case. This owner-run interaction does not satisfy the unaided participant gate. | Project owner |
 | 2026-12-02 | Local provider configuration snapshot (not console evidence) | Local config reports Discord configured, email configured, Twilio SMS enabled, and WhatsApp disabled. No provider-console budget threshold, alert recipient, or review evidence was inspected; the Discord rehearsal disabled email and SMS. | Project owner |
 | 2026-12-03 | Local pause/reconciliation runbook (documentation only) | Added current local headless-service stop/status controls, unresolved-attempt/provider-history reconciliation guidance, and controlled-resume steps to the SMS guide. No provider-console pause control was inspected and no live pause/resume exercise occurred; the gate remains open. | Project owner |
-| 2026-12-03 | Account-scoped SMS recovery summaries (automated only; not live gate evidence) | Added per-account unresolved submission/reply references, states, and timestamps to authenticated refresh and the SMS settings UI. The Twilio behavior batch passed 20 tests with the loopback listener case excluded; enrollment/billing boundaries passed 21 tests with the live gateway case excluded; all 10 browser-module tests passed. Ruff, JavaScript syntax, and whitespace checks passed. Live gateway/loopback route integration remains unverified because those runs stalled in this environment. No live provider, participant, or deployment exercise occurred. | Project owner |
+| 2026-12-03 | Account-scoped SMS recovery summaries (automated) | Added per-account unresolved submission/reply references, states, and timestamps to authenticated refresh and the SMS settings UI. The Twilio behavior batch passed 20 tests and the enrollment/billing batch passed 21 tests. This run excluded the local listener and gateway cases after both stalled. All 10 browser-module tests passed, along with Ruff, JavaScript syntax, and whitespace checks. | Project owner |
+| 2026-12-06 | Automated onboarding, billing, and SMS recovery at `7192a3c0` | 107 focused tests passed on Windows, including signed HTTP through the local SMS listener and authenticated SMS enrollment through the local website gateway. The first run timed out opening an asyncio localhost socket in the sandbox. The rerun with loopback access passed using isolated fixtures and mocked providers. M2 live gates remain open. | Repository validation |
+| 2026-12-06 | Isolated SMS timeout, pause, reconciliation, and process restart | On Windows at `7192a3c0`, the mocked provider accepted one reply and timed out before returning its ID. The signed inbound ID was delivered twice and invoked one command. The SMS listener then stopped and blocked a new send. A separate process read both unresolved records offline and reconciled the submission against simulated provider history. A fresh listener process replayed neither the command nor its reply, and a separate new send reached the mock provider once. A late queued callback left the delivered status intact. The original reply remained under review. | Isolated rehearsal |
+| 2026-12-06 | Scheduler, authentication, and billing recovery (automated) | 158 isolated Python checks and 10 SMS browser-module tests passed. Scheduler tests covered interrupted and unconfirmed reminders after replacement, plus explicit-failure retry. Website and SMS checks covered expired codes and fresh-code recovery. Signed billing fixtures covered duplicate events, late failure after payment recovery, late payment after cancellation, and removal of SMS entitlement on downgrade. The account page rendered unresolved references. Provider-console alerts and pause controls still await access. | Repository validation |
+| 2026-12-13 | SMS consent after billing changes | Four isolated dispatch cases passed with signed callback fixtures and a mock sender. START alone could not restore sending after past-due payment, cancellation, Discord downgrade or test billing. Restoring paid access and replaying an earlier START left the newer STOP intact. Only a fresh START followed by a new send reached the mock sender once. Live provider verification remains open. | Repository validation |
+| 2026-12-13 | Interrupted STOP and START writes | Both signed fixtures reproduced false HTTP 200 responses on storage failure. After the fix, SQLite aborted each write with HTTP 503, the previous flag survived reopening, and the same ID succeeded on retry. A committed duplicate left a later change intact. Live callback redelivery remains unverified. | Isolated rehearsal |
+| 2026-12-13 | Local SMS pause and recovery | Separate Python processes exercised the documented PowerShell pause, status and resume against a temporary database. A new attempt was blocked while paused and admitted after resume. Signed fixtures covered interrupted LINK, consent and status callbacks, delayed commands and an in-flight timeout. Six independent database connections tested concurrent updates. 97 checks passed, excluding four socket-dependent cases. | Isolated rehearsal |
+| 2026-12-13 | Read-only configuration check | Working tree based on `7192a3c0`. Discord and OpenAI credentials present. Website gateway and Twilio enabled, simulation off, HTTPS callback configured. Stripe key has a live prefix, phone price and webhook secret present. WhatsApp disabled. No secrets recorded. This does not establish service state, provider access, delivery, checkout availability or budget settings. | Local configuration |
+| 2026-12-13 | Owner decisions | Discord and SMS remain in scope. Start with 3 to 5 trusted adults before expanding to 10 to 25. Sole operation accepted for the pilot. Email support and weekly budget review approved. No participants recruited, no live gates passed by this decision. | Project owner |
 
 **Closure rule:** M2 is **CLOSED** only when every live gate has dated passing
 evidence or the product owner explicitly removes it from scope, and M1 has been
@@ -79,6 +85,54 @@ deduplicates pending delivery keys. It is not a durable outbound job queue. This
 stage adds durable phone submission/recovery evidence with no automatic replay.
 A general durable queue with expiry, atomic claiming and shared state remains
 part of the infrastructure work before multiple dispatchers are introduced.
+
+### 1.2. Discord and SMS pilot preparation
+
+1. **Before enrollment**, publish and test the support address. Explain the
+   48-hour reply target, possible downtime and lack of emergency monitoring.
+   If the owner is unavailable, delay new enrollment until support resumes.
+2. **Check the deployment.** Record the running revision, local changes and
+   enabled channels. For the first Discord exercise, use the isolated Discord environment. Verify that SMS,
+   email and checkout are unavailable for this exercise. Do not assume local
+   defaults are safe for a rehearsal. Verify the Discord and AI provider
+   controls and identify who receives alerts.
+3. **Give one eligible new adult only the invitation and this prompt.**
+   "Set up MHM in Discord and use it for one task, check-in or reminder that
+   matters to you. Tell us whether the first response was useful. You can
+   stop at any point. Please don't share your private message content."
+4. **Observe without coaching.** Record whether the participant found setup,
+   linked or created the correct account, received the response privately and
+   judged it useful. If help was needed, record the point of failure and
+   recovery separately. Do not count a coached retry as unaided onboarding.
+5. **Stop on a privacy or spending incident.** Pause affected senders, verify
+   no new admissions and check provider activity for in-flight work. Escalate
+   to the owner, reconcile uncertain outcomes and document the
+   resume decision. A local SMS pause cannot stop AI, Discord or another host.
+
+For each provider, keep a private record of the control name and location,
+threshold and currency or alert-only status, recipient, review owner, cadence,
+last verified date and alert response. Verify that a test alert reaches its
+intended recipient where supported. For SMS, separate Canada and US routes.
+Record only the dated result and a redacted evidence reference above.
+
+Run a separate live SMS exercise with an eligible, consenting participant.
+Confirm the price and paid plan before checkout. Verify the destination,
+signed LINK, delivery receipt, check-in, STOP and START. Test a pause and
+controlled resume with authorized traffic. A successful Discord session
+cannot establish SMS readiness.
+
+#### Draft invitation for the first group
+
+> I'm looking for 3 to 5 adults in Canada or the US to try MHM, a personal
+> planning tool for reminders, tasks and check-ins. Would you be interested
+> in trying it on Discord or by text and telling me how setup went? I'll
+> explain pricing and privacy before you decide. SMS requires a paid plan.
+> You can stop at any time. I only need feedback on how it worked, so please
+> keep your personal messages private.
+>
+> I run MHM on my own. Service interruptions are possible. I'll share the
+> support email before you enroll. I aim to reply within 48 hours.
+> MHM isn't monitored continuously and can't provide emergency help.
 
 ## 2. Roadmap
 
@@ -140,7 +194,7 @@ Dates below are relative planning ranges for one primary developer with product/
 
 #### Phase 0 Confirm the product and baseline
 
-**Priority P0 * Approximately one week * Product owner and developer.** Choose an initial audience, the confirmed 10 to 25 adult pilot in Canada and the United States, and define the promise: supportive planning, reminders, check-ins, and personal organization. Specify supported hours, boundaries, retention, and the first pilot's workload. Inventory the actual deployed versions, enabled channels, billing configuration, and existing capabilities above. Review the owning behavior specs before implementation.
+**Priority P0 * Approximately one week * Product owner and developer.** Start with 3 to 5 trusted adults in Canada or the United States and define the promise: supportive planning, reminders, check-ins, and personal organization. Publish the support email and response target, boundaries, retention, and the first pilot's workload. Inventory the actual deployed versions, enabled channels, billing configuration, and existing capabilities above. Review the owning behavior specs before implementation.
 
 **Milestone M0:** A signed-off pilot scope, capability inventory, risk register, and prioritized backlog. Decide whether WhatsApp can qualify under current provider terms for MHM's actual AI behavior and target market. A generic productivity label does not establish eligibility. Proceed with existing channels if that decision remains blocked.
 
@@ -158,7 +212,7 @@ Dates below are relative planning ranges for one primary developer with product/
 
 #### Phase 3 Run an invitation pilot
 
-**Priority P1 * At least two weeks of observation * Product owner and operations.** Enroll 10 to 25 consenting people using email/Discord, with a paid SMS subset only when eligible. Observe activation, useful task completion, reminder timeliness, quiet-hour correctness, support minutes, AI usage, segments, and recurring costs. Interview users about value and willingness to pay.
+**Priority P1 * At least two weeks of observation * Product owner and operations.** Begin with 3 to 5 trusted, consenting adults using Discord or eligible paid SMS. Review the initial group's experience before expanding to 10 to 25. Observe activation, useful task completion, reminder timeliness, quiet-hour correctness, support minutes, AI usage, segments, and recurring costs. Interview users about value and willingness to pay.
 
 **Milestone M3:** Proposed pilot targets are at least 80% unaided setup completion and 95% of eligible reminders handed to providers within two minutes of schedule. Track handset delivery separately. Require zero observed cross-user disclosures or duplicate state-changing actions, all uncertain sends visible, and reconciled transport estimates within 10% of provider charges. Any isolation incident pauses enrollment for investigation; an incident-free pilot does not establish absolute security.
 

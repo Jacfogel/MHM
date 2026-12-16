@@ -63,6 +63,11 @@ number must send START to resume, even after reconnection.
 - When multiple reminder contexts are open, a short reply takes no action. Use
   `complete task <task name or ID>` or `checkin <answer>` to make the target explicit.
 - Send `STOP` to stop SMS and `START` to resume. MHM persists the opt-out locally.
+  MHM commits the signed STOP/START receipt and consent change together. A storage
+  failure returns HTTP 503. Check the provider's callback history for redelivery.
+  If a STOP is unresolved, pause outbound SMS until the latest consent state is
+  reconciled. Do not assume automatic redelivery or replay an older START over a
+  later STOP. This retry rule applies only to rolled-back consent changes.
   Twilio owns keyword confirmations, including `HELP`; MHM does not send duplicates.
   SMS stop words such as bare `CANCEL` belong to the provider. Use `cancel checkin`
   to cancel a check-in. [Twilio keyword behavior](https://www.twilio.com/docs/messaging/tutorials/advanced-opt-out)
@@ -75,6 +80,52 @@ command responses are shortened to fit. Simulated chunks do not predict billing.
 ## 3. Delivery and recovery
 
 ### 3.1. Operator pause and uncertain-send recovery
+
+#### Local SMS-only pause
+
+Run this in PowerShell from the project root with the service's environment and
+data directory. Confirm the database path on the first status check. Use this
+only after every sender sharing that database runs the updated transport.
+
+```powershell
+function Invoke-MhmSmsControl {
+    param([ValidateSet('status','pause','resume')][string]$Action = 'status')
+    @'
+import json
+import sys
+from storage.runtime_state_storage import get_runtime_state_path
+from storage.sms_state import SmsState
+
+path = get_runtime_state_path("sms_state.sqlite3")
+if not path.is_file():
+    raise SystemExit("SMS database missing. Check the service data directory.")
+state = SmsState(path)
+action = sys.argv[1]
+if action in ("pause", "resume"):
+    state.set_outbound_paused(action == "pause")
+print(path)
+print(json.dumps(state.outbound_pause_status(), indent=2))
+'@ | .\.venv\Scripts\python.exe - $Action
+    if ($LASTEXITCODE -ne 0) { throw "SMS state unknown. Use the emergency procedure." }
+}
+Invoke-MhmSmsControl status
+```
+
+1. Run `Invoke-MhmSmsControl pause`, then `Invoke-MhmSmsControl status`. Record
+   the time and confirm `paused` is true. The flag persists across restarts.
+2. Previously admitted submissions can still reach Twilio. Recheck `submitting`
+   and `unconfirmed`, follow the reconciliation steps below and verify provider
+   history. Zero counts alone cannot prove that other deployments are stopped.
+3. STOP, START, LINK and delivery callbacks remain active. New ordinary commands
+   seen while paused are held for manual review without saving their text or
+   running them. There is no automatic command replay. Check any command already
+   in progress when the pause began. Discord and the website can remain online.
+4. After reconciliation and authorization to resume, run
+   `Invoke-MhmSmsControl resume`, then `Invoke-MhmSmsControl status`. Confirm
+   `paused` is false. Review overdue reminders and verify one new authorized
+   delivery. Resume leaves recipient opt-outs and unresolved attempts intact.
+
+#### Emergency whole-service pause
 
 For the current single-process local deployment, stop outbound work by stopping
 the whole headless service. From the project root, with the project environment
@@ -94,18 +145,38 @@ website gateway and Discord bot; it is an emergency whole-service pause, not a
 per-channel switch. For a UI-managed service, use its Stop Service control and
 confirm stopped state in the UI. Do not start a second service to investigate.
 
-While paused, review Account > Delivery for unresolved counts and inspect the
-account's delivery-attempt records through the authorized storage/export path.
-For each `submitting` or `unconfirmed` attempt, compare its timestamp and
-provider ID (when present) with the provider's message history, then check the
-corresponding saved task or check-in before deciding whether an action already
-occurred. A missing provider ID or elapsed time alone does not establish
-rejection. Record only an inspected provider outcome with
-`finish_delivery_attempt`; this records a finding and does not resend. Never
-replay an uncertain submission automatically or manually until provider history
-and saved MHM state have been reconciled.
+If the website is reachable before the pause, use Account > Delivery to note the
+account's unresolved references. Once the whole service is stopped, inspect the
+same account from the service host through the storage API. Use the same project
+environment and data directory as the stopped service. Set `$mhmUserId` to the
+internal ID of the account under review.
 
-Resume only after the cause is understood, each unresolved attempt has a
+```powershell
+$mhmUserId = 'INTERNAL_USER_ID'
+@'
+import json
+import sys
+
+from storage.runtime_state_storage import get_runtime_state_path
+from storage.sms_state import SmsState
+
+path = get_runtime_state_path("sms_state.sqlite3")
+if not path.is_file():
+    raise SystemExit("SMS state database unavailable. Check the service data directory.")
+print(json.dumps(SmsState(path).delivery_health(sys.argv[1]), indent=2))
+'@ | python - $mhmUserId
+```
+
+The summary shows counts and up to 20 references of each kind. Use the account's
+authorized SMS export through `SmsState.export_user` if you need older attempts
+or the provider ID. For each `submitting` or `unconfirmed` attempt, compare the
+timestamp and any provider ID with provider message history, then inspect any
+corresponding saved task or check-in. Leave an ambiguous outcome under review.
+Use `finish_delivery_attempt` to record a confirmed acceptance or rejection.
+This updates the stored attempt without submitting another message. Reconcile
+the provider record and saved MHM state before repeating any action.
+
+For a whole-service pause, resume only after the cause is understood, each unresolved attempt has a
 recorded disposition or remains explicitly under review, and the operator has
 confirmed which accounts and channels may send. Check for reminders that became
 overdue while paused; the scheduler may deliver them late after recovery. Start
@@ -163,6 +234,34 @@ If phone verification succeeds but its browser response is lost, refresh the
 connection or repeat verification. An existing matching connection is reported
 without refreshing consent timestamps. It still requires an active account and
 eligible paid plan; disconnection and STOP cannot be bypassed by retrying.
+
+### 3.2. Controlled recovery rehearsal
+
+Use isolated account data, a fixture recipient, and mocked provider clients for
+fault injection. Keep the same SMS state database across stop and resume.
+
+1. Simulate provider acceptance followed by a timeout before MHM receives the
+   provider ID. Confirm one provider submission and an `unconfirmed` reference.
+   Stop the listener, confirm outbound is blocked, and verify the account's
+   references using the offline command above. Reconcile an inspected outcome,
+   restart, and confirm the original submission stays out of the send path.
+2. Send the same signed inbound ID twice and again after restart. Confirm one
+   command execution. For a separate explicit send, deliver its signed
+   `delivered` callback before `queued` and confirm the terminal status remains.
+   Check that STOP blocks outbound and START clears opt-out.
+3. Advance past email and SMS code expiry. Check that the old codes fail and
+   newly issued codes allow sign-in and verified connection to resume.
+4. Reconcile signed billing updates with the provider's current subscription.
+   Check late failure after recovery, late payment after cancellation, and a
+   paid downgrade from Discord + SMS to Discord. Confirm the canceled or
+   downgraded account cannot send SMS.
+
+Record the version, environment, observed send counts, recovery references,
+and any outstanding records in the [M2 checklist](../../../development_docs/MULTI_USER_ROADMAP.md#11-m2-live-operational-checklist).
+For the provider-console exercise, record the alert threshold, whether it is
+alert-only or enforced, recipients, review cadence, and the exact outbound pause
+control. Confirm the pause blocks new submissions and verify the first receipt
+after controlled resume.
 
 ## 4. Simulation
 

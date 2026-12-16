@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-02 19:15:11
+> **Last Generated**: 2026-12-16 13:04:52
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -16,16 +16,16 @@
 
 ### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
 - **Files Scanned**: 337
-- **Functions Found**: 3415
-- **Methods Found**: 1759
+- **Functions Found**: 3418
+- **Methods Found**: 1762
 - **Classes Found**: 305
-- **Total Items**: 5174
-- **Functions Documented**: 3043
-- **Methods Documented**: 1565
+- **Total Items**: 5180
+- **Functions Documented**: 3046
+- **Methods Documented**: 1568
 - **Classes Documented**: 232
-- **Total Documented**: 4608
+- **Total Documented**: 4614
 - **Template-Generated**: 86
-- **Last Updated**: 2026-12-02
+- **Last Updated**: 2026-12-16
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
 
@@ -7134,24 +7134,27 @@ for tests and callers that isolate a specific file.
 #### `storage/sms_state.py`
 **Functions:**
 - [OK] `__init__(self, path)` - Open the SMS state database and create its receipt tables.
+- [OK] `_write_stopped(db, phone, stopped)` - Update the phone and its suppression key in the caller's transaction.
 - [OK] `add_context(self, phone, kind, task_id)` - Remember a possible task or check-in target before submitting its prompt.
 - [OK] `begin_delivery_attempt(self, user_id)` - Persist uncertainty before the provider call, including across restart.
 - [OK] `begin_enrollment(self, phone, owner)` - Issue a short-lived random connection secret without sending an SMS.
 - [OK] `bind_enrollment(self, user_id, phone, token, owner)` - Atomically consume a proof and bind one phone to one consenting account.
-- [OK] `claim(self, sid, user_id)` - Atomically claim an inbound ID; return false when it was already claimed.
+- [OK] `claim(self, sid, user_id)` - Claim an ID once, committing any STOP/START change with its receipt.
 - [OK] `cleanup_retention(self)` - Expire terminal delivery details while retaining IDs that prevent replay.
 - [OK] `clear_context(self, phone, kind, task_id)` - Remove only the prompt context whose completion was confirmed.
 - [OK] `connection(self)` - Commit a successful transaction, roll back failures, and always close the connection.
 - [OK] `contexts(self, phone)` - Read the possible prompt targets; never treat read failures as an empty list.
 - [OK] `delete_user(self, user_id)` - Remove attributed data; retain unlinked receipt IDs and opt-out suppression.
-- [OK] `delivery_health(self, user_id)` - Return account-scoped review counts without exposing message content.
+- [OK] `delivery_health(self, user_id)` - Return account-scoped review counts and safe references, never message content.
 - [OK] `disconnect_enrollment(self, user_id)` - Revoke account enrollment while retaining phone opt-out and receipt history.
 - [OK] `enrolled_user(self, phone)` - Return the consenting account bound to a verified number.
 - [OK] `enrollment_verified(self, phone, token, owner)` - Check a phone-bound proof without consuming it.
 - [OK] `export_user(self, user_id)` - Export only attributed records, never another account's receipts or challenges.
 - [OK] `finish(self, sid, state)` - Record the final handling outcome without allowing a command replay.
 - [OK] `finish_delivery_attempt(self, identifier, state, provider_id)` - Record submission outcome; this never authorizes a resend.
+- [OK] `outbound_pause_status(self)` - Return the pause timestamp and unresolved counts without exposing accounts.
 - [OK] `record_outbound(self, sid, status, error, user_id)` - Record provider acceptance without overwriting an earlier status callback.
+- [OK] `set_outbound_paused(self, paused)` - Block new submissions in this channel database without touching consent.
 - [OK] `set_stopped(self, phone, stopped)` - Persist the recipient opt-out state before further messages are allowed.
 - [OK] `stopped(self, phone)` - Return the durable opt-out flag; propagate storage failures to block sending.
 - [OK] `update_status(self, sid, status, error)` - Apply a known delivery state without regressing a terminal status.
@@ -7159,24 +7162,27 @@ for tests and callers that isolate a specific file.
 **Classes:**
 - [OK] `SmsState` - Durable claim-before-mutation receipts; a crash never replays a command.
   - [OK] `SmsState.__init__(self, path)` - Open the SMS state database and create its receipt tables.
+  - [OK] `SmsState._write_stopped(db, phone, stopped)` - Update the phone and its suppression key in the caller's transaction.
   - [OK] `SmsState.add_context(self, phone, kind, task_id)` - Remember a possible task or check-in target before submitting its prompt.
   - [OK] `SmsState.begin_delivery_attempt(self, user_id)` - Persist uncertainty before the provider call, including across restart.
   - [OK] `SmsState.begin_enrollment(self, phone, owner)` - Issue a short-lived random connection secret without sending an SMS.
   - [OK] `SmsState.bind_enrollment(self, user_id, phone, token, owner)` - Atomically consume a proof and bind one phone to one consenting account.
-  - [OK] `SmsState.claim(self, sid, user_id)` - Atomically claim an inbound ID; return false when it was already claimed.
+  - [OK] `SmsState.claim(self, sid, user_id)` - Claim an ID once, committing any STOP/START change with its receipt.
   - [OK] `SmsState.cleanup_retention(self)` - Expire terminal delivery details while retaining IDs that prevent replay.
   - [OK] `SmsState.clear_context(self, phone, kind, task_id)` - Remove only the prompt context whose completion was confirmed.
   - [OK] `SmsState.connection(self)` - Commit a successful transaction, roll back failures, and always close the connection.
   - [OK] `SmsState.contexts(self, phone)` - Read the possible prompt targets; never treat read failures as an empty list.
   - [OK] `SmsState.delete_user(self, user_id)` - Remove attributed data; retain unlinked receipt IDs and opt-out suppression.
-  - [OK] `SmsState.delivery_health(self, user_id)` - Return account-scoped review counts without exposing message content.
+  - [OK] `SmsState.delivery_health(self, user_id)` - Return account-scoped review counts and safe references, never message content.
   - [OK] `SmsState.disconnect_enrollment(self, user_id)` - Revoke account enrollment while retaining phone opt-out and receipt history.
   - [OK] `SmsState.enrolled_user(self, phone)` - Return the consenting account bound to a verified number.
   - [OK] `SmsState.enrollment_verified(self, phone, token, owner)` - Check a phone-bound proof without consuming it.
   - [OK] `SmsState.export_user(self, user_id)` - Export only attributed records, never another account's receipts or challenges.
   - [OK] `SmsState.finish(self, sid, state)` - Record the final handling outcome without allowing a command replay.
   - [OK] `SmsState.finish_delivery_attempt(self, identifier, state, provider_id)` - Record submission outcome; this never authorizes a resend.
+  - [OK] `SmsState.outbound_pause_status(self)` - Return the pause timestamp and unresolved counts without exposing accounts.
   - [OK] `SmsState.record_outbound(self, sid, status, error, user_id)` - Record provider acceptance without overwriting an earlier status callback.
+  - [OK] `SmsState.set_outbound_paused(self, paused)` - Block new submissions in this channel database without touching consent.
   - [OK] `SmsState.set_stopped(self, phone, stopped)` - Persist the recipient opt-out state before further messages are allowed.
   - [OK] `SmsState.stopped(self, phone)` - Return the durable opt-out flag; propagate storage failures to block sending.
   - [OK] `SmsState.update_status(self, sid, status, error)` - Apply a known delivery state without regressing a terminal status.

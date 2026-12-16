@@ -126,12 +126,108 @@ def test_provider_optout_rejection_blocks_future_sends(live):
     assert transport.client.messages.create.call_count == 1
 
 
+def test_pause_survives_reopen_and_keeps_receipts_and_consent_live(live, monkeypatch):
+    _, transport = live
+    operator = SmsState(transport.state.path)
+    route = Mock(return_value="Saved")
+    monkeypatch.setattr(transport, "route", route)
+    assert transport.send(PHONE, "Before pause") is True
+    submit = transport.client.messages.create
+    submit.reset_mock()
+    operator.set_outbound_paused(True)
+    transport.state = SmsState(operator.path)
+    assert transport.state.outbound_pause_status()["paused"]
+    assert transport.send(PHONE, "Paused", reply_kind="task_reminder", task_id="t") is False
+    assert not operator.contexts(PHONE)
+    assert request(transport, path="/sms/status", MessageStatus="delivered") == 200
+    assert not operator.update_status(SID, "queued")
+    assert request(transport, "done", sid="SM" + "b" * 32) == 200
+    assert operator.delivery_health("pilot-test")["inbound_needing_review"] == 1
+    assert request(transport, "STOP", sid="SM" + "c" * 32) == 200
+    assert operator.stopped(PHONE)
+    assert operator.outbound_pause_status()["submitting"] == 0
+    operator.set_outbound_paused(False)
+    assert transport.send(PHONE, "Still stopped") is False
+    assert request(transport, "START", sid="SM" + "d" * 32) == 200
+    assert request(transport, "done", sid="SM" + "b" * 32) == 200
+    route.assert_not_called()
+    submit.assert_not_called()
+    assert transport.send(PHONE, "After resume") is True
+    submit.assert_called_once()
+
+
+def test_concurrent_workers_respect_pause_and_terminal_delivery(live):
+    _, transport = live
+    state = transport.state
+    workers = [SmsState(state.path) for _ in range(6)]
+    state.set_outbound_paused(True)
+    statuses = ["queued", "delivered", "sent", "sending", "failed", "accepted"]
+
+    def callback_and_send(worker, status):
+        worker.update_status(SID, status)
+        return worker.begin_delivery_attempt("pilot-test")
+
+    with ThreadPoolExecutor(max_workers=len(workers)) as pool:
+        assert list(pool.map(callback_and_send, workers, statuses)) == [None] * len(workers)
+    assert not state.update_status(SID, "sent")
+    assert state.outbound_pause_status()["submitting"] == 0
+    with state.connection() as db:
+        final = db.execute("SELECT status FROM outbound WHERE sid=?", (SID,)).fetchone()
+    assert final in [("delivered",), ("failed",)]
+
+
+def test_pause_during_provider_timeout_preserves_review(live):
+    _, transport = live
+    operator = SmsState(transport.state.path)
+
+    def pause_during_send(**kwargs):
+        operator.set_outbound_paused(True)
+        assert operator.outbound_pause_status()["submitting"] == 1
+        raise TimeoutError("provider response missing")
+
+    submit = transport.client.messages.create
+    submit.side_effect = pause_during_send
+    assert transport.send(PHONE, "In flight") == "unconfirmed"
+    status = operator.outbound_pause_status()
+    assert status["paused"] and status["unconfirmed"] == 1
+    assert status["submitting"] == 0
+    assert transport.send(PHONE, "New") is False
+    operator.set_outbound_paused(False)
+    assert operator.outbound_pause_status()["unconfirmed"] == 1
+    submit.assert_called_once()
+
+
+def test_interrupted_link_can_retry_without_reusing_committed_receipt(live):
+    _, transport = live
+    state = transport.state
+    phone = "+15555550199"
+    token = state.begin_enrollment(phone, "owner")
+    with state.connection() as db:
+        db.execute("""
+            CREATE TRIGGER interrupt_link AFTER UPDATE ON enrollment_challenges
+            BEGIN SELECT RAISE(ABORT, 'interrupted LINK'); END
+        """)
+    assert request(transport, f"LINK {token}", From=phone) == 503
+    assert not state.enrollment_verified(phone, token, "owner")
+    with state.connection() as db:
+        db.execute("DROP TRIGGER interrupt_link")
+    transport.state = SmsState(state.path)
+    assert request(transport, f"LINK {token}", From=phone) == 200
+    assert state.enrollment_verified(phone, token, "owner")
+    other = "+15555550198"
+    second = state.begin_enrollment(other, "another")
+    assert request(transport, f"LINK {second}", From=other) == 200
+    assert not state.enrollment_verified(other, second, "another")
+    transport.client.messages.create.assert_not_called()
+
+
 def test_failed_attempt_persistence_never_calls_provider(live, monkeypatch):
     _, transport = live
     def fail(_uid):
         raise OSError("isolated storage failure")
     monkeypatch.setattr(transport.state, "begin_delivery_attempt", fail)
-    assert transport.send(PHONE, "private message") == "unconfirmed"
+    assert transport.send(PHONE, "private message", reply_kind="checkin") == "unconfirmed"
+    assert not transport.state.contexts(PHONE)
     transport.client.messages.create.assert_not_called()
 
 
@@ -181,6 +277,33 @@ def test_stop_start_and_help_do_not_run_commands_or_duplicate_provider_reply(liv
     assert request(transport, "START", "SM" + "c" * 32, OptOutType="START") == 200
     assert not transport.state.stopped(PHONE)
     assert request(transport, "HELP", "SM" + "d" * 32, OptOutType="HELP") == 200
+    transport.client.messages.create.assert_not_called()
+
+
+@pytest.mark.parametrize("keyword", ["STOP", "START"])
+def test_consent_write_failure_allows_same_receipt_after_restart(live, keyword):
+    _, transport = live
+    state = transport.state
+    initially_stopped = keyword == "START"
+    state.set_stopped(PHONE, initially_stopped)
+    # Abort after the flag changes, before the transaction commits.
+    with state.connection() as db:
+        db.execute("""
+            CREATE TRIGGER interrupt_consent AFTER INSERT ON optouts
+            BEGIN SELECT RAISE(ABORT, 'interrupted consent write'); END
+        """)
+    assert request(transport, keyword) == 503
+    transport.state = SmsState(state.path)
+    assert transport.state.stopped(PHONE) is initially_stopped
+    with transport.state.connection() as db:
+        db.execute("DROP TRIGGER interrupt_consent")
+    assert request(transport, keyword) == 200
+    assert transport.state.stopped(PHONE) is not initially_stopped
+
+    # Once committed, this ID cannot undo a subsequent change.
+    transport.state.set_stopped(PHONE, initially_stopped)
+    assert request(transport, keyword) == 200
+    assert transport.state.stopped(PHONE) is initially_stopped
     transport.client.messages.create.assert_not_called()
 
 

@@ -6,6 +6,17 @@
 
 ## Archived Entries
 
+### 2026-11-24 - Restore audit test suite caching **COMPLETED**
+
+- Fixed standalone cache imports and made cache disabling/failures visible; seven focused regressions pass.
+
+### 2026-11-24 - Messaging pilot policy and data controls **COMPLETED**
+- Recorded the Canada/US adult pilot decisions, preserved user-defined schedules without automatic overnight suppression, removed automatic channel switching on disconnection, and extended phone export/deletion and retention controls.
+- Moved shared phone-store lifecycle coordination out of the SMS base to remove the SMS/WhatsApp circular import.
+
+### 2026-11-24 - Repair nightly test classification **COMPLETED**
+- Added the missing behavior and communication markers to the standalone help regression test that failed the nightly suite's category policy guard.
+
 ### 2026-11-23 - Correct social signup account selection **COMPLETED**
 - Prevented Google/Facebook signup and login from linking to an unrelated signed-in browser account; Connect now requires explicit intent and a live session.
 - Passed 129 account-service, website-page, and browser/proxy checks, published the website, restarted the gateway, and verified live signup/Connect responses. Any previously incorrect saved link still needs identification.

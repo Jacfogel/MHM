@@ -18,7 +18,8 @@ ORIGIN = "http://localhost:8080"
 
 class Accounts:
     def __init__(self):
-        self.users = {
+        # Stripe's live-mode flag is a boolean alongside the account's text fields.
+        self.users: dict[str, dict[str, str | bool]] = {
             "trial-user": {
                 "email": "trial@example.com",
                 "account_status": "active",
@@ -243,6 +244,16 @@ async def test_webhook_plan_is_reconciled_from_current_price(monkeypatch, reques
     monkeypatch.setattr(config, "STRIPE_DISCORD_PRICE_ID", "price_discord")
     monkeypatch.setattr(config, "STRIPE_PHONE_PRICE_ID", "price_phone")
     accounts, billing = Accounts(), Billing()
+    account = accounts.users["trial-user"]
+    account.update(
+        subscription_status="active",
+        subscription_plan="phone",
+        billing_livemode=True,
+        stripe_customer_id="cus_1",
+        stripe_subscription_id="sub_1",
+        stripe_price_id="price_phone",
+    )
+    assert channel_allowed(account, "sms")
     billing.subscriptions["sub_1"].update({
         "metadata": {"mhm_user_id": "trial-user", "mhm_plan": requested},
         "items": {"data": [{"price": {"id": price}, "quantity": 1}]},
@@ -254,7 +265,6 @@ async def test_webhook_plan_is_reconciled_from_current_price(monkeypatch, reques
         response = await client.post("/api/billing/webhook", data=body,
                                     headers={"Content-Type": "application/json", "Stripe-Signature": signature})
         assert response.status == 200
-        account = accounts.users["trial-user"]
         assert account["subscription_plan"] == expected
         assert account["stripe_price_id"] == price
         assert channel_allowed(account, "sms") is (expected == "phone")

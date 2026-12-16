@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/DIRECTORY_TREE.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-02 19:16:42
+> **Last Generated**: 2026-12-16 13:06:21
 > **Source**: `python development_tools/docs/generate_directory_tree.py` - Directory Tree Generator
 > **Audience**: Human developer and AI collaborators
 > **Purpose**: Visual representation of project directory structure
@@ -187,12 +187,12 @@ C:.
 |   |   |   |   __init__.py
 |   |   |   |
 |   |   +---whatsapp
-|   |   |       bot.py
-|   |   |       server.py
-|   |   |       transport.py
-|   |   |       WHATSAPP_GUIDE.md
-|   |   |       __init__.py
-|   |   |
+|   |   |   |   bot.py
+|   |   |   |   server.py
+|   |   |   |   transport.py
+|   |   |   |   WHATSAPP_GUIDE.md
+|   |   |   |   __init__.py
+|   |   |   |
 |   +---core
 |   |   |   channel_monitor.py
 |   |   |   channel_orchestrator.py

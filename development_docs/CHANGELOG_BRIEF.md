@@ -31,6 +31,13 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-16 - M2 pilot decisions, SMS recovery and audit cleanup **COMPLETED**
+
+- Confirmed Discord and SMS for the private pilot. Recruitment and live provider checks remain open.
+- Rehearsed the persistent SMS pause, offline review and restart recovery. Uncertain sends stayed visible, and duplicate callbacks did not repeat commands or sends.
+- Made interrupted LINK, STOP and START writes retryable. Restoring paid access and replaying an old START cannot override a newer STOP.
+- Verified Discord onboarding, billing and SMS integration in isolation. Refreshed the SMS registry, corrected billing fixture types and cleaned up the roadmap invitation.
+
 ### 2026-12-05 - Repair nightly backup and delivery tests **COMPLETED**
 
 - Encrypted backup tests now generate their own keys and keep failure-path files inside the test directory. SMS and WhatsApp tests verify that recovery references survive a restart and stay scoped to their account.
@@ -64,14 +71,3 @@ Guidelines:
 ### 2026-11-25 - Repair nightly cache probe policy failure **COMPLETED**
 
 - Removed unnecessary success output from the standalone cache probe while preserving its behavioral assertions. All eight focused cache and no-print policy tests pass; doc-sync passes.
-
-### 2026-11-24 - Restore audit test suite caching **COMPLETED**
-
-- Fixed standalone cache imports and made cache disabling/failures visible; seven focused regressions pass.
-
-### 2026-11-24 - Messaging pilot policy and data controls **COMPLETED**
-- Recorded the Canada/US adult pilot decisions, preserved user-defined schedules without automatic overnight suppression, removed automatic channel switching on disconnection, and extended phone export/deletion and retention controls.
-- Moved shared phone-store lifecycle coordination out of the SMS base to remove the SMS/WhatsApp circular import.
-
-### 2026-11-24 - Repair nightly test classification **COMPLETED**
-- Added the missing behavior and communication markers to the standalone help regression test that failed the nightly suite's category policy guard.

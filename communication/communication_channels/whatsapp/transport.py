@@ -70,6 +70,8 @@ class MetaTransport:
     # error_handling_exclude: decorated send owns failures; never retry a possibly accepted provider submission.
     def _submit(self, payload, user_id):
         attempt = self.state.begin_delivery_attempt(user_id)
+        if attempt is None:
+            return False
         try:
             response = requests.post(self.url, headers={"Authorization": f"Bearer {config.WHATSAPP_ACCESS_TOKEN}"},
                                      json=payload, timeout=10, allow_redirects=False)

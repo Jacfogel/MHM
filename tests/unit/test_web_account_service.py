@@ -689,6 +689,8 @@ async def test_codes_expire_and_lock_after_five_wrong_attempts(gateway):
     token = (await (await request_code(client)).json())["challenge"]
     now[0] += 601
     assert (await verify(client, token, sent[-1][1])).status == 401
+    fresh_token = (await (await request_code(client)).json())["challenge"]
+    assert (await verify(client, fresh_token, sent[-1][1])).status == 200
 
 
 async def test_suspension_revokes_existing_session(gateway):

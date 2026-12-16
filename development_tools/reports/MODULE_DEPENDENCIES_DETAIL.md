@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/MODULE_DEPENDENCIES_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-02 19:15:30
+> **Last Generated**: 2026-12-16 13:05:12
 > **Source**: `python development_tools/generate_module_dependencies.py` - Module Dependencies Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete dependency map for all modules in the MHM codebase  
@@ -16,12 +16,12 @@
 
 ### Module Dependencies Coverage: 100.0% - COMPLETED
 - **Files Scanned**: 335
-- **Total Imports Found**: 3074
+- **Total Imports Found**: 3076
 - **Dependencies Documented**: 335 (100% coverage)
-- **Standard Library Imports**: 867 (28.2%)
+- **Standard Library Imports**: 868 (28.2%)
 - **Third-Party Imports**: 243 (7.9%)
-- **Local Imports**: 1964 (63.9%)
-- **Last Updated**: 2026-12-02
+- **Local Imports**: 1965 (63.9%)
+- **Last Updated**: 2026-12-16
 
 **Status**: COMPLETED - All module dependencies have been documented with detailed dependency and usage information.
 
@@ -29,9 +29,9 @@
 
 ## Import Statistics
 
-- **Standard Library**: 867 imports (28.2%)
+- **Standard Library**: 868 imports (28.2%)
 - **Third-Party**: 243 imports (7.9%)
-- **Local**: 1964 imports (63.9%)
+- **Local**: 1965 imports (63.9%)
 
 ## Module Dependencies by Directory
 
@@ -7022,6 +7022,7 @@
 - **Purpose**: Module for storage/user_data_backup.py
 - **Dependencies**:
   - **Local**:
+    - `core.backup_encryption (encrypt_backup_payload, write_encrypted_backup)` (NEW)
     - `core.config (BASE_DATA_DIR, get_backups_dir)` (NEW)
     - `core.error_handling (handle_errors)` (NEW)
     - `core.file_operations (get_user_data_dir, get_user_file_path, load_json_data)` (NEW)
@@ -7034,6 +7035,7 @@
     - `storage.user_data_user_info (get_user_info_for_data_manager, get_user_message_files)` (NEW)
   - **Standard Library**:
     - `__future__ (annotations)`
+    - `io`
     - `json`
     - `os`
     - `pathlib (Path)`
@@ -7045,7 +7047,7 @@
   - `storage/user_data_operations.py`
 
 **Dependency Changes**:
-- Added: core.config, core.error_handling, core.file_operations, core.logger, core.time_utilities, core.user_lifecycle, storage.phone_state_lifecycle, storage.user_data_index, storage.user_data_read, storage.user_data_user_info
+- Added: core.backup_encryption, core.config, core.error_handling, core.file_operations, core.logger, core.time_utilities, core.user_lifecycle, storage.phone_state_lifecycle, storage.user_data_index, storage.user_data_read, storage.user_data_user_info
 - Removed: core/web_account_service.py, storage/user_data_operations.py
 
 <!-- MANUAL_ENHANCEMENT_START -->

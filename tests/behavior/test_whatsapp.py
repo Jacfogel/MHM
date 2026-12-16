@@ -201,6 +201,13 @@ def test_connection_retry_preserves_consent_and_does_not_bypass_revocation(live)
         connect_whatsapp("one", PHONE, "a" * 32, True, "one")
 
 
+def test_paused_channel_does_not_submit(live):
+    _, transport, post, _ = live
+    transport.state.set_outbound_paused(True)
+    assert transport.send(PHONE, "paused") is False
+    post.assert_not_called()
+
+
 def test_failed_attempt_persistence_never_calls_provider(live, monkeypatch):
     _, transport, post, _ = live
     def fail(_uid):

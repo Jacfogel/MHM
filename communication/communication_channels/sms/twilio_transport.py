@@ -68,11 +68,14 @@ class TwilioTransport:
             return False
         kind = kwargs.get("reply_kind", "")
         task_id = str(kwargs.get("task_id", ""))
+        attempt = self.state.begin_delivery_attempt(user_id)
+        if attempt is None:
+            self.bot.error_message = "Outbound SMS is paused. No text was submitted."
+            return False
         # Record possible context before submission so a very fast reply cannot
         # be applied to another prompt. An uncertain send retains its context.
         if kind in {"task_reminder", "checkin"}:
             self.state.add_context(number, kind, task_id)
-        attempt = self.state.begin_delivery_attempt(user_id)
         try:
             result = self.client.messages.create(
                 to=number, from_=self.sender, body=message,
@@ -132,27 +135,31 @@ class TwilioTransport:
             # LINK only proves ownership; account binding requires the original UI secret and consent.
             link = re.fullmatch(r"LINK ([0-9a-fA-F]{32})", params.get("Body", "").strip(), re.IGNORECASE)
             if link:
-                if not self.state.claim(sid):
-                    return 200
-                self.state.verify_enrollment(number, link[1].lower())
-                self.state.finish(sid, "handled")
+                self.state.verify_enrollment(number, link[1].lower(), sid=sid)
                 return 200
             user_id = sms_user_for_phone(number, require_paid=False)
             if not user_id:
                 return 403
+            text = params.get("Body", "").strip()
+            opt = params.get("OptOutType", "").upper()
+            keyword = text.upper()
+            stop = opt == "STOP" or keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}
+            if stop or opt == "START" or keyword in {"START", "UNSTOP"}:
+                # Let storage errors reach the webhook's 503 handler. A rolled-back
+                # receipt is safe to retry because no command has run.
+                self.state.claim(sid, user_id=user_id, consent_change=(number, stop))
+                return 200
             if not self.state.claim(sid, user_id=user_id):
                 return 200
             try:
-                text = params.get("Body", "").strip()
-                opt = params.get("OptOutType", "").upper()
-                keyword = text.upper()
-                if opt in {"STOP", "START", "HELP"} or keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "START", "UNSTOP", "HELP", "INFO"}:
-                    if opt == "STOP" or keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}:
-                        self.state.set_stopped(number, True)
-                    elif opt == "START" or keyword in {"START", "UNSTOP"}:
-                        self.state.set_stopped(number, False)
-                    # Twilio sends keyword confirmations. Never send a duplicate.
-                elif not self.state.stopped(number) and sms_user_for_phone(number) == user_id and text and len(text) <= 1600:
+                # Twilio sends keyword confirmations. Never send a duplicate.
+                help_requested = opt == "HELP" or keyword in {"HELP", "INFO"}
+                if (not help_requested and not self.state.stopped(number)
+                        and sms_user_for_phone(number) == user_id and text and len(text) <= 1600):
+                    # Avoid changing a task when its confirmation cannot be sent.
+                    if self.state.outbound_pause_status()["paused"]:
+                        self.state.finish(sid, "needs_review")
+                        return 200
                     reply = self.route(text, user_id, number)
                     if len(reply) > 1600:
                         reply = reply[:1500] + "\n[Reply shortened for SMS. Open MHM for the full details.]"

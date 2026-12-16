@@ -206,15 +206,15 @@ Accepted integration work. SMS has an active owner pilot; Apple Health remains p
 
 **Priority**: High
 
-**Added / reviewed**: 2026-11-24
+**Added / reviewed**: 2026-12-13
 
-**Confirmed scope**: Invite 10-25 adults aged 18+ living in Canada or the United States. Phone-channel enrollment uses Canadian or US numbers; a +1 prefix alone does not establish either country. This is a pilot enrollment policy, not an implemented geographic or age restriction and not a promise of Canadian data residency. Wider international access and minors remain outside this pilot.
+**Confirmed scope**: Launch with Discord and SMS. Start with 3 to 5 trusted adults before expanding to 10 to 25. As of 2026-12-13, no participants have been recruited. Invite only adults aged 18+ living in Canada or the United States. Phone-channel enrollment uses Canadian or US numbers; a +1 prefix alone does not establish either country. This is a pilot enrollment policy, not an implemented geographic or age restriction and not a promise of Canadian data residency. Wider international access and minors remain outside this pilot.
 
-**Confirmed ownership**: The project owner requesting this pilot owns launch decisions, messaging spend, and incidents. A named backup and published support contact/hours remain required before additional enrollment; no continuous monitoring is promised.
+**Confirmed ownership**: The project owner requesting this pilot owns launch decisions, messaging spend, and incidents. The owner accepts sole operation and possible downtime during this private pilot. A backup operator is optional for the pilot. Publish a working support email before enrollment. Aim to reply within 48 hours. There is no guaranteed uptime or continuous monitoring.
 
-**M2 live operations checklist**: The named backup, published contact/hours, provider budget thresholds/alerts/review cadence, observed unaided onboarding, live destination delivery, and exercised global pause/reconciliation procedure are not yet recorded. Track dated proof and blockers in the [M2 live operational checklist](MULTI_USER_ROADMAP.md#11-m2-live-operational-checklist); repository checks do not satisfy live evidence.
+**M2 live operations checklist**: The published support email, provider alert settings and recipients, observed unaided onboarding, live destination delivery, and exercised global pause/reconciliation procedure are not yet recorded. Track dated proof and blockers in the [M2 live operational checklist](MULTI_USER_ROADMAP.md#11-m2-live-operational-checklist); repository checks do not satisfy live evidence.
 
-**Confirmed budget approach**: Keep billing and budget controls with providers and review usage manually. No MHM cost ledger, automatic overage charging, or application-enforced allowance is authorized by this plan. Review Canada and US SMS charges separately. Establish a provider spending threshold, alert recipients, review cadence, and manual pause procedure; distinguish alerts from verified hard caps. Keep current plan prices and live-paid phone-channel eligibility.
+**Confirmed budget approach**: The owner will review combined pilot spending weekly against a CAD 50 monthly budget. Configure provider alerts wherever available. Record providers without alerts and pause affected services before projected costs exceed the budget. This target does not guarantee a hard spending limit. No MHM cost ledger, automatic overage charging, or application-enforced allowance is authorized by this plan. Review Canada and US SMS charges separately. Establish a provider spending threshold, alert recipients, review cadence, and manual pause procedure; distinguish alerts from verified hard caps. Keep current plan prices and live-paid phone-channel eligibility.
 
 **Channel launch gates**:
 

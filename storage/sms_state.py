@@ -44,6 +44,8 @@ class SmsState:
                 CREATE TABLE IF NOT EXISTS contexts (
                     phone TEXT NOT NULL, kind TEXT NOT NULL, task_id TEXT NOT NULL,
                     PRIMARY KEY(phone, kind, task_id));
+                CREATE TABLE IF NOT EXISTS outbound_pause (
+                    id INTEGER PRIMARY KEY CHECK (id = 1), paused_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS delivery_attempts (
                     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, state TEXT NOT NULL,
                     provider_id TEXT NOT NULL DEFAULT '', created TEXT NOT NULL,
@@ -65,14 +67,20 @@ class SmsState:
             db.close()
 
     @handle_errors("SMS state claim", user_friendly=False, re_raise=True, retry_after_recovery=False)
-    def claim(self, sid, user_id=""):
-        """Atomically claim an inbound ID; return false when it was already claimed."""
+    def claim(self, sid, user_id="", *, consent_change: tuple[str, bool] | None = None):
+        """Claim an ID once, committing any STOP/START change with its receipt."""
         self.cleanup_retention()
         with self.connection() as db:
-            result = db.execute("INSERT OR IGNORE INTO inbound VALUES (?, 'processing', ?)", (sid, now_timestamp_full()))
-            if result.rowcount == 1 and user_id:
+            # Consent is entirely local. A failed write must leave the ID retryable.
+            status = "handled" if consent_change is not None else "processing"
+            result = db.execute("INSERT OR IGNORE INTO inbound VALUES (?, ?, ?)", (sid, status, now_timestamp_full()))
+            if result.rowcount != 1:
+                return False
+            if user_id:
                 db.execute("INSERT OR IGNORE INTO receipt_owners VALUES (?, 'inbound', ?)", (sid, user_id))
-            return result.rowcount == 1
+            if consent_change is not None:
+                self._write_stopped(db, *consent_change)
+            return True
 
     @handle_errors("SMS state finish", user_friendly=False, re_raise=True, retry_after_recovery=False)
     def finish(self, sid, state):
@@ -92,9 +100,15 @@ class SmsState:
     def set_stopped(self, phone, stopped):
         """Persist the recipient opt-out state before further messages are allowed."""
         with self.connection() as db:
-            db.execute("INSERT OR REPLACE INTO optouts VALUES (?, ?)", (phone, int(stopped)))
-            if not stopped:
-                db.execute("DELETE FROM suppression_keys WHERE digest=?", (hashlib.sha256(phone.encode()).hexdigest(),))
+            self._write_stopped(db, phone, stopped)
+
+    @staticmethod
+    @handle_errors("writing SMS opt-out", user_friendly=False, re_raise=True, retry_after_recovery=False)
+    def _write_stopped(db, phone, stopped):
+        """Update the phone and its suppression key in the caller's transaction."""
+        db.execute("INSERT OR REPLACE INTO optouts VALUES (?, ?)", (phone, int(stopped)))
+        if not stopped:
+            db.execute("DELETE FROM suppression_keys WHERE digest=?", (hashlib.sha256(phone.encode()).hexdigest(),))
 
     @handle_errors("SMS state record_outbound", user_friendly=False, re_raise=True, retry_after_recovery=False)
     def record_outbound(self, sid, status, error="", user_id=""):
@@ -114,6 +128,8 @@ class SmsState:
         if status not in ranks:
             return False
         with self.connection() as db:
+            # Serialize the read and write across independent callback workers.
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status FROM outbound WHERE sid=?", (sid,)).fetchone()
             if not row:
                 db.execute("INSERT INTO outbound VALUES (?, ?, ?, ?)", (sid, status, error, now_timestamp_full()))
@@ -123,6 +139,30 @@ class SmsState:
             db.execute("UPDATE outbound SET status=?, error=?, updated=? WHERE sid=?", (status, error, now_timestamp_full(), sid))
             return True
 
+    @handle_errors("changing outbound pause", user_friendly=False, re_raise=True, retry_after_recovery=False)
+    def set_outbound_paused(self, paused: bool):
+        """Block new submissions in this channel database without touching consent."""
+        if not isinstance(paused, bool):
+            raise DataError("Pause state must be a boolean.")
+        with self.connection() as db:
+            if paused:
+                db.execute("INSERT OR IGNORE INTO outbound_pause VALUES (1, ?)", (now_timestamp_full(),))
+            else:
+                db.execute("DELETE FROM outbound_pause WHERE id=1")
+
+    @handle_errors("reading outbound pause", user_friendly=False, re_raise=True, retry_after_recovery=False)
+    def outbound_pause_status(self):
+        """Return the pause timestamp and unresolved counts without exposing accounts."""
+        with self.connection() as db:
+            paused_at, submitting, unconfirmed = db.execute("""
+                SELECT (SELECT paused_at FROM outbound_pause WHERE id=1),
+                       COUNT(CASE WHEN state='submitting' THEN 1 END),
+                       COUNT(CASE WHEN state='unconfirmed' THEN 1 END)
+                FROM delivery_attempts
+            """).fetchone()
+            return {"paused": paused_at is not None, "paused_at": paused_at,
+                    "submitting": submitting, "unconfirmed": unconfirmed}
+
     @handle_errors("recording phone submission attempt", user_friendly=False, re_raise=True, retry_after_recovery=False)
     def begin_delivery_attempt(self, user_id):
         """Persist uncertainty before the provider call, including across restart."""
@@ -131,7 +171,14 @@ class SmsState:
         identifier = secrets.token_hex(16)
         stamp = now_timestamp_full()
         with self.connection() as db:
-            db.execute("INSERT INTO delivery_attempts VALUES (?, ?, 'submitting', '', ?, ?)", (identifier, user_id, stamp, stamp))
+            # Admission and pause are ordered by SQLite, including across processes.
+            result = db.execute("""
+                INSERT INTO delivery_attempts
+                SELECT ?, ?, 'submitting', '', ?, ?
+                WHERE NOT EXISTS (SELECT 1 FROM outbound_pause)
+            """, (identifier, user_id, stamp, stamp))
+            if result.rowcount != 1:
+                return None
         return identifier
 
     @handle_errors("finishing phone submission attempt", user_friendly=False, re_raise=True, retry_after_recovery=False)
@@ -213,10 +260,17 @@ class SmsState:
         return token
 
     @handle_errors("verifying SMS enrollment", user_friendly=False, re_raise=True, retry_after_recovery=False)
-    def verify_enrollment(self, phone, token):
+    def verify_enrollment(self, phone, token, *, sid=None):
         """Accept proof only from a signature-validated incoming phone number."""
         digest = hashlib.sha256(token.encode()).hexdigest()
+        if sid is not None:
+            self.cleanup_retention()
         with self.connection() as db:
+            # An interrupted LINK must roll back its receipt with the proof.
+            if sid is not None:
+                receipt = db.execute("INSERT OR IGNORE INTO inbound VALUES (?, 'handled', ?)", (sid, now_timestamp_full()))
+                if receipt.rowcount != 1:
+                    return False
             result = db.execute("UPDATE enrollment_challenges SET verified=1 WHERE digest=? AND phone=? AND expires>?", (digest, phone, now_timestamp_full()))
             return result.rowcount == 1
 
