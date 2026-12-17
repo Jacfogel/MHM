@@ -55,6 +55,8 @@ def handle_task_reminder(
     task_identifier: str,
     retry_attempts: int = 3,
     retry_delay: int = 30,
+    *,
+    scheduled_for: datetime | None = None,
 ) -> None:
     """
     Send a task reminder with retries through the scheduler communication manager.
@@ -115,7 +117,9 @@ def handle_task_reminder(
             saved_snooze = task.get("reminder_snooze_until") if snooze_until else None
             kind = "deferred" if saved_snooze else "daily"
             occurrence = saved_snooze or sent_fields["reminder_sent_on"]
-            record = record_reminder_attempt(user_id, task_id, kind, occurrence)
+            record = record_reminder_attempt(
+                user_id, task_id, kind, occurrence, scheduled_for=scheduled_for
+            )
             if record is None:
                 logger.error(f"Could not record reminder attempt for user {user_id}, task {task_id}")
                 return
@@ -545,10 +549,13 @@ def schedule_task_reminder_at_time(
             logger.error(f"Invalid reminder time format: {reminder_time}")
             return False
 
-        schedule.every().day.at(time_str).do(
+        daily_job = schedule.every().day.at(time_str)
+        daily_job.do(
             scheduler_manager.handle_task_reminder,
             user_id=user_id,
             task_identifier=task_identifier,
+            # schedule advances next_run only after the callback returns.
+            scheduled_for=lambda: daily_job.next_run,
         )
 
         user_tz = resolve_user_timezone_str(user_id)
@@ -584,6 +591,7 @@ def _run_one_time_task_reminder(
     task_identifier: str,
     *,
     deferred_until: str | None = None,
+    scheduled_for: datetime | None = None,
 ):
     """Deliver once and remove the job, including after a delivery failure."""
     if deferred_until is not None:
@@ -597,7 +605,7 @@ def _run_one_time_task_reminder(
         ):
             return schedule.CancelJob
     scheduler_manager.handle_task_reminder(
-        user_id=user_id, task_identifier=task_identifier
+        user_id=user_id, task_identifier=task_identifier, scheduled_for=scheduled_for
     )
     return schedule.CancelJob
 
@@ -645,6 +653,8 @@ def schedule_task_reminder_at_datetime(
             "scheduler_manager": scheduler_manager,
             "user_id": user_id,
             "task_identifier": task_identifier,
+            # Keep the original due time even when recovering overdue snoozes.
+            "scheduled_for": reminder_datetime.astimezone().replace(tzinfo=None),
         }
         if is_saved_deferral:
             job_kwargs["deferred_until"] = deferred_until

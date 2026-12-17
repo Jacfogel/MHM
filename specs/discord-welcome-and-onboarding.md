@@ -182,7 +182,7 @@ Discord account creation SHALL use `AccountManagementHandler` for business logic
 - **GIVEN** the user is on `FeatureSelectionView` (`timeout=300.0` seconds)  
 - **WHEN** the view times out  
 - **THEN** controls are disabled via `on_timeout`  
-- **AND** the user must restart the flow to continue  
+- **AND** the private setup message directs the user to restart with `/start` when Discord permits editing
 
 #### Scenario: Successful account creation
 
@@ -190,7 +190,10 @@ Discord account creation SHALL use `AccountManagementHandler` for business logic
 - **WHEN** `AccountManagementHandler` handles `create_account` with selected feature entities  
 - **THEN** a new MHM user exists with Discord linked  
 - **AND** the user receives ephemeral success feedback  
-- **AND** the feature-selection message is updated to a success summary when possible  
+- **AND** the private feature-selection message shows each feature as On or Off and the chosen time zone when editing succeeds
+- **AND** the follow-up suggests only enabled tasks and check-ins, plus help and profile
+- **AND** repeat clicks on the same submitted form do not submit a second creation command
+- **AND** an unconfirmed result directs the user to check `/start` before attempting creation again
 
 ### 3.6. Requirement: Account linking flow (Discord UI)
 

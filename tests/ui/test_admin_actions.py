@@ -392,3 +392,198 @@ def test_show_configuration_help_and_summary_windows(qapp):
     assert mock_exec.call_count == 3
     assert "REQUIRED SETTINGS" in CONFIGURATION_HELP_TEXT
     parent.deleteLater()
+
+def test_operator_snapshot_is_read_only_and_aggregate(tmp_path, monkeypatch):
+    import core.config
+    from storage.sms_state import SmsState, sms_operator_snapshot
+
+    monkeypatch.setattr(core.config, "BASE_DATA_DIR", str(tmp_path))
+    path = tmp_path / "sms_state.sqlite3"
+    assert sms_operator_snapshot() is None
+    assert not path.exists()
+    state = SmsState(path)
+    attempt = state.begin_delivery_attempt("private-user")
+    state.finish_delivery_attempt(attempt, "unconfirmed")
+    state.begin_delivery_attempt("second-user")
+    state.claim("private-inbound")
+    state.record_outbound("private-outbound", "sent")
+    state.record_outbound("failed-id", "failed")
+    state.set_outbound_paused(True)
+    before = path.read_bytes()
+    report = "\n".join(AdminActions()._sms_health_lines())
+    assert "PAUSED" in report and "[REVIEW]" in report
+    assert "private" not in report and "second-user" not in report
+    assert sms_operator_snapshot() == {
+        "paused": 1, "enrolled": 0, "inbound_review": 1, "submitting": 1,
+        "unconfirmed": 1, "rejected": 0, "delivered": 0, "failed": 1, "pending": 1,
+    }
+    assert path.read_bytes() == before
+    state.update_status("private-outbound", "delivered")
+    refreshed = sms_operator_snapshot()
+    assert refreshed is not None and refreshed["delivered"] == 1
+    broken = tmp_path / "broken.sqlite3"
+    broken.write_bytes(b"invalid database")
+    assert sms_operator_snapshot(broken) is None
+
+
+def test_pilot_scorecard_thresholds_and_missing_observations():
+    from ui.pilot_scorecard import PilotScorecard
+
+    app = QApplication.instance() or QApplication([])
+    card = PilotScorecard()
+    for row, counts in zip(card.rows, [(4, 5), (19, 20), (1, 1), (90, 100)], strict=True):
+        first, second, target, result = row
+        assert result.text() == "No data"
+        first.setValue(counts[0])
+        second.setValue(counts[1])
+        assert "Met" in result.text()
+        first.setValue(counts[0] - 1)
+        assert "Review" in result.text()
+        second.setValue(0)
+        first.setValue(0)
+        assert result.text() == "No baseline"
+        if target:
+            first.setValue(1)
+            assert result.text() == "Check counts"
+    card.close()
+    app.processEvents()
+
+
+def test_daily_sms_history_uses_attempt_day_and_retained_receipts(tmp_path, monkeypatch):
+    from datetime import timedelta
+    import core.config
+    from core.time_utilities import DATE_ONLY, TIMESTAMP_FULL, format_timestamp, now_datetime_full
+    from storage import sms_state
+    from ui.pilot_scorecard import sms_activity_view
+    from PySide6.QtWidgets import QTableWidget
+
+    monkeypatch.setattr(core.config, "BASE_DATA_DIR", str(tmp_path))
+    assert sms_state.sms_daily_activity() is None
+    assert not list(tmp_path.iterdir())
+    state = sms_state.SmsState()
+    end = now_datetime_full().replace(hour=0, minute=0, second=0, microsecond=0)
+    monkeypatch.setattr(sms_state, "now_datetime_full", lambda: end)
+    first = end - timedelta(days=14)
+    for stamp, owner, outcome, sid in [
+        (first - timedelta(seconds=1), "old", "accepted", "outside"),
+        (first, "one", "accepted", "late"),
+        (first, "one", "unconfirmed", ""),
+        (first, "two", "rejected", ""),
+        (end - timedelta(seconds=1), "two", "accepted", "failure"),
+        (end, "today", "accepted", "today-id"),
+    ]:
+        timestamp = format_timestamp(stamp, TIMESTAMP_FULL)
+        monkeypatch.setattr(sms_state, "now_timestamp_full", lambda t=timestamp: t)
+        attempt = state.begin_delivery_attempt(owner)
+        state.finish_delivery_attempt(attempt, outcome, sid)
+    state.record_outbound("late", "sent")
+    state.record_outbound("failure", "undelivered")
+    state.record_outbound("unlinked", "delivered")
+    rows = sms_state.sms_daily_activity()
+    assert rows is not None
+    assert len(rows) == 14
+    assert sum(int(row["attempts"]) for row in rows) == 4
+    assert rows[0] == {
+        "day": format_timestamp(first, DATE_ONLY), "accounts": 2, "attempts": 3,
+        "accepted": 1, "rejected": 1, "unresolved": 1, "delivered": 0, "failed": 0,
+    }
+    assert rows[-1]["failed"] == 1
+    state.update_status("late", "delivered")
+    refreshed = sms_state.sms_daily_activity()
+    assert refreshed is not None and refreshed[0]["delivered"] == 1
+    app = QApplication.instance() or QApplication([])
+    panel = sms_activity_view()
+    table = panel.findChild(QTableWidget)
+    assert isinstance(table, QTableWidget)
+    assert table.rowCount() == 14
+    oldest = table.item(13, 0)
+    empty_day = table.item(1, 2)
+    assert oldest is not None and oldest.text() == rows[0]["day"]
+    assert empty_day is not None and empty_day.text() == "0"
+    panel.close()
+    app.processEvents()
+
+
+def test_backup_inventory_is_read_only_and_warns_on_empty_files(tmp_path, monkeypatch):
+    from storage import user_data_backup
+
+    root = tmp_path / "backups"
+    monkeypatch.setattr(user_data_backup, "get_backups_dir", lambda: str(root))
+    actions = AdminActions()
+    assert "unreadable" in " ".join(actions._installation_lines())
+    assert not root.exists()
+    root.mkdir()
+    (root / "private.mhmenc").touch()
+    (root / "user_backup_private_123.zip.enc").write_bytes(b"fixture")
+    (root / "private-directory").mkdir()
+    (root / "private-directory" / "manifest.json").touch()
+    lines = " ".join(actions._installation_lines())
+    assert "private" not in lines
+    assert "No nonempty" in lines and "Empty backup files: 1" in lines
+    (root / "full.mhmenc").write_bytes(b"fixture")
+    assert user_data_backup.backup_inventory() == {
+        "full": 1, "user": 1, "directories": 1, "empty": 1,
+    }
+
+
+def test_sms_admin_requires_confirmation_and_rechecks_resume(tmp_path, monkeypatch, qapp):
+    import core.config
+    from storage.sms_state import SmsState, change_sms_pause
+
+    monkeypatch.setattr(core.config, "BASE_DATA_DIR", str(tmp_path))
+    assert change_sms_pause(lambda _: True) == "unavailable"
+    assert not list(tmp_path.iterdir())
+    state = SmsState()
+    assert change_sms_pause(lambda _: False) == "canceled"
+    assert not state.outbound_pause_status()["paused"]
+    actions = AdminActions()
+    report = Mock()
+    parent = QWidget()
+    with patch.object(actions, "_build_system_health_report", return_value="fresh"), patch.object(
+        QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes
+    ) as question, patch.object(QMessageBox, "information") as info:
+        actions._control_sms(parent, report, Mock(), Mock())
+        assert question.call_args.args[-1] == QMessageBox.StandardButton.No
+        assert "Pause outbound" in question.call_args.args[2]
+        assert state.begin_delivery_attempt("one") is None
+        assert info.called
+        report.setPlainText.assert_called_once_with("fresh")
+
+        def intervening_stop(_totals):
+            state.set_stopped("+15555550199", True)
+            return True
+
+        assert change_sms_pause(intervening_stop) == "changed"
+        assert state.outbound_pause_status()["paused"]
+        actions._control_sms(parent, report, Mock(), Mock())
+        assert "Resume outbound" in question.call_args.args[2]
+        assert not state.outbound_pause_status()["paused"]
+        assert state.stopped("+15555550199")
+    parent.close()
+
+
+def test_pilot_activity_loads_only_when_selected_and_refreshes(qapp):
+    from PySide6.QtWidgets import QTabWidget, QTextEdit
+
+    parent = QWidget()
+    actions = AdminActions()
+    with (
+        patch.object(QDialog, "exec", return_value=0),
+        patch.object(actions, "_build_system_health_report", return_value="System"),
+        patch("ui.pilot_scorecard.activity_report", side_effect=["First", "Second"]) as report,
+    ):
+        actions.system_health_check(
+            parent, service_manager=Mock(), create_communication_manager=Mock()
+        )
+        tabs = parent.findChild(QTabWidget)
+        assert isinstance(tabs, QTabWidget)
+        report.assert_not_called()
+        index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Pilot activity")
+        for expected in ("First", "Second"):
+            tabs.setCurrentIndex(index)
+            panel = tabs.currentWidget()
+            assert isinstance(panel, QTextEdit)
+            assert panel.isReadOnly() and panel.toPlainText() == expected
+            tabs.setCurrentIndex(0)
+        assert report.call_count == 2
+    parent.deleteLater()

@@ -76,11 +76,15 @@ class TestBackupManagerHelpers:
         fake_manager.create_backup.return_value = "path/to/backup"
         monkeypatch.setattr(backup_module, "backup_manager", fake_manager)
         monkeypatch.setattr(backup_module, "now_timestamp_filename", lambda: "STAMP")
+        # Keep the per-operation suffix deterministic without patching global UUIDs.
+        ids = Mock()
+        ids.uuid4.return_value.hex = "abcdef0123456789abcdef0123456789"
+        monkeypatch.setattr(backup_module, "uuid", ids)
 
         result = create_automatic_backup("cleanup")
 
         assert result == "path/to/backup"
-        fake_manager.create_backup.assert_called_once_with("auto_cleanup_STAMP")
+        fake_manager.create_backup.assert_called_once_with("auto_cleanup_STAMP_abcdef01")
 
     def test_perform_safe_operation_failures_and_rollback(self, monkeypatch):
         monkeypatch.setattr(backup_module, "create_automatic_backup", lambda _name: None)

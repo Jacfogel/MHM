@@ -81,6 +81,28 @@ command responses are shortened to fit. Simulated chunks do not predict billing.
 
 ### 3.1. Operator pause and uncertain-send recovery
 
+In Admin > System Health Check choose **Pause or resume local SMS**. Confirm
+the operation shown. No is the default. The control requires an existing
+database. A concurrent database commit during resume confirmation cancels
+the resume. Review current activity before trying again. This affects only
+the local database. Follow the reconciliation steps below before resuming.
+For replacement hosts, use the [offline recovery drill](../../../development_docs/BACKUP_GUIDE.md).
+
+The SMS history tab shows the previous 14 complete local days, newest first.
+Each account counts once per day with an attempt. Unresolved means submitting
+or unconfirmed. Failed receipts include undelivered and canceled messages.
+Late callbacks update the original attempt day. Historical counts reflect
+retained data across all accounts, so they can decrease after deletion.
+Use the System and SMS tab for current-day incidents and older unresolved work.
+
+Open **Admin > System Health Check > System and SMS** in the desktop manager
+started by `run_mhm.py`. Reopen to refresh. The SMS section reads the manager's
+configured data directory. Confirm the service uses the same directory.
+Submitting attempts may still be in flight. Attempts and receipts can describe
+the same message, so do not add them together. A local pause indicator does
+not confirm provider connectivity. If unavailable, verify the directory and
+database access before drawing conclusions about pending work.
+
 #### Local SMS-only pause
 
 Run this in PowerShell from the project root with the service's environment and

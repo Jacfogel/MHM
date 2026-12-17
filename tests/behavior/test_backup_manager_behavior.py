@@ -93,6 +93,8 @@ class TestBackupManagerBehavior:
         try:
             # Initialize backup manager in the patched environment
             self.backup_manager = BackupManager()
+            # Module-level safe operations must use this test's own archive directory.
+            monkeypatch.setattr("core.backup_manager.backup_manager", self.backup_manager)
 
             yield
         finally:
@@ -444,6 +446,158 @@ class TestBackupManagerBehavior:
         assert len(errors) > 0
 
     @pytest.mark.no_parallel
+    def test_sms_recovery_is_paused_and_never_overwrites_newer_stop(self, tmp_path):
+        """A pre-STOP backup can only produce a quarantined replacement database."""
+        from storage.sms_state import SmsState, valid_sms_recovery_snapshot
+
+        manager = self.backup_manager
+        live = SmsState()
+        assert live.path.parent.resolve() == Path(self.test_data_dir).resolve()
+        phone = "+15555550177"
+        proof = live.begin_enrollment(phone, "one")
+        assert live.verify_enrollment(phone, proof)
+        assert live.bind_enrollment("one", phone, proof, "one")
+        live.add_context(phone, "task_reminder", "private-task")
+        assert live.claim("old-start", "one", consent_change=(phone, False))
+        attempt = live.begin_delivery_attempt("one")
+        live.finish_delivery_attempt(attempt, "unconfirmed")
+        assert live.claim("command", "one")
+        backup = manager.create_backup("before_stop")
+        assert manager.validate_backup(backup)[0]
+        assert not live.stopped(phone)
+        assert not live.outbound_pause_status()["paused"]
+        with _open_encrypted_backup(backup) as archive:
+            image = archive.read("recovery/sms_state.sqlite3")
+            assert valid_sms_recovery_snapshot(image)
+            assert phone.encode() not in image and b"private-task" not in image
+            assert not valid_sms_recovery_snapshot(image[:100])
+
+        assert live.claim("new-stop", "one", consent_change=(phone, True))
+        safety = manager.create_backup("after_stop")
+        assert manager.validate_backup(safety)[0]
+        assert not manager.restore_backup_to_path(backup, str(live.path.parent), restore_sms=True)
+        ordinary = tmp_path / "ordinary"
+        assert manager.restore_backup_to_path(backup, str(ordinary))
+        assert not (ordinary / "sms_state.sqlite3").exists()
+        stage = tmp_path / "replacement"
+        assert manager.restore_backup_to_path(backup, str(stage), restore_sms=True)
+        assert not manager.restore_backup_to_path(backup, str(stage), restore_sms=True)
+        assert live.stopped(phone) and live.enrolled_user(phone) == "one"
+        recovered = SmsState(stage / "sms_state.sqlite3")
+        assert recovered.outbound_pause_status()["unconfirmed"] == 1
+        assert recovered.begin_delivery_attempt("one") is None
+        assert recovered.enrolled_user(phone) is None
+        assert not recovered.claim("command", "one")
+        assert not recovered.claim("old-start", "one", consent_change=(phone, False))
+        assert recovered.stopped(phone)
+        assert not valid_sms_recovery_snapshot(live.path.read_bytes())
+
+    @pytest.mark.no_parallel
+    def test_sms_recovery_requires_an_available_valid_snapshot(self, tmp_path):
+        """Missing state is explicit. Broken state cannot silently produce a backup."""
+        manager = self.backup_manager
+        backup = manager.create_backup("no_sms")
+        assert manager.validate_backup(backup)[0]
+        assert not manager.restore_backup_to_path(backup, str(tmp_path / "stage"), restore_sms=True)
+        assert not (tmp_path / "stage").exists()
+        (Path(self.test_data_dir) / "sms_state.sqlite3").write_bytes(b"broken")
+        assert manager.create_backup("broken_sms") is None
+        assert manager.create_backup("config_only", include_users=False)
+
+    @pytest.mark.no_parallel
+    def test_invalid_sms_snapshot_blocks_archive_write(self):
+        """Fail before publishing an archive that cannot safely restore SMS."""
+        from storage.sms_state import SmsState
+
+        SmsState(Path(self.test_data_dir) / "sms_state.sqlite3")
+        with patch("storage.sms_state.valid_sms_recovery_snapshot", return_value=False) as validate:
+            assert self.backup_manager.create_backup("invalid_snapshot") is None
+            validate.assert_called_once()
+        assert not (Path(self.backup_dir) / "invalid_snapshot.mhmenc").exists()
+
+    @pytest.mark.no_parallel
+    def test_restored_users_pass_service_path_preflight(self, tmp_path, monkeypatch):
+        """Run startup discovery and path verification without starting providers."""
+        from core import service
+
+        manager = self.backup_manager
+        # The factory stores accounts by UUID, not by the fixture's display name.
+        expected = set(service.get_all_user_ids())
+        assert expected
+        source = manager.create_backup("startup_source", include_users=True)
+        assert manager.validate_backup(source)[0]
+        safety = manager.create_backup("startup_safety", include_users=True)
+        assert safety != source and manager.validate_backup(safety)[0]
+        restored = tmp_path / "recovered"
+        assert manager.restore_backup_to_path(source, str(restored))
+        users = restored / "users"
+        log = restored / "service.log"
+        log.touch()
+        monkeypatch.setenv("TEST_DATA_DIR", str(restored))
+        monkeypatch.setattr(core.config, "BASE_DATA_DIR", str(restored))
+        monkeypatch.setattr(core.config, "USER_INFO_DIR_PATH", str(users))
+        monkeypatch.setattr(core.config, "LOG_MAIN_FILE", str(log))
+        assert set(service.get_all_user_ids()) == expected
+        for user_id in expected:
+            assert (users / user_id / "account.json").is_file()
+        # Avoid the constructor's runtime integrations during offline recovery.
+        instance = service.MHMService.__new__(service.MHMService)
+        with patch.object(service, "logger"):
+            paths = instance.initialize_paths()
+        assert str(users) in paths
+        assert all(Path(path).resolve().is_relative_to(restored.resolve()) for path in paths)
+        assert service.verify_file_access(paths)
+
+        # Exercise the real lifecycle twice. Keep host hooks, workers, providers
+        # and cleanup outside this fixture's restored data tree disconnected.
+        from unittest.mock import Mock
+        from scheduler import runtime_access
+        from core import auto_cleanup, file_auditor
+
+        monkeypatch.setattr(service, "_SERVICE_PROCESS_ATEXIT_REGISTERED", True)
+        monkeypatch.setattr(service, "_atexit_bound_service", None)
+        monkeypatch.setattr(service, "_SERVICE_RUNTIME_INITIALIZED", True)
+        monkeypatch.setattr(service, "logger", Mock())
+        monkeypatch.setattr(service, "signal", Mock())
+        monkeypatch.setattr(service, "set_scheduler_delivery_factory", Mock())
+        monkeypatch.setattr(runtime_access, "_scheduler_manager", None)
+        monkeypatch.setattr(service, "get_flags_dir", lambda: restored)
+        monkeypatch.setattr(file_auditor, "stop_auditor", Mock())
+        for name in ("auto_cleanup_if_needed", "cleanup_data_directory", "cleanup_tests_data_directory"):
+            monkeypatch.setattr(auto_cleanup, name, Mock(return_value=False))
+        for name in ("validate_configuration", "check_and_fix_logging", "start_web_gateway",
+                     "cleanup_test_message_requests", "cleanup_reschedule_requests"):
+            monkeypatch.setattr(service.MHMService, name, Mock())
+        monkeypatch.setattr(service.MHMService, "_get_service_request_base_directory", lambda _: str(restored))
+        shutdown = restored / "shutdown_request.flag"
+        for _ in range(2):
+            channels, scheduler = Mock(), Mock()
+            monkeypatch.setattr(service, "CommunicationManager", Mock(return_value=channels))
+            monkeypatch.setattr(service, "SchedulerManager", Mock(return_value=scheduler))
+            running = service.MHMService()
+            observed = []
+
+            def request_stop(context, observations=observed):
+                """Request shutdown after one real iteration on the recovered accounts."""
+                observations.append((runtime_access.get_scheduler_manager(), set(service.get_all_user_ids())))
+                shutdown.write_text("HEADLESS_SHUTDOWN_REQUESTED_TEST", encoding="utf8")
+
+            monkeypatch.setattr(service.service_requests, "process_all_requests", request_stop)
+            # Bound the test if shutdown handling regresses.
+            monkeypatch.setattr(service, "time", Mock(time=Mock(return_value=1), sleep=Mock(side_effect=[None])))
+            with patch.object(running, "_request_shutdown", wraps=running._request_shutdown) as stop:
+                running.start()
+                stop.assert_called_once_with()
+            assert observed == [(scheduler, expected)]
+            channels.initialize_channels_from_config.assert_called_once()
+            channels.start_all.assert_called_once()
+            scheduler.run_daily_scheduler.assert_called_once()
+            scheduler.stop_scheduler.assert_called_once()
+            channels.stop_all.assert_called_once()
+            assert not running.running and not shutdown.exists()
+            assert runtime_access.get_scheduler_manager() is None
+
+    @pytest.mark.no_parallel
     def test_restore_backup_with_config_files_real_behavior(self):
         """Test backup restoration with configuration files."""
         # Create backup with config files
@@ -594,6 +748,15 @@ class TestBackupManagerBehavior:
         assert backup_path is not None
         assert os.path.exists(backup_path)
         assert "auto_test_operation_" in os.path.basename(backup_path)
+
+    def test_same_second_safe_operations_keep_both_backups(self):
+        """Back-to-back operations must neither overwrite nor block each other."""
+        with patch("core.backup_manager.now_timestamp_filename", return_value="20261216_120000"):
+            assert perform_safe_operation(lambda: True)
+            assert perform_safe_operation(lambda: True)
+        archives = list(Path(self.backup_dir).glob("auto_safe_operation_*.mhmenc"))
+        assert len(archives) == 2
+        assert all(self.backup_manager.validate_backup(str(path))[0] for path in archives)
 
     def test_validate_system_state_real_behavior(self):
         """Test system state validation."""

@@ -151,3 +151,29 @@ test('missing enrollment route shows recovery guidance and keeps the request dis
   assert.equal(view.start.disabled, false);
   assert.equal(view.phone.dataset.unavailable, 'false');
  });
+
+test('refresh preserves pending LINK instructions without granting consent for another number', async () => {
+  const view = await screen({available: true, eligible: true, connected: true, phone: '+15555550101'});
+  assert.equal(view.consent.checked, false);
+  view.phone.value = '+15555550102';
+  view.consent.checked = true;
+  await view.start.listeners.click();
+  await view.box.children.at(-1).listeners.click();
+  assert.match(view.status.textContent, /LINK a{32}/);
+  view.phone.value = '+15555550103';
+  view.phone.listeners.input();
+  assert.equal(view.verify.hidden, true);
+  assert.equal(view.consent.checked, false);
+  assert.doesNotMatch(view.status.textContent, /LINK/);
+  await view.box.children.at(-1).listeners.click();
+  assert.equal(view.consent.checked, false);
+});
+
+test('disconnect clears pending verification and requires fresh consent', async () => {
+  const view = await screen({available: true, eligible: true, connected: true, phone: '+15555550101'});
+  view.consent.checked = true;
+  await view.start.listeners.click();
+  await view.box.children[5].listeners.click();
+  assert.equal(view.verify.hidden, true);
+  assert.equal(view.consent.checked, false);
+});

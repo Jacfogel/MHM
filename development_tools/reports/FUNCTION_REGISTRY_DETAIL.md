@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-16 13:04:52
+> **Last Generated**: 2026-12-16 22:48:41
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -15,16 +15,16 @@
 ## Overview
 
 ### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
-- **Files Scanned**: 337
-- **Functions Found**: 3418
-- **Methods Found**: 1762
-- **Classes Found**: 305
-- **Total Items**: 5180
-- **Functions Documented**: 3046
-- **Methods Documented**: 1568
-- **Classes Documented**: 232
-- **Total Documented**: 4614
-- **Template-Generated**: 86
+- **Files Scanned**: 339
+- **Functions Found**: 3436
+- **Methods Found**: 1767
+- **Classes Found**: 306
+- **Total Items**: 5203
+- **Functions Documented**: 3064
+- **Methods Documented**: 1573
+- **Classes Documented**: 233
+- **Total Documented**: 4637
+- **Template-Generated**: 88
 - **Last Updated**: 2026-12-16
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
@@ -45,7 +45,7 @@ Core system utilities, configuration, error handling, and data management functi
 ### **Communication Functions** (960)
 Bot implementations, channel management, and communication utilities.
 
-### **User Interface Functions** (571)
+### **User Interface Functions** (579)
 UI dialogs, widgets, and user interaction functions.
 
 ### **User Management Functions** (30)
@@ -7116,6 +7116,13 @@ priority/due-date logic and scheduled at a random time within that period.
 **Functions:**
 - [OK] `existing_phone_states()` - Open existing stores without creating disabled channels' databases.
 
+#### `storage/pilot_activity.py`
+**Functions:**
+- [OK] `_account_counts(root, start, middle, end)` - Read existing feature records without invoking first-use initialization.
+- [OK] `_read_object(path)` - Treat missing feature history as empty and surface unreadable data.
+- [OK] `_timing_bucket(sample, start, end)` - Classify one recorded occurrence by original host-local due time.
+- [OK] `pilot_activity(user_ids)` - Count unique accounts across consecutive seven-day windows without exposing IDs.
+
 #### `storage/runtime_state_storage.py`
 **Functions:**
 - [OK] `_fresh_default(default_data)` - Return an independent default dict for callers that mutate loaded state.
@@ -7139,6 +7146,7 @@ for tests and callers that isolate a specific file.
 - [OK] `begin_delivery_attempt(self, user_id)` - Persist uncertainty before the provider call, including across restart.
 - [OK] `begin_enrollment(self, phone, owner)` - Issue a short-lived random connection secret without sending an SMS.
 - [OK] `bind_enrollment(self, user_id, phone, token, owner)` - Atomically consume a proof and bind one phone to one consenting account.
+- [OK] `change_sms_pause(confirm)` - Ask for authorization without a write lock and reject stale resume decisions.
 - [OK] `claim(self, sid, user_id)` - Claim an ID once, committing any STOP/START change with its receipt.
 - [OK] `cleanup_retention(self)` - Expire terminal delivery details while retaining IDs that prevent replay.
 - [OK] `clear_context(self, phone, kind, task_id)` - Remove only the prompt context whose completion was confirmed.
@@ -7156,8 +7164,12 @@ for tests and callers that isolate a specific file.
 - [OK] `record_outbound(self, sid, status, error, user_id)` - Record provider acceptance without overwriting an earlier status callback.
 - [OK] `set_outbound_paused(self, paused)` - Block new submissions in this channel database without touching consent.
 - [OK] `set_stopped(self, phone, stopped)` - Persist the recipient opt-out state before further messages are allowed.
+- [OK] `sms_daily_activity(path)` - Summarize the previous 14 complete local days without persisting analytics.
+- [OK] `sms_operator_snapshot(path)` - Read retained totals without initializing, migrating or pruning SMS state.
+- [OK] `sms_recovery_snapshot()` - Build a paused, consent-free database in memory from one committed read.
 - [OK] `stopped(self, phone)` - Return the durable opt-out flag; propagate storage failures to block sending.
 - [OK] `update_status(self, sid, status, error)` - Apply a known delivery state without regressing a terminal status.
+- [OK] `valid_sms_recovery_snapshot(payload)` - Reject corrupt snapshots and any image capable of restoring active consent.
 - [OK] `verify_enrollment(self, phone, token)` - Accept proof only from a signature-validated incoming phone number.
 **Classes:**
 - [OK] `SmsState` - Durable claim-before-mutation receipts; a crash never replays a command.
@@ -7192,6 +7204,7 @@ for tests and callers that isolate a specific file.
 **Functions:**
 - [OK] `_backup_dir(backup_dir)` - Return the backup directory path, creating it if needed.
 - [OK] `_delete_user_completely_locked(user_id, create_backup, backup_dir, index_file)` - Completely remove all traces of a user from the system with validation.
+- [OK] `backup_inventory()` - Count local backup artifacts without creating directories or decrypting data.
 - [OK] `backup_user_data(user_id, include_messages, backup_dir)` - Create a complete backup of user's data with validation.
 
 Returns:
@@ -7859,8 +7872,12 @@ Returns:
 - [OK] `_build_all_users_summary(self, user_ids)` - Build the plain-text all-users summary body.
 - [OK] `_build_system_health_report(self)` - Build the system health report text.
 - [OK] `_configuration_values(self)` - Return display-ready configuration values for the validation dialog.
+- [OK] `_control_sms(self, parent, report, service_manager, create_communication_manager)` - Confirm a specific operation and refresh status without clearing pilot inputs.
 - [OK] `_discord_health_lines(self, create_communication_manager)` - Return Discord connectivity health lines.
+- [OK] `_installation_lines(self)` - Separate local configuration and artifact counts from readiness checks.
 - [OK] `_load_attr(module_name, attr_name)` - Load a project attribute through the UI lazy dependency boundary.
+- [OK] `_sms_health_lines(self)` - Show only aggregate local state, including unattributed inbound work.
+- [OK] `confirm(totals)` - Use the current database state to offer only the applicable action.
 - [OK] `force_clean_cache(self, parent)` - Force cache cleanup regardless of schedule.
 - [OK] `manage_ai_controls(self, parent)` - Open installation-wide AI controls without a selected account.
 - [OK] `open_process_watcher(self, parent)` - Open the process watcher dialog.
@@ -7876,7 +7893,10 @@ Returns:
   - [OK] `AdminActions._build_all_users_summary(self, user_ids)` - Build the plain-text all-users summary body.
   - [OK] `AdminActions._build_system_health_report(self)` - Build the system health report text.
   - [OK] `AdminActions._configuration_values(self)` - Return display-ready configuration values for the validation dialog.
+  - [OK] `AdminActions._control_sms(self, parent, report, service_manager, create_communication_manager)` - Confirm a specific operation and refresh status without clearing pilot inputs.
   - [OK] `AdminActions._discord_health_lines(self, create_communication_manager)` - Return Discord connectivity health lines.
+  - [OK] `AdminActions._installation_lines(self)` - Separate local configuration and artifact counts from readiness checks.
+  - [OK] `AdminActions._sms_health_lines(self)` - Show only aggregate local state, including unattributed inbound work.
   - [OK] `AdminActions.force_clean_cache(self, parent)` - Force cache cleanup regardless of schedule.
   - [OK] `AdminActions.manage_ai_controls(self, parent)` - Open installation-wide AI controls without a selected account.
   - [OK] `AdminActions.open_process_watcher(self, parent)` - Open the process watcher dialog.
@@ -8656,6 +8676,17 @@ Returns:
 - [OK] `collect_period_data_from_widgets(widget_list, category)` - Collect period data from PeriodRowWidget-like objects.
 - [OK] `load_period_widgets_for_category(layout, user_id, category, parent_widget, widget_list, delete_callback)` - Load and display period widgets for a specific category.
 - [OK] `remove_period_row_from_layout(row_widget, layout, period_widgets, deleted_periods, guard_fn)` - Remove a period row from layout and list, storing data for undo.
+
+#### `ui/pilot_scorecard.py`
+**Functions:**
+- [OK] `__init__(self)` - Special Python method
+- [OK] `activity_report()` - Present installation-level observations without treating them as launch evidence.
+- [OK] `recalculate(self, _value)` - Compare exact counts before rounding the displayed percentage.
+- [OK] `sms_activity_view()` - Show daily local activity without collecting a second analytics dataset.
+**Classes:**
+- [OK] `PilotScorecard` - Compare one observation period with the proposed M3 targets.
+  - [OK] `PilotScorecard.__init__(self)` - Special Python method
+  - [OK] `PilotScorecard.recalculate(self, _value)` - Compare exact counts before rounding the displayed percentage.
 
 #### `ui/request_actions.py`
 **Functions:**

@@ -41,7 +41,7 @@ exercise, provider configuration, or operational recovery is implied.
 
 ### 1.1. M2 live operational checklist
 
-**Last reviewed:** 2026-12-13. **Status:** OPEN - awaiting recruitment. No participants have been recruited. M2 requires a new participant
+**Last reviewed:** 2026-12-16. **Status:** OPEN - awaiting recruitment. No participants have been recorded. M2 requires a new participant
 to finish setup and receive a useful message without developer intervention.
 Record redacted evidence here and omit participant message content, personal
 identifiers, secrets, and full phone numbers.
@@ -60,6 +60,9 @@ provider screenshots or test reports outside this source tree.
 
 | Date | Gate/scenario | Result and evidence reference | Operator |
 |---|---|---|---|
+| 2026-12-16 | Restored service and onboarding rehearsal | Two isolated service instances discovered restored accounts, entered the request loop and shut down via a flag. Provider, gateway and scheduler workers were mocked. Discord tests covered duplicate submission, timeout and feature-specific guidance. SMS form tests covered changing numbers and retaining pending verification through refresh. No live participant evidence. | Repository validation |
+| 2026-12-16 | Offline SMS recovery | Staged a pre-STOP encrypted backup in a new directory. Live STOP persisted. The staged copy rejected duplicate commands and an old START, blocked submissions and retained an uncertain attempt. Replacement-host and live provider reconciliation remain open. | Repository validation |
+| 2026-12-16 | Reassigned SMS number | An isolated restart after disconnect and fresh verification kept STOP in force, cleared the old task context and kept the previous receipt with its original account. Live recovery remains open. | Repository validation |
 | 2026-12-01 | M2 readiness status | Project owner confirmed no live exercises have occurred and they are the sole project operator; no pilot/provider/support evidence submitted. Operational gates remain open; backup/support gate blocked pending a named backup and published support coverage. | Project owner |
 | 2026-12-02 | Local rehearsal baseline (not live gate evidence) | Owner identified their PC as the current environment and confirmed the latest commit is a good baseline; repository HEAD verified as `28791bc7`. This does not establish a live deployment, participant exercise, or provider configuration. | Project owner |
 | 2026-12-02 | Discord isolated onboarding and check-in (partial evidence only) | Owner selected Discord and authorized the configured OpenAI API for normal MHM requests. The isolated preflight initially reported zero users, channels `discord,website`, and `website_gateway=False`; email was disabled. The bot came online; `/start` displayed Create a New Account and Link to Existing Account controls. Discord confirmed account creation and linking. The owner then shared a 40060 `Interaction has already been acknowledged` error from the create-account button; button routing was changed to a single global interaction route and automated messages now default to enabled for future accounts. After restart, `/help` returned the command list. `/checkin` initially returned "No check-in questions are enabled" because the new account had no saved choices; the owner later completed a check-in using the resource-defined default questions. `checkin status` returned a dated record, confirming the result was saved. A first-use missing `checkins.json` error was also observed; reads now return an empty v2 collection for this expected case. This owner-run interaction does not satisfy the unaided participant gate. | Project owner |
@@ -212,6 +215,27 @@ Dates below are relative planning ranges for one primary developer with product/
 
 #### Phase 3 Run an invitation pilot
 
+**Admin > System Health Check > Pilot activity** compares the previous two
+seven-day windows across all accounts. It reports saved check-ins, retained
+task completions, returning accounts and timed task reminder outcomes. Timing
+starts with newly recorded deadlines. An occurrence counts once after retries.
+Missing jobs, deleted records and reminders outside this task dispatcher are
+absent. Verify provider handoff and cohort membership separately before using
+the M3 targets. No participant activity is inferred from outbound sends.
+
+The desktop SMS history tab reconstructs daily recipient, attempt and linked
+receipt counts for the prior 14 complete local days. Use it for operational
+review only. It lacks scheduled due times, segment counts and cohort membership.
+The backup inventory does not validate SMS recovery images. Desktop SMS
+pause and resume controls affect only the configured local database.
+Before replacement-host recovery, follow the [backup guide](BACKUP_GUIDE.md).
+
+In the desktop manager, open **Admin > System Health Check > Pilot scorecard**.
+Enter aggregate counts from one observation window and costs in cents. Record
+the dates, inputs and results separately before closing. The calculator does
+not retain observations. The adjacent SMS snapshot covers all retained records
+and cannot establish a cohort's handoff timing, isolation or unaided setup.
+
 **Priority P1 * At least two weeks of observation * Product owner and operations.** Begin with 3 to 5 trusted, consenting adults using Discord or eligible paid SMS. Review the initial group's experience before expanding to 10 to 25. Observe activation, useful task completion, reminder timeliness, quiet-hour correctness, support minutes, AI usage, segments, and recurring costs. Interview users about value and willingness to pay.
 
 **Milestone M3:** Proposed pilot targets are at least 80% unaided setup completion and 95% of eligible reminders handed to providers within two minutes of schedule. Track handset delivery separately. Require zero observed cross-user disclosures or duplicate state-changing actions, all uncertain sends visible, and reconciled transport estimates within 10% of provider charges. Any isolation incident pauses enrollment for investigation; an incident-free pilot does not establish absolute security.
@@ -310,7 +334,8 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 - [x] Run isolated restore drill: 55 files restored and verified in a temporary destination, then the destination was removed.
 
-- [ ] Exercise application startup and service recovery from the isolated restored data.
+- [x] Rehearse restored account discovery and two backend service start, request and shutdown cycles with external workers mocked.
+- [ ] Verify restored application startup with the actual scheduler, channel workers and gateway in an isolated deployment.
 
 **M1 evidence and closure (updated 2026-12-03):** The owner reports the full
 audit now passes. The targeted M1 isolation/recovery batch (234 tests) and

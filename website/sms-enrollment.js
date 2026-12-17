@@ -29,7 +29,23 @@ window.MHMSms = {
     box.append(reviewList);
     for (const button of [start, verify, disconnect]) button.className = 'button button-small';
     status.className = 'form-status';
-    let token = ''; let pendingPhone = '';
+    let token = ''; let pendingPhone = ''; let pendingSender = '';
+    function clearCode() {
+      token = ''; pendingPhone = ''; pendingSender = ''; verify.hidden = true;
+    }
+    function showCode() {
+      status.textContent = `From this phone, text LINK ${token} to ${pendingSender}. Then select verify. The code expires in 15 minutes.`;
+      verify.hidden = false;
+    }
+    // A change of number needs its own consent, even if the old one is connected.
+    phone.addEventListener('input', () => {
+      if (pendingPhone && window.MHMPhoneInput.normalize(phone.value) === pendingPhone) return;
+      consent.checked = false;
+      if (token) {
+        clearCode();
+        status.textContent = 'The phone changed. Request a new connection code.';
+      }
+    });
     function setPhoneControlsAvailable(available) {
       for (const control of [phone, consent]) {
         control.disabled = !available;
@@ -55,9 +71,12 @@ window.MHMSms = {
         const number = window.MHMPhoneInput.validate(phone);
         if (!consent.checked) throw new Error('Please confirm your consent before requesting a connection code.');
         const result = await api({action: 'start', phone: number, consent: consent.checked});
-        token = result.token; pendingPhone = phone.value;
-        status.textContent = `From this phone, text LINK ${token} to ${result.sender}. Then select verify. The code expires in 15 minutes.`;
-        verify.hidden = false;
+        if (window.MHMPhoneInput.normalize(phone.value) !== number || !consent.checked) {
+          clearCode();
+          throw new Error('Your details changed. Confirm the phone and consent, then request a new code.');
+        }
+        token = result.token; pendingPhone = number; pendingSender = result.sender;
+        showCode();
       } catch (error) { status.className = 'form-status is-error'; status.textContent = error.message; }
       finally { start.disabled = false; }
     });
@@ -69,7 +88,7 @@ window.MHMSms = {
         if (number !== pendingPhone) throw new Error('The phone changed. Request a new connection code.');
         if (!consent.checked) throw new Error('Please confirm your consent before connecting this phone.');
         await api({action: 'connect', phone: number, consent: consent.checked, token});
-        token = ''; verify.hidden = true; disconnect.hidden = false;
+        clearCode(); disconnect.hidden = false;
         status.textContent = 'Phone connected. Choose SMS delivery and save to use it.';
         onState({connected: true, eligible: true});
       } catch (error) { status.className = 'form-status is-error'; status.textContent = error.message; }
@@ -80,6 +99,7 @@ window.MHMSms = {
       status.className = 'form-status';
       try {
         await api({action: 'disconnect'});
+        clearCode(); consent.checked = false;
         status.textContent = 'SMS disconnected. Choose another delivery channel and save to resume reminders.';
         disconnect.hidden = true; onState({connected: false});
       } catch (error) { status.className = 'form-status is-error'; status.textContent = error.message; }
@@ -89,7 +109,6 @@ window.MHMSms = {
       try {
         const info = await api();
         if (!phone.value) phone.value = info.phone || '';
-        consent.checked = Boolean(info.connected);
         disconnect.hidden = !info.connected;
         setPhoneControlsAvailable(Boolean(info.available && info.eligible));
         start.disabled = !info.available || !info.eligible;
@@ -99,7 +118,12 @@ window.MHMSms = {
         status.textContent = !info.eligible ? 'SMS requires an active paid SMS plan. Trial accounts can use Email or Discord.'
           : !info.available ? 'SMS is not configured yet.'
           : info.connected ? 'Your verified phone is connected.' : 'Verify your phone before selecting SMS delivery.';
-        if (info.connected && (!pendingPhone || window.MHMPhoneInput.normalize(info.phone) === pendingPhone)) { token = ''; verify.hidden = true; }
+        if (!info.available || !info.eligible ||
+            (info.connected && window.MHMPhoneInput.normalize(info.phone) === pendingPhone)) {
+          clearCode();
+        } else if (token && window.MHMPhoneInput.normalize(phone.value) === pendingPhone) {
+          showCode();
+        }
         const review = (info.delivery?.unresolved_attempts || 0) + (info.delivery?.inbound_needing_review || 0);
         recovery.textContent = info.stopped ? 'SMS is stopped. Send START from your phone to resume; reconnecting does not clear STOP.' : '';
         if (review) recovery.textContent += ` ${review} delivery or reply record(s) need review. Contact your MHM administrator before repeating a message or requested change. Provider acceptance does not confirm delivery.`;
@@ -133,6 +157,7 @@ window.MHMSms = {
         }
         onState(info);
       } catch (error) {
+        verify.hidden = true;
         recovery.textContent = '';
         reviewList.textContent = '';
         setPhoneControlsAvailable(false);

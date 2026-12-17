@@ -8,6 +8,15 @@
 
 ## Requirements
 
+- Refreshing SMS connection status SHALL NOT grant consent on behalf of the user. A pending LINK instruction SHALL survive refresh while still eligible and awaiting verification for the same number. Changing the number or disconnecting SHALL clear pending verification and require fresh consent.
+
+- Opening desktop controls SHALL NOT create SMS state. An explicit confirmation SHALL be required to pause or resume. A commit by another connection during resume confirmation SHALL leave the operator's resume unapplied. Neither action SHALL reset STOP or replay a command.
+- Encrypted user backups SHALL preserve a paused recovery image when SMS storage exists. Recovery SHALL require an explicit request and a new directory. It SHALL retain duplicate protection and unresolved attempts, suppress known numbers and omit active enrollment, verification challenges and reply contexts. Ordinary restores SHALL NOT overwrite live SMS state.
+
+- Desktop SMS history SHALL group retained attempts by creation day for the previous 14 complete local days. Daily distinct accounts count attempted recipients. Only receipts linked by provider ID contribute to delivered and failed totals. History SHALL reflect subsequent callbacks and deletion without a separate participant dataset.
+
+- Desktop System Health SHALL show a read-only aggregate of local SMS pause state, enrollments, attempts, inbound review and provider receipts. Missing or unreadable state SHALL appear unavailable. Opening the report SHALL NOT initialize SMS storage or expose account or receipt identifiers in the SMS summary.
+
 - Live mode SHALL require explicit enablement, Twilio credentials, a sending number, and an HTTPS origin. Simulation and live mode SHALL be mutually exclusive.
 - SMS SHALL require the $20 CAD/month Discord + SMS tier (`subscription_status=active`, `subscription_plan=phone`, `billing_livemode=true`). The $10 CAD/month Discord tier SHALL NOT grant SMS. The phone tier SHALL include Discord. Trial accounts MAY use Email or Discord. Complimentary, past-due, canceled, and trial accounts SHALL NOT send or invoke SMS business commands. Settings and delivery SHALL both enforce this rule.
 - Website first-run setup and account delivery settings, and desktop channel management SHALL expose SMS with its paid-plan requirement. New accounts can select Email or Discord during the trial; SMS can be connected after an active paid phone-tier subscription is recorded. Selecting SMS SHALL NOT change subscription state.

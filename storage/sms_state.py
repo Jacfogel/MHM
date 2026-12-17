@@ -2,14 +2,234 @@
 
 import sqlite3
 import hashlib
+import os
 import secrets
 from datetime import timedelta
 
 from core.error_handling import DataError, handle_errors
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 
 from storage.runtime_state_storage import get_runtime_state_path
-from core.time_utilities import now_timestamp_full, now_datetime_full, format_timestamp, TIMESTAMP_FULL
+from core.time_utilities import DATE_ONLY, now_timestamp_full, now_datetime_full, format_timestamp, TIMESTAMP_FULL
+
+
+def sms_daily_activity(path=None) -> list[dict[str, int | str]] | None:
+    """Summarize the previous 14 complete local days without persisting analytics."""
+    try:
+        source = get_runtime_state_path(path or "sms_state.sqlite3").resolve()
+        if not source.is_file():
+            return None
+        end = now_datetime_full().replace(hour=0, minute=0, second=0, microsecond=0)
+        start = end - timedelta(days=14)
+        bounds = (format_timestamp(start, TIMESTAMP_FULL), format_timestamp(end, TIMESTAMP_FULL))
+        # Group by submission day even when provider callbacks arrive later.
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=0.25)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""
+                SELECT substr(a.created, 1, 10) AS day,
+                       COUNT(*) AS attempts,
+                       COUNT(DISTINCT a.user_id) AS accounts,
+                       SUM(a.state='accepted') AS accepted,
+                       SUM(a.state='rejected') AS rejected,
+                       SUM(a.state IN ('submitting', 'unconfirmed')) AS unresolved,
+                       COUNT(DISTINCT CASE WHEN o.status='delivered' THEN o.sid END) AS delivered,
+                       COUNT(DISTINCT CASE WHEN o.status IN ('failed','undelivered','canceled')
+                                           THEN o.sid END) AS failed
+                FROM delivery_attempts a
+                LEFT JOIN outbound o ON a.provider_id <> '' AND a.provider_id=o.sid
+                WHERE a.created >= ? AND a.created < ?
+                GROUP BY substr(a.created, 1, 10)
+            """, bounds)
+            by_day = {row["day"]: dict(row) for row in rows}
+        result = []
+        for offset in range(14):
+            day = format_timestamp(start + timedelta(days=offset), DATE_ONLY)
+            result.append(by_day.get(day, {"day": day, "attempts": 0}))
+        return result
+    except (OSError, sqlite3.Error):
+        return None
+
+
+_OPERATOR_TOTALS = """
+SELECT EXISTS(SELECT 1 FROM outbound_pause WHERE id=1) AS paused,
+  (SELECT COUNT(*) FROM enrollments) AS enrolled,
+  (SELECT COUNT(*) FROM inbound WHERE state IN
+    ('processing','needs_review','reply_unconfirmed')) AS inbound_review,
+  (SELECT COUNT(*) FROM outbound WHERE status='delivered') AS delivered,
+  (SELECT COUNT(*) FROM outbound WHERE status IN
+    ('failed','undelivered','canceled')) AS failed,
+  (SELECT COUNT(*) FROM outbound WHERE status NOT IN
+    ('failed','undelivered','canceled','delivered')) AS pending,
+  COUNT(CASE WHEN state='submitting' THEN 1 END) AS submitting,
+  COUNT(CASE WHEN state='unconfirmed' THEN 1 END) AS unconfirmed,
+  COUNT(CASE WHEN state='rejected' THEN 1 END) AS rejected
+FROM delivery_attempts
+"""
+
+
+def sms_operator_snapshot(path=None) -> dict[str, int] | None:
+    """Read retained totals without initializing, migrating or pruning SMS state."""
+    try:
+        source = get_runtime_state_path(path or "sms_state.sqlite3").resolve()
+        if not source.is_file():
+            return None
+        # One statement gives consistent totals even as callbacks arrive.
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=0.25)) as db:
+            db.row_factory = sqlite3.Row
+            return dict(db.execute(_OPERATOR_TOTALS).fetchone())
+    except (OSError, sqlite3.Error):
+        # Never present an inaccessible or outdated database as a clean queue.
+        return None
+
+
+@handle_errors("confirming local SMS control", default_return="unavailable", retry_after_recovery=False)
+def change_sms_pause(confirm) -> str:
+    """Ask for authorization without a write lock and reject stale resume decisions."""
+    source = get_runtime_state_path("sms_state.sqlite3")
+    if source.is_symlink() or not source.is_file():
+        return "unavailable"
+    original = source.stat()
+    # mode=rw will not create a new database if the service directory is wrong.
+    with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=rw", uri=True, timeout=1)) as db:
+        db.row_factory = sqlite3.Row
+        version = db.execute("PRAGMA data_version").fetchone()[0]
+        totals = dict(db.execute(_OPERATOR_TOTALS).fetchone())
+        resuming = bool(totals["paused"])
+        if confirm(totals) is not True:
+            return "canceled"
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            if not os.path.samestat(original, source.stat()):
+                return "unavailable"
+            if resuming:
+                if db.execute("PRAGMA data_version").fetchone()[0] != version:
+                    return "changed"
+                db.execute("DELETE FROM outbound_pause WHERE id=1")
+                return "resumed"
+            # New traffic while confirming an emergency pause must not block it.
+            db.execute("INSERT OR IGNORE INTO outbound_pause VALUES (1, ?)", (now_timestamp_full(),))
+            return "paused"
+
+
+_SMS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS enrollments (
+    phone TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL,
+    consent_at TEXT NOT NULL, verified_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS enrollment_challenges (
+    digest TEXT PRIMARY KEY, phone TEXT NOT NULL, owner TEXT NOT NULL,
+    created TEXT NOT NULL, expires TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS inbound (
+    sid TEXT PRIMARY KEY, state TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS optouts (
+    phone TEXT PRIMARY KEY, stopped INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS suppression_keys (digest TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS outbound (
+    sid TEXT PRIMARY KEY, status TEXT NOT NULL, error TEXT NOT NULL,
+    updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS receipt_owners (
+    sid TEXT NOT NULL, direction TEXT NOT NULL, user_id TEXT NOT NULL,
+    PRIMARY KEY(sid, direction));
+CREATE TABLE IF NOT EXISTS user_phones (
+    user_id TEXT NOT NULL, phone TEXT NOT NULL, PRIMARY KEY(user_id, phone));
+CREATE TABLE IF NOT EXISTS contexts (
+    phone TEXT NOT NULL, kind TEXT NOT NULL, task_id TEXT NOT NULL,
+    PRIMARY KEY(phone, kind, task_id));
+CREATE TABLE IF NOT EXISTS outbound_pause (
+    id INTEGER PRIMARY KEY CHECK (id = 1), paused_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS delivery_attempts (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, state TEXT NOT NULL,
+    provider_id TEXT NOT NULL DEFAULT '', created TEXT NOT NULL,
+    updated TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS delivery_attempts_user_state
+    ON delivery_attempts(user_id, state);
+"""
+
+
+@handle_errors("preparing SMS recovery data", user_friendly=False, re_raise=True, retry_after_recovery=False)
+def sms_recovery_snapshot() -> bytes | None:
+    """Build a paused, consent-free database in memory from one committed read."""
+    source = get_runtime_state_path("sms_state.sqlite3")
+    if source.is_symlink():
+        raise DataError("SMS recovery requires a local database file.")
+    try:
+        source.stat()
+    except FileNotFoundError:
+        return None
+    uri = source.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=3)) as live, closing(
+        sqlite3.connect(":memory:")
+    ) as copy:
+        live.execute("BEGIN")
+        if live.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise DataError("SMS database integrity check failed.")
+        copy.executescript(_SMS_SCHEMA)
+        # Copy only replay protection and recovery records. No challenge, reply
+        # context, active routing, raw phone or previous START authorizes a send.
+        copy.executemany(
+            "INSERT INTO inbound (sid,state,updated) VALUES (?,?,?)",
+            live.execute("SELECT sid,state,updated FROM inbound"),
+        )
+        copy.executemany(
+            "INSERT INTO outbound (sid,status,error,updated) VALUES (?,?,?,?)",
+            live.execute("SELECT sid,status,error,updated FROM outbound"),
+        )
+        copy.executemany(
+            "INSERT INTO receipt_owners (sid,direction,user_id) VALUES (?,?,?)",
+            live.execute("SELECT sid,direction,user_id FROM receipt_owners"),
+        )
+        copy.executemany(
+            "INSERT INTO delivery_attempts (id,user_id,state,provider_id,created,updated) "
+            "VALUES (?,?,?,?,?,?)",
+            live.execute("SELECT id,user_id,state,provider_id,created,updated FROM delivery_attempts"),
+        )
+        copy.executemany(
+            "INSERT INTO suppression_keys (digest) VALUES (?)",
+            live.execute("SELECT digest FROM suppression_keys"),
+        )
+        # Suppress every known number, including those active at snapshot time.
+        # Provider events newer than this backup must be reconciled separately.
+        phones = live.execute("""
+            SELECT phone FROM enrollments UNION SELECT phone FROM optouts
+            UNION SELECT phone FROM user_phones
+        """)
+        copy.executemany(
+            "INSERT OR IGNORE INTO suppression_keys VALUES (?)",
+            ((hashlib.sha256(phone.encode()).hexdigest(),) for (phone,) in phones),
+        )
+        copy.execute("INSERT INTO outbound_pause VALUES (1, ?)", (now_timestamp_full(),))
+        copy.commit()
+        # Reject an unsafe image before the archive is written. Restore still
+        # validates the stored bytes independently.
+        payload = copy.serialize()
+        if not valid_sms_recovery_snapshot(payload):
+            raise DataError("SMS recovery snapshot failed validation.")
+        return payload
+
+
+def valid_sms_recovery_snapshot(payload: bytes) -> bool:
+    """Reject corrupt snapshots and any image capable of restoring active consent."""
+    try:
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.deserialize(payload)
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("PRAGMA query_only=ON")
+            if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                return False
+            with closing(sqlite3.connect(":memory:")) as expected:
+                expected.executescript(_SMS_SCHEMA)
+                schema = "SELECT type,name,sql FROM sqlite_schema ORDER BY type,name"
+                if db.execute(schema).fetchall() != expected.execute(schema).fetchall():
+                    return False
+            return bool(db.execute("""
+                SELECT EXISTS(SELECT 1 FROM outbound_pause WHERE id=1)
+                  AND NOT EXISTS(SELECT 1 FROM enrollments)
+                  AND NOT EXISTS(SELECT 1 FROM enrollment_challenges)
+                  AND NOT EXISTS(SELECT 1 FROM contexts)
+                  AND NOT EXISTS(SELECT 1 FROM user_phones)
+                  AND NOT EXISTS(SELECT 1 FROM optouts)
+            """).fetchone()[0])
+    except (sqlite3.Error, ValueError, MemoryError):
+        return False
 
 
 class SmsState:
@@ -21,38 +241,7 @@ class SmsState:
         self.path = get_runtime_state_path(path or "sms_state.sqlite3")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
-            db.executescript("""
-                CREATE TABLE IF NOT EXISTS enrollments (
-                    phone TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL,
-                    consent_at TEXT NOT NULL, verified_at TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS enrollment_challenges (
-                    digest TEXT PRIMARY KEY, phone TEXT NOT NULL, owner TEXT NOT NULL,
-                    created TEXT NOT NULL, expires TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0);
-                CREATE TABLE IF NOT EXISTS inbound (
-                    sid TEXT PRIMARY KEY, state TEXT NOT NULL, updated TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS optouts (
-                    phone TEXT PRIMARY KEY, stopped INTEGER NOT NULL);
-                CREATE TABLE IF NOT EXISTS suppression_keys (digest TEXT PRIMARY KEY);
-                CREATE TABLE IF NOT EXISTS outbound (
-                    sid TEXT PRIMARY KEY, status TEXT NOT NULL, error TEXT NOT NULL,
-                    updated TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS receipt_owners (
-                    sid TEXT NOT NULL, direction TEXT NOT NULL, user_id TEXT NOT NULL,
-                    PRIMARY KEY(sid, direction));
-                CREATE TABLE IF NOT EXISTS user_phones (
-                    user_id TEXT NOT NULL, phone TEXT NOT NULL, PRIMARY KEY(user_id, phone));
-                CREATE TABLE IF NOT EXISTS contexts (
-                    phone TEXT NOT NULL, kind TEXT NOT NULL, task_id TEXT NOT NULL,
-                    PRIMARY KEY(phone, kind, task_id));
-                CREATE TABLE IF NOT EXISTS outbound_pause (
-                    id INTEGER PRIMARY KEY CHECK (id = 1), paused_at TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS delivery_attempts (
-                    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, state TEXT NOT NULL,
-                    provider_id TEXT NOT NULL DEFAULT '', created TEXT NOT NULL,
-                    updated TEXT NOT NULL);
-                CREATE INDEX IF NOT EXISTS delivery_attempts_user_state
-                    ON delivery_attempts(user_id, state);
-            """)
+            db.executescript(_SMS_SCHEMA)
             db.execute("INSERT OR IGNORE INTO user_phones SELECT user_id, phone FROM enrollments")
 
     @contextmanager

@@ -160,6 +160,13 @@ Where relevant, follow the error-handling and logging patterns described in:
 
 ---
 
+Open **Admin > System Health Check > Pilot activity** to compare the previous
+two complete seven-day periods across local accounts. Selecting the tab
+refreshes the report without creating missing histories. Saved check-ins
+and retained completed tasks count as activity. A returning account has at
+least one of those events in each period. The task reminder sample measures
+scheduler results. Use the separate manual scorecard for observed pilot data.
+
 ### 2.1. Desktop admin AI controls
 
 Open **Admin > AI Controls** without selecting an account. The dialog edits installation-wide global and feature switches, preserves feature selections when AI is off, and can restore environment defaults. Save applies to subsequent model requests in desktop and service processes; Cancel does not write changes, and a failed save keeps the draft open. These controls do not belong in website user settings.

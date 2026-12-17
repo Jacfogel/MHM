@@ -50,6 +50,9 @@ Task reminder delivery SHALL respect task state and reminder scheduling rules be
 
 #### Scenario: Scheduler marks accepted or uncertain dispatch handoff
 
+- Scheduled daily attempts SHALL capture the job deadline before rescheduling. One-time attempts SHALL use the original due time converted to the host clock, including overdue snoozes. A retry SHALL retain the original deadline and replace the previous outcome for that occurrence.
+- Desktop timing SHALL count sent results between zero and 120 seconds after the due time, inclusive. Failed, uncertain, early and late results SHALL NOT count as timely. Skips and attempts without a deadline SHALL be separate. This measures scheduler results only.
+
 - **GIVEN** `scheduler/task_reminders.py` hands a task reminder to the delivery interface  
 - **WHEN** delivery returns `sent` or `unconfirmed`, or raises after the persisted attempt begins
 - **THEN** the scheduler sets `reminder_sent` and `reminder_sent_on` to the user's local date  

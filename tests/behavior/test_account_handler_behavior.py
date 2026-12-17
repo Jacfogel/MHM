@@ -150,6 +150,8 @@ class TestAccountHandlerBehavior:
         features = account_data.get('features', {})
         
         assert features.get('task_management') == 'disabled', "Task management should be disabled"
+        assert "/checkin" in response.message
+        assert "create task" not in response.message
         assert features.get('checkins') == 'enabled', "Check-ins should be enabled"
         assert features.get('automated_messages') == 'enabled', "Automated messages should be enabled"
         assert account_data.get('timezone') == 'America/New_York', "Timezone should be set correctly"

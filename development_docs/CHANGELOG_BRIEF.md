@@ -31,6 +31,12 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-17 - Desktop pilot monitoring, recovery and audit fixes **COMPLETED**
+
+- Added two-week activity and reminder timing, SMS history and controls, backup inventory and a pilot scorecard to System Health.
+- Rehearsed two offline service cycles on restored data and tested SMS recovery and phone reassignment. Clarified Discord setup and prevented SMS refresh from applying consent to another phone.
+- Fixed same-second backup collisions, updated the naming test and categorized pilot data errors. SMS recovery now uses fixed SQL statements and validates recovery images before writing. Live M2 gates remain open.
+
 ### 2026-12-16 - M2 pilot decisions, SMS recovery and audit cleanup **COMPLETED**
 
 - Confirmed Discord and SMS for the private pilot. Recruitment and live provider checks remain open.

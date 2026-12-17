@@ -106,6 +106,17 @@ This guide covers both how the systems work and how to restore from backups.
   - Last `weekly_backup_*` artifact is 7+ days old
 
 **Backup Contents:**
+- Automatic pre-operation backups include a random suffix after the timestamp so repeated operations in one second can retain separate rollback points.
+- Encrypted backups with user data include a separate paused SMS recovery image when the SMS database exists. Configuration-only and per-user backups omit it. An unreadable existing SMS database fails the user backup. Ordinary restores leave the live SMS database untouched.
+- Desktop Admin > System Health Check counts nonempty encrypted files by naming convention and directories with manifests. Empty files are reported separately. This inventory does not decrypt, validate or prove recoverability.
+
+**Offline SMS recovery drill**
+
+1. Leave the replacement service offline. Validate the selected archive with `BackupManager.validate_backup` and create and validate a separate current safety backup before recovery. Preserve the latest authoritative database.
+2. Use `manager.restore_backup_to_path(archive, new_directory, restore_users=False, restore_sms=True)` with string paths and a new, private staging directory. A missing SMS image or an existing directory fails the request. Treat a false result as unusable. The staged SQLite file contains sensitive plaintext and must remain protected.
+3. Check `SmsState(staged_path).outbound_pause_status()` for a pause and outstanding attempts. The copy retains receipt IDs, attribution, delivery attempts and suppression digests. It removes phone routing, challenges and reply contexts and suppresses all known numbers. It cannot contain events after the backup. Do not replace an existing database with this copy.
+4. Reconcile subsequent STOP/START events, account deletions, inbound IDs and uncertain sends with current records and provider history before switching hosts. Never replay uncertain sends. Require fresh verification and consent, including START for suppressed recipients. Keep SMS disabled if records are incomplete. No automatic cutover or provider reconciliation is performed.
+
 - All user data directories (`data/users/{user_id}/`)
 - Non-secret configuration files (`requirements.txt`, `user_index.json`); `.env` credentials are excluded and must be restored from the deployment secret store
 > **Note:** Configuration semantics are canonically defined in [CONFIGURATION_REFERENCE.md](../CONFIGURATION_REFERENCE.md) (source of truth: `.env.example`; loader/validation: `core/config.py`).

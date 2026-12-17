@@ -34,6 +34,15 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-17 - Desktop pilot monitoring, recovery and audit fixes
+
+- **Desktop monitoring.** Added local channel and backup inventory to System Health with warnings for missing or empty backups. The read-only SMS report shows pause status, enrollments, attempts, pending reviews and receipts. Missing or unreadable storage displays as unavailable. Daily SMS history uses retained attempts and linked receipts.
+- **Pilot metrics.** Counted returning accounts from saved check-ins and completed tasks. Measured daily and one-time reminders against their original deadlines, keeping bounded samples and one outcome per retried occurrence. Scheduler results cannot confirm provider handoff. The manual scorecard calculates unaided setup, timely handoff, uncertain-send visibility and invoice variance without saving inputs.
+- **Onboarding.** Discord setup blocks duplicate submissions, updates the private response on timeout or completion and suggests enabled features. SMS setup preserves pending instructions on refresh and clears consent when the number changes or disconnects.
+- **SMS recovery.** Added a paused recovery image to encrypted user backups when SMS state exists. Isolated recovery preserves replay protection and requires fresh consent. Tested an archive predating a STOP, phone reassignment, receipt ownership and opt-out persistence. Desktop pause and resume require confirmation. A concurrent database change cancels a pending resume.
+- **Backup reliability.** Added a unique suffix to prevent same-second collisions. Updated the global manager test to verify the suffix deterministically and isolated safe-operation tests from the shared archive directory. Verified account discovery and service paths after an encrypted restore, then ran two startup, request and shutdown cycles with provider and scheduler workers mocked.
+- **Audit fixes.** Used `DataError` and `FileOperationError` to isolate malformed activity and missing account directories while retaining valid accounts in the report. Replaced interpolated SQL with fixed statements and bound values. Added regression coverage for rejecting unsafe SMS images before archive creation, read-only reporting and scorecard boundaries. Live M2 gates remain open.
+
 ### 2026-12-16 - M2 pilot decisions, SMS recovery and audit cleanup
 
 - **Dec 16** Regenerated the function registry for three SMS storage methods. Typed the billing fixture to accept boolean live-mode flags alongside strings. Normalized the roadmap to ASCII and clarified when participants will receive the support email. Publishing and testing the address remain open.

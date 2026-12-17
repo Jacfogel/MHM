@@ -318,3 +318,27 @@ async def test_authenticated_website_connection_and_trial_rejection(website_gate
     assert state.enrolled_user(PHONE) is None
     assert state.stopped(PHONE)
     change_preferences.assert_not_called()
+
+
+def test_reassigned_phone_keeps_suppression_and_separates_history(enrollment):
+    state, accounts = enrollment
+    accounts["two"] = accounts["one"].copy()
+    proof = begin_sms_enrollment(PHONE, True, "one")
+    assert state.verify_enrollment(PHONE, proof)
+    assert connect_sms("one", PHONE, proof, True, "one")
+    state.add_context(PHONE, "task_reminder", "old-task")
+    state.record_outbound("old-receipt", "delivered", user_id="one")
+    state.set_stopped(PHONE, True)
+    state.disconnect_enrollment("one")
+
+    with pytest.raises(ValidationError):
+        connect_sms("two", PHONE, proof, True, "two")
+    fresh = begin_sms_enrollment(PHONE, True, "two")
+    assert state.verify_enrollment(PHONE, fresh)
+    assert connect_sms("two", PHONE, fresh, True, "two")
+    reopened = SmsState(state.path)
+    assert reopened.enrolled_user(PHONE) == "two"
+    assert reopened.stopped(PHONE)
+    assert reopened.contexts(PHONE) == []
+    assert "old-receipt" not in str(reopened.export_user("two"))
+    assert "old-receipt" in str(reopened.export_user("one"))

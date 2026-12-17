@@ -155,17 +155,18 @@ class AccountManagementHandler(InteractionHandler):
                     f"Created new MHM account: {new_user_id} (channel: {channel_type})"
                 )
 
+                next_steps = []
+                if checkins_enabled:
+                    next_steps.append("- Use `/checkin` for your first check-in.")
+                if tasks_enabled:
+                    next_steps.append("- Send `create task Take a walk` to try a task.")
+                next_steps.append("- Use `/help` to explore commands or `/profile` to review settings.")
                 return InteractionResponse(
-                    f"✅ **Account created successfully!**\n\n"
+                    f"**Account created successfully!**\n\n"
                     f"MHM will call you **{display_name}**.\n"
                     f"Your account ID is `{new_user_id}`.\n"
                     f"Your account is now linked to your {channel_type} account.\n\n"
-                    f"You can now use commands like:\n"
-                    f"• `/help` - See all available commands\n"
-                    f"• `/profile` - View your profile\n"
-                    f"• `create task [description]` - Create a new task\n"
-                    f"• `show my tasks` - View your tasks\n\n"
-                    f"Welcome to MHM! 🚀",
+                    + "\n".join(next_steps),
                     completed=True,
                     rich_data={
                         "type": "account_created",

@@ -33,6 +33,28 @@ def _backup_dir(backup_dir: str | None = None) -> str:
     return dest
 
 
+def backup_inventory() -> dict[str, int] | None:
+    """Count local backup artifacts without creating directories or decrypting data."""
+    counts = {"full": 0, "user": 0, "directories": 0, "empty": 0}
+    try:
+        for entry in Path(get_backups_dir()).iterdir():
+            if entry.is_symlink():
+                continue
+            if entry.is_dir() and (entry / "manifest.json").is_file():
+                counts["directories"] += 1
+            elif entry.is_file():
+                if entry.suffix == ".mhmenc":
+                    kind = "full"
+                elif entry.name.startswith("user_backup_") and entry.name.endswith(".zip.enc"):
+                    kind = "user"
+                else:
+                    continue
+                counts[kind if entry.stat().st_size else "empty"] += 1
+        return counts
+    except OSError:
+        return None
+
+
 # not_duplicate: user_data_manager_api
 @handle_errors("backing up user data", default_return="")
 def backup_user_data(

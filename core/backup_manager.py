@@ -317,6 +317,13 @@ class BackupManager:
             if include_users:
                 user_root = Path(core.config.USER_INFO_DIR_PATH)
                 files_added += add_tree(archive, user_root, "users")
+                from storage.sms_state import sms_recovery_snapshot
+
+                sms_image = sms_recovery_snapshot()
+                includes["sms_recovery"] = sms_image is not None
+                if sms_image is not None:
+                    archive.writestr("recovery/sms_state.sqlite3", sms_image)
+                    files_added += 1
 
             if include_config:
                 for name in ("requirements.txt", "user_index.json"):
@@ -913,11 +920,13 @@ class BackupManager:
         destination: str,
         restore_users: bool = True,
         restore_config: bool = False,
+        *,
+        restore_sms: bool = False,
     ) -> bool:
         """
         Restore backup contents into an isolated destination path.
 
-        This API is non-destructive to active runtime data directories.
+        SMS recovery is opt-in and requires a new isolated destination.
         """
         if not backup_path or not isinstance(backup_path, str):
             logger.error(f"Invalid backup_path: {backup_path}")
@@ -942,9 +951,28 @@ class BackupManager:
 
         restore_temp: tempfile.TemporaryDirectory | None = None
         destination_path = Path(destination).resolve()
-        destination_path.mkdir(parents=True, exist_ok=True)
+        if not isinstance(restore_sms, bool):
+            return False
+        if restore_sms:
+            # Never replace a live database or reuse an existing staging tree.
+            if destination_path.exists() or destination_path == Path(core.config.BASE_DATA_DIR).resolve():
+                return False
+            from storage.sms_state import valid_sms_recovery_snapshot
 
-        extracted_total = 0
+            with zipfile.ZipFile(io.BytesIO(decrypt_backup_payload(Path(backup_path).read_bytes()))) as archive:
+                member = "recovery/sms_state.sqlite3"
+                if member not in archive.namelist():
+                    return False
+                image = archive.read(member)
+                if not valid_sms_recovery_snapshot(image):
+                    return False
+            destination_path.mkdir(parents=True, exist_ok=False)
+            with (destination_path / "sms_state.sqlite3").open("xb") as output:
+                output.write(image)
+        else:
+            destination_path.mkdir(parents=True, exist_ok=True)
+
+        extracted_total = int(restore_sms)
         backup_obj = Path(backup_path)
         try:
             if backup_obj.is_file() and backup_obj.suffix == ".mhmenc":
@@ -1104,6 +1132,15 @@ class BackupManager:
                     errors.append("Manifest missing backup name")
                 if manifest.get("format") != "fernet-encrypted-zip-v1":
                     errors.append("Manifest has an unsupported encrypted backup format")
+                sms_member = "recovery/sms_state.sqlite3"
+                declared = manifest.get("includes", {}).get("sms_recovery", False)
+                if archive.namelist().count(sms_member) != int(bool(declared)):
+                    errors.append("SMS recovery manifest mismatch")
+                elif declared:
+                    from storage.sms_state import valid_sms_recovery_snapshot
+
+                    if not valid_sms_recovery_snapshot(archive.read(sms_member)):
+                        errors.append("Invalid or unpaused SMS recovery snapshot")
 
                 for info in archive.infolist():
                     name = info.filename
@@ -1148,7 +1185,7 @@ class BackupManager:
             payload = decrypt_backup_payload(Path(backup_path).read_bytes())
             with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
                 for info in archive.infolist():
-                    if info.is_dir():
+                    if info.is_dir() or info.filename == "recovery/sms_state.sqlite3":
                         continue
                     member = PurePosixPath(info.filename)
                     target = destination.joinpath(*member.parts).resolve()
@@ -1208,7 +1245,8 @@ def create_automatic_backup(operation_name: str = "automatic") -> str | None:
         Path to the backup file, or None if failed
     """
     timestamp = now_timestamp_filename()
-    backup_name = f"auto_{operation_name}_{timestamp}"
+    # Two operations may share a clock second. Preserve both rollback points.
+    backup_name = f"auto_{operation_name}_{timestamp}_{uuid.uuid4().hex[:8]}"
 
     logger.info(f"Creating automatic backup: {backup_name}")
     return backup_manager.create_backup(backup_name)

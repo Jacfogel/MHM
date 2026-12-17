@@ -26,8 +26,8 @@ def _interaction():
 
 async def test_feature_selection_defaults_and_timeout():
     view = flow.FeatureSelectionView("Julie", "discord-1")
-    message = SimpleNamespace(edit=AsyncMock())
-    setattr(view, "message", message)  # noqa: B010 - Discord attaches this dynamically.
+    interaction = _interaction()
+    view.setup_interaction = interaction
 
     assert view.tasks_enabled is True
     assert view.checkins_enabled is True
@@ -38,7 +38,8 @@ async def test_feature_selection_defaults_and_timeout():
     await view.on_timeout()
 
     assert all(getattr(item, "disabled", False) for item in view.children)
-    message.edit.assert_awaited_once_with(view=view)
+    interaction.edit_original_response.assert_awaited_once()
+    assert "/start" in interaction.edit_original_response.await_args.kwargs["content"]
 
 
 @pytest.mark.parametrize(
@@ -81,7 +82,14 @@ async def test_create_account_button_submits_selected_features(monkeypatch):
     assert command.intent == "create_account"
     assert command.entities["tasks_enabled"] is False
     assert command.entities["messages_enabled"] is True
-    interaction.message.edit.assert_awaited_once()
+    interaction.edit_original_response.assert_awaited_once()
+    summary = interaction.edit_original_response.await_args.kwargs["content"]
+    assert "Task management: Off" in summary
+    assert "Check-ins: On" in summary and "Automated messages: On" in summary
+    duplicate = _interaction()
+    await flow.CreateAccountButton(parent).callback(duplicate)
+    handle.assert_called_once()
+    duplicate.response.send_message.assert_awaited_once()
 
 
 async def test_create_account_button_keeps_failed_result_visible(monkeypatch):
@@ -101,13 +109,13 @@ async def test_create_account_button_keeps_failed_result_visible(monkeypatch):
     interaction.followup.send.assert_awaited_once_with(
         "Could not create", ephemeral=True
     )
-    interaction.message.edit.assert_not_awaited()
+    assert "/start" in interaction.edit_original_response.await_args.kwargs["content"]
 
 
 async def test_create_account_button_tolerates_result_message_edit_failure(monkeypatch):
     parent = flow.FeatureSelectionView("Julie", "discord-1")
     interaction = _interaction()
-    interaction.message.edit.side_effect = RuntimeError("message was deleted")
+    interaction.edit_original_response.side_effect = RuntimeError("message was deleted")
     monkeypatch.setattr(
         flow._account_handler,
         "handle",
@@ -117,7 +125,7 @@ async def test_create_account_button_tolerates_result_message_edit_failure(monke
     await flow.CreateAccountButton(parent).callback(interaction)
 
     interaction.followup.send.assert_awaited_once_with("Created", ephemeral=True)
-    interaction.message.edit.assert_awaited_once()
+    interaction.edit_original_response.assert_awaited_once()
 
 
 async def test_creation_flow_rejects_non_discord_interaction(monkeypatch):

@@ -133,6 +133,8 @@ class FeatureSelectionView(discord.ui.View):
         super().__init__(timeout=timeout)
         self.preferred_name = preferred_name
         self.discord_user_id = discord_user_id
+        self.submitted = False
+        self.setup_interaction: discord.Interaction | None = None
         self.tasks_enabled = True  # Default
         self.checkins_enabled = True  # Default
         self.messages_enabled = True  # Default
@@ -150,15 +152,20 @@ class FeatureSelectionView(discord.ui.View):
     )
     async def on_timeout(self):
         """Handle view timeout."""
+        if self.submitted:
+            return
         for item in self.children:
             # Mark all items as disabled for future interactions; tolerate items
             # without a "disabled" attribute for compatibility with Discord stubs.
             if hasattr(item, "disabled"):
                 setattr(item, "disabled", True)  # noqa: B010
-        message = getattr(self, "message", None)
-        if message is not None:
-            with contextlib.suppress(Exception):
-                await message.edit(view=self)
+        if self.setup_interaction is not None:
+            with contextlib.suppress(discord.HTTPException):
+                await self.setup_interaction.edit_original_response(
+                    content="Setup expired. Use `/start` to continue. No account was created by this form.",
+                    view=self,
+                )
+
 
 
 class TaskFeatureSelect(discord.ui.Select):
@@ -345,12 +352,23 @@ class CreateAccountButton(discord.ui.Button):
     )
     async def callback(self, interaction: discord.Interaction):
         """Create the account with selected features."""
+        # A second click can arrive while Discord is acknowledging the first.
+        if self.parent_view.submitted:
+            await interaction.response.send_message(
+                "Setup was already submitted. Check `/start` before trying again.", ephemeral=True
+            )
+            return
+        self.parent_view.submitted = True
+        try:
+            await interaction.response.defer()
+        except Exception:
+            # No account operation has begun. The next click can safely retry.
+            self.parent_view.submitted = False
+            raise
         # Disable all items to prevent double-submission
         for item in self.parent_view.children:
             if hasattr(item, "disabled"):
                 setattr(item, "disabled", True)  # noqa: B010
-
-        await interaction.response.defer()
 
         # Create account with selected features
         parsed_command = ParsedCommand(
@@ -372,34 +390,25 @@ class CreateAccountButton(discord.ui.Button):
             self.parent_view.discord_user_id, parsed_command
         )
 
-        # Update the message with the result
-        await interaction.followup.send(response.message, ephemeral=True)
-
+        self.parent_view.stop()
         if response.completed:
-            logger.info(
-                f"Created new MHM account for Discord user {self.parent_view.discord_user_id}: {self.parent_view.preferred_name}"
+            summary = (
+                "**Account created successfully!**\n"
+                f"Task management: {'On' if self.parent_view.tasks_enabled else 'Off'}\n"
+                f"Check-ins: {'On' if self.parent_view.checkins_enabled else 'Off'}\n"
+                f"Automated messages: {'On' if self.parent_view.messages_enabled else 'Off'}\n"
+                f"Time zone: {self.parent_view.timezone}"
             )
-            # Update the original message to show it's complete (gracefully handle failures)
-            try:
-                if interaction.message:
-                    await interaction.message.edit(
-                        content=f"✅ **Account created successfully!**\n\n"
-                        f"Preferred name: `{self.parent_view.preferred_name}`\n"
-                        f"Features enabled:\n"
-                        f"• Task Management: {'✅' if self.parent_view.tasks_enabled else '❌'}\n"
-                        f"• Check-ins: {'✅' if self.parent_view.checkins_enabled else '❌'}\n"
-                        f"• Automated Messages: {'✅' if self.parent_view.messages_enabled else '❌'}\n"
-                        f"• Timezone: {self.parent_view.timezone}",
-                        view=None,  # Remove the view
-                    )
-            except Exception as e:
-                logger.debug(f"Could not update original message: {e}")
         else:
-            logger.warning(
-                "Account creation incomplete for Discord user",
-                discord_user_id=str(self.parent_view.discord_user_id),
-                response_length=len(response.message),
-            )
+            summary = "Setup was not confirmed. Use `/start` to check your account before trying again."
+            logger.warning("Discord account creation was not confirmed")
+
+        # Ephemeral setup messages require the interaction response edit API.
+        try:
+            await interaction.edit_original_response(content=summary, view=None)
+        except Exception as exc:
+            logger.debug(f"Could not update setup message: {type(exc).__name__}")
+        await interaction.followup.send(response.message, ephemeral=True)
 
 
 @handle_errors("starting account creation flow", default_return=None)
@@ -464,10 +473,13 @@ async def start_account_creation_flow(
                 return
 
             # Preferred names are display-only and do not need to be unique.
+            view = FeatureSelectionView(preferred_name, discord_user_id)
+            view.setup_interaction = modal_interaction
             await modal_interaction.response.send_message(
-                f"✅ MHM will call you **{preferred_name}**.\n\n"
-                "Now select which features you'd like to enable:",
-                view=FeatureSelectionView(preferred_name, discord_user_id),
+                f"MHM will call you **{preferred_name}**.\n\n"
+                "All three features are on by default. Review your time zone and change "
+                "any settings below, then select **Create Account** within five minutes.",
+                view=view,
                 ephemeral=True,
             )
 

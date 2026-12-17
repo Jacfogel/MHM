@@ -1250,7 +1250,10 @@ class SchedulerManager:
             )
 
     @handle_errors("handling task reminder")
-    def handle_task_reminder(self, user_id, task_identifier, retry_attempts=3, retry_delay=30):
+    def handle_task_reminder(
+        self, user_id, task_identifier, retry_attempts=3, retry_delay=30,
+        *, scheduled_for=None,
+    ):
         """
         Handles sending task reminders with retries.
 
@@ -1258,7 +1261,8 @@ class SchedulerManager:
         ``get_task_by_id`` resolves). Scheduled jobs must pass ``task_identifier=``.
         """
         scheduler_task_reminders.handle_task_reminder(
-            self, user_id, task_identifier, retry_attempts, retry_delay
+            self, user_id, task_identifier, retry_attempts, retry_delay,
+            scheduled_for=scheduled_for() if callable(scheduled_for) else scheduled_for,
         )
 
     @handle_errors("setting wake timer")

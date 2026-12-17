@@ -396,7 +396,7 @@ Current cache files found:
         health_window = QDialog(parent)
         health_window.setWindowTitle("System Health Check")
         health_window.setModal(True)
-        health_window.resize(500, 400)
+        health_window.resize(680, 540)
 
         layout = QVBoxLayout(health_window)
 
@@ -406,20 +406,79 @@ Current cache files found:
 
         text_widget = QTextEdit()
         text_widget.setReadOnly(True)
-        layout.addWidget(text_widget)
-
         text_widget.setPlainText(
             self._build_system_health_report(
                 service_manager=service_manager,
                 create_communication_manager=create_communication_manager,
             )
         )
+        from ui.pilot_scorecard import PilotScorecard, activity_report, sms_activity_view
 
+        tabs = QTabWidget(health_window)
+        tabs.addTab(text_widget, "System and SMS")
+        tabs.addTab(sms_activity_view(), "SMS history")
+        activity = QTextEdit()
+        activity.setReadOnly(True)
+        activity_index = tabs.addTab(activity, "Pilot activity")
+        # Read histories only when the operator requests this tab.
+        tabs.currentChanged.connect(
+            lambda index: activity.setPlainText(activity_report())
+            if index == activity_index else None
+        )
+        tabs.addTab(PilotScorecard(), "Pilot scorecard")
+        layout.addWidget(tabs)
+
+        controls = QPushButton("Pause or resume local SMS...")
+        controls.clicked.connect(
+            lambda: self._control_sms(health_window, text_widget, service_manager, create_communication_manager)
+        )
+        layout.addWidget(controls)
         close_button = QPushButton("Close")
         close_button.clicked.connect(health_window.accept)
         layout.addWidget(close_button)
 
         health_window.exec()
+
+    @handle_errors("opening local SMS controls", default_return=None)
+    def _control_sms(self, parent, report, service_manager, create_communication_manager):
+        """Confirm a specific operation and refresh status without clearing pilot inputs."""
+        from storage.sms_state import change_sms_pause
+
+        def confirm(totals):
+            """Use the current database state to offer only the applicable action."""
+            # error_handling_exclude: change_sms_pause aborts the operation on callback failure.
+            question = (
+                "Resume outbound SMS? Confirm you reconciled provider history, consent, "
+                "pending sends and overdue reminders. No automatic replay will occur."
+                if totals["paused"] else
+                "Pause outbound SMS? Already admitted sends may complete. "
+                "Consent and delivery callbacks will remain active."
+            )
+            details = (
+                f"Submitting: {totals['submitting']}   Unconfirmed: {totals['unconfirmed']}\n"
+                f"Inbound processing or review: {totals['inbound_review']}"
+            )
+            return QMessageBox.question(
+                parent, "Local SMS only", f"{question}\n\n{details}",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            ) == QMessageBox.StandardButton.Yes
+
+        outcome = change_sms_pause(confirm)
+        if outcome == "canceled":
+            return
+        report.setPlainText(self._build_system_health_report(
+            service_manager=service_manager, create_communication_manager=create_communication_manager,
+        ))
+        if outcome in {"paused", "resumed"}:
+            QMessageBox.information(parent, "Local SMS", f"Local SMS submissions {outcome}.")
+        else:
+            message = (
+                "SMS activity changed during confirmation. Review current status before resuming."
+                if outcome == "changed" else
+                "Could not confirm SMS status. Check the local database before continuing."
+            )
+            QMessageBox.warning(parent, "Local SMS", message)
 
     @handle_errors(
         "building system health report",
@@ -448,6 +507,8 @@ Current cache files found:
 
         user_ids = get_all_user_ids()
         lines.append(f"[OK] Total Users: {len(user_ids)}")
+        lines.extend(self._installation_lines())
+        lines.extend(self._sms_health_lines())
 
         base_data_dir = _load_attr("core.config", "BASE_DATA_DIR")
         user_info_dir_path = _load_attr("core.config", "USER_INFO_DIR_PATH")
@@ -475,6 +536,50 @@ Current cache files found:
         lines.append("")
         lines.append("Health check complete.")
         return "\n".join(lines) + "\n"
+
+    @handle_errors("checking installation inventory", default_return=["[WARN] Inventory unavailable."])
+    def _installation_lines(self) -> list[str]:
+        """Separate local configuration and artifact counts from readiness checks."""
+        from core import config
+        from storage.user_data_backup import backup_inventory
+
+        channels = ", ".join(config.get_available_channels()) or "unavailable"
+        lines = [f"Configured channels (local only): {channels}"]
+        if config.SMS_SIMULATION_ENABLED:
+            lines.append("[INFO] SMS simulation is enabled.")
+        lines.append("[INFO] SMS recovery is separate and starts paused. Reconcile consent and pending sends.")
+        counts = backup_inventory()
+        if counts is None:
+            return [*lines, "[WARN] Backup directory missing or unreadable."]
+        lines.append(
+            f"Backup files (unverified): {counts['full']} encrypted full, "
+            f"{counts['user']} encrypted per-user, {counts['directories']} manifest directories"
+        )
+        if not counts["full"]:
+            lines.append("[WARN] No nonempty encrypted full backup found.")
+        if counts["empty"]:
+            lines.append(f"[WARN] Empty backup files: {counts['empty']}")
+        return lines
+
+    @handle_errors("reading SMS operator totals", default_return=["[WARN] SMS status unavailable."])
+    def _sms_health_lines(self) -> list[str]:
+        """Show only aggregate local state, including unattributed inbound work."""
+        from storage.sms_state import sms_operator_snapshot
+
+        data = sms_operator_snapshot()
+        if data is None:
+            return ["[INFO] SMS status unavailable. Check the data directory and SMS database."]
+        pause = "PAUSED" if data["paused"] else "not paused"
+        lines = [
+            "", f"SMS · Local submissions {pause} · {data['enrolled']} enrolled",
+            "Retained records across all accounts. Provider connectivity is unverified.",
+            f"Attempts · Submitting {data['submitting']} · Unconfirmed {data['unconfirmed']} · Rejected {data['rejected']}",
+            f"Receipts · Delivered {data['delivered']} · Failed or canceled {data['failed']} · Other or pending {data['pending']}",
+            f"Inbound processing or review · {data['inbound_review']}",
+        ]
+        if data["submitting"] or data["unconfirmed"] or data["inbound_review"]:
+            lines.append("[REVIEW] Check provider history before retrying. See SMS_GUIDE.md section 3.1.")
+        return [*lines, ""]
 
     @handle_errors(
         "checking Discord health for admin report",
