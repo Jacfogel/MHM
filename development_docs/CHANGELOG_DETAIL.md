@@ -34,6 +34,12 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-18 - M2 release review and support email
+
+- Recorded the owner’s two-way email test and added contact details to the pilot invitation and website source. Publication remains pending.
+
+- Recorded 163 passing tests at `6383863b` and the stopped headless service. Local Twilio settings require isolation before the Discord-only exercise. All six live gates still need evidence.
+
 ### 2026-12-17 - Desktop pilot monitoring, recovery and audit fixes
 
 - **Desktop monitoring.** Added local channel and backup inventory to System Health with warnings for missing or empty backups. The read-only SMS report shows pause status, enrollments, attempts, pending reviews and receipts. Missing or unreadable storage displays as unavailable. Daily SMS history uses retained attempts and linked receipts.

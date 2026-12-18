@@ -31,6 +31,12 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-18 - M2 release review and support email
+
+- Recorded the owner’s two-way email test and added contact details to the pilot invitation and website source. Publication remains pending.
+
+- Rechecked all six live gates. All remain open after 163 focused tests passed.
+
 ### 2026-12-17 - Desktop pilot monitoring, recovery and audit fixes **COMPLETED**
 
 - Added two-week activity and reminder timing, SMS history and controls, backup inventory and a pilot scorecard to System Health.

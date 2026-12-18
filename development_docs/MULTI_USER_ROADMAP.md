@@ -41,7 +41,7 @@ exercise, provider configuration, or operational recovery is implied.
 
 ### 1.1. M2 live operational checklist
 
-**Last reviewed:** 2026-12-16. **Status:** OPEN - awaiting recruitment. No participants have been recorded. M2 requires a new participant
+**Last reviewed:** 2026-12-18. **Status:** OPEN - support publication, provider controls and recruitment pending. No participants have been recorded. M2 requires a new participant
 to finish setup and receive a useful message without developer intervention.
 Record redacted evidence here and omit participant message content, personal
 identifiers, secrets, and full phone numbers.
@@ -51,7 +51,7 @@ identifiers, secrets, and full phone numbers.
 | Unaided setup and first useful message | **OPEN** | Date; channel; deployment/version; observer; setup steps completed without help; whether the first task, check-in, or reminder was useful; failures and recovery. Use an adult participant within the approved Canada/US scope. |
 | Active channel/provider configuration | **OPEN** | Provider; sender type; permitted destination; consent and entitlement state; signed inbound callback; delivery receipt; STOP/START test for phone messaging; destination-specific pricing source and review date. WhatsApp remains disabled and is not an M2 dependency. |
 | Restart and delivery/auth/billing recovery | **OPEN - isolated drills passed** | Exercise restart, provider timeout, duplicate and out-of-order events, expired codes, STOP, late payment update, cancellation, downgrade, and uncertain-send recovery in the intended deployment and provider environment. Record environment, dated result, visible user/operator recovery, and proof that uncertain sends were not replayed automatically. Reference isolated results separately. |
-| Participant support | **OPEN - support email pending** | The owner accepts sole operation and downtime risk for the private pilot. Publish and test a support email with a 48-hour response target. No guaranteed uptime or continuous monitoring. |
+| Participant support | **OPEN - two-way email tested, publication pending** | The owner accepts sole operation and downtime risk for the private pilot. Publish and test a support email with a 48-hour response target. No guaranteed uptime or continuous monitoring. |
 | Provider budget controls and review | **BLOCKED - provider settings not evidenced** | The owner reviews combined spending weekly against CAD 50 per month. Enable alerts wherever available. For each active provider: configured threshold or explicit alert-only/no-hard-cap status; alert recipients; review owner and cadence; dated provider-console evidence; alert response procedure. Review Canadian and US SMS separately if both are enabled. |
 | Manual pause and uncertain-send reconciliation | **OPEN - provider exercise pending** | The persistent local SMS-only pause, emergency service stop, reconciliation and controlled resume are documented in [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md#31-operator-pause-and-uncertain-send-recovery). Still record the exact outbound pause control for each active provider/deployment and exercise pause, no-new-send verification, attempt/provider reconciliation, and controlled resume. Recipient STOP is an opt-out, not a substitute for a global pause. |
 
@@ -77,6 +77,8 @@ provider screenshots or test reports outside this source tree.
 | 2026-12-13 | Local SMS pause and recovery | Separate Python processes exercised the documented PowerShell pause, status and resume against a temporary database. A new attempt was blocked while paused and admitted after resume. Signed fixtures covered interrupted LINK, consent and status callbacks, delayed commands and an in-flight timeout. Six independent database connections tested concurrent updates. 97 checks passed, excluding four socket-dependent cases. | Isolated rehearsal |
 | 2026-12-13 | Read-only configuration check | Working tree based on `7192a3c0`. Discord and OpenAI credentials present. Website gateway and Twilio enabled, simulation off, HTTPS callback configured. Stripe key has a live prefix, phone price and webhook secret present. WhatsApp disabled. No secrets recorded. This does not establish service state, provider access, delivery, checkout availability or budget settings. | Local configuration |
 | 2026-12-13 | Owner decisions | Discord and SMS remain in scope. Start with 3 to 5 trusted adults before expanding to 10 to 25. Sole operation accepted for the pilot. Email support and weekly budget review approved. No participants recruited, no live gates passed by this decision. | Project owner |
+| 2026-12-18 | Participant support | Owner confirmed incoming delivery through Cloudflare and a successful Gmail reply via SMTP2GO as support@mhm.jacfogel.com. Homepage and invitation prepared locally. Verify publication before enrollment. | Project owner |
+| 2026-12-18 | Release recheck at `6383863b` | 163 focused tests passed with isolated fixtures, including signed HTTP, website enrollment, billing, Discord account flow, pilot monitoring and backup helpers. Headless service stopped. Local settings enable the website gateway and Twilio with simulation off. Stripe has a restricted live key prefix. Use isolated settings for Discord rehearsal. No new live evidence. | Repository validation |
 
 **Closure rule:** M2 is **CLOSED** only when every live gate has dated passing
 evidence or the product owner explicitly removes it from scope, and M1 has been
@@ -133,8 +135,8 @@ cannot establish SMS readiness.
 > You can stop at any time. I only need feedback on how it worked, so please
 > keep your personal messages private.
 >
-> I run MHM on my own. Service interruptions are possible. I'll share the
-> support email before you enroll. I aim to reply within 48 hours.
+> I run MHM on my own. Service interruptions are possible. For help, email
+> support@mhm.jacfogel.com without private health details. I aim to reply within 48 hours.
 > MHM isn't monitored continuously and can't provide emergency help.
 
 ## 2. Roadmap
