@@ -86,10 +86,10 @@ class ChannelManagementDialog(QDialog):
                     self.channel_widget.ui.checkBox_whatsapp_consent.setChecked(wa_connected)
                     if not wa_allowed:
                         self.channel_widget.ui.label_whatsapp_status.setText("WhatsApp requires its own active $20 CAD/month plan.")
-                    self.channel_widget.ui.radioButton_SMS.setEnabled(channel_allowed(account, "sms"))
+                    self.channel_widget.ui.radioButton_SMS.setEnabled(channel_allowed(account, "sms", user_id=self.user_id))
                     self.channel_widget.ui.radioButton_Email.setEnabled(channel_allowed(account, "email"))
-                    self.channel_widget.ui.button_sms_connect.setEnabled(channel_allowed(account, "sms"))
-                    self.channel_widget.ui.button_sms_verify.setEnabled(channel_allowed(account, "sms"))
+                    self.channel_widget.ui.button_sms_connect.setEnabled(channel_allowed(account, "sms", user_id=self.user_id))
+                    self.channel_widget.ui.button_sms_verify.setEnabled(channel_allowed(account, "sms", user_id=self.user_id))
                     from core.sms_enrollment import sms_user_for_phone
                     self.channel_widget.ui.button_sms_disconnect.setEnabled(
                         sms_user_for_phone(account.get("phone", ""), require_paid=False) == self.user_id
@@ -97,7 +97,7 @@ class ChannelManagementDialog(QDialog):
                     self.channel_widget.ui.checkBox_sms_consent.setChecked(
                         self.channel_widget.ui.button_sms_disconnect.isEnabled()
                     )
-                    if not channel_allowed(account, "sms"):
+                    if not channel_allowed(account, "sms", user_id=self.user_id):
                         self.channel_widget.ui.label_sms_status.setText("SMS requires an active paid Discord + SMS plan. Trial accounts can use Email or Discord.")
 
 
@@ -148,7 +148,7 @@ class ChannelManagementDialog(QDialog):
         contact_info = self.channel_widget.get_all_contact_info()
 
         from core.channel_access import channel_allowed
-        if not channel_allowed(account, (channel or "").lower()):
+        if not channel_allowed(account, (channel or "").lower(), user_id=self.user_id):
             QMessageBox.warning(self, "Channel unavailable", "Email and Discord are available. SMS and WhatsApp each require their matching active paid plan.")
             return None
 

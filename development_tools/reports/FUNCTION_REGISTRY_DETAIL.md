@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-16 22:48:41
+> **Last Generated**: 2026-12-18 17:56:20
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -16,16 +16,16 @@
 
 ### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
 - **Files Scanned**: 339
-- **Functions Found**: 3436
-- **Methods Found**: 1767
+- **Functions Found**: 3437
+- **Methods Found**: 1768
 - **Classes Found**: 306
-- **Total Items**: 5203
-- **Functions Documented**: 3064
-- **Methods Documented**: 1573
+- **Total Items**: 5205
+- **Functions Documented**: 3065
+- **Methods Documented**: 1574
 - **Classes Documented**: 233
-- **Total Documented**: 4637
+- **Total Documented**: 4639
 - **Template-Generated**: 88
-- **Last Updated**: 2026-12-16
+- **Last Updated**: 2026-12-18
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
 
@@ -39,7 +39,7 @@
 
 ## Function Categories
 
-### **Core System Functions** (738)
+### **Core System Functions** (739)
 Core system utilities, configuration, error handling, and data management functions.
 
 ### **Communication Functions** (960)
@@ -4208,7 +4208,7 @@ This is separate from production data cleanup.
 
 #### `core/channel_access.py`
 **Functions:**
-- [OK] `channel_allowed(account, channel)` - Email and Discord are available; phone channels require live-paid plans.
+- [OK] `channel_allowed(account, channel)` - Apply plan rules using the trusted account lookup ID for owner SMS.
 - [OK] `delivery_channel_allowed(user_id, channel)` - Apply account rules to both synchronous and asynchronous send entry points.
 
 #### `core/chat_interactions_document.py`
@@ -5873,6 +5873,7 @@ Returns None if path resolution fails (caller treats as no users dir).
 **Functions:**
 - [OK] `__init__(self, accounts, test_mailer, mailer, origin, proxy_secret, clock, local, challenges, sessions, limits, verification_lock, settings_lock, health_lock, discord_link_lock, oauth_link_lock, billing_lock, discord_states, oauth_states, health_connecting, discord_identity, oauth_identity, billing)` - Remember the account store and in-memory session state for this process.
 - [OK] `_account_features(account)` - Return the feature-flag map from an account envelope or nested document.
+- [OK] `_apply_billing_event(self, event_type, event_id, payload, subscription_id)` - Apply one current snapshot without reviving an obsolete subscription.
 - [OK] `_billing_subscription_id(self, event_type, payload)` - Return the Subscription identifier carried by a supported snapshot event.
 - [OK] `_billing_target(self, event_type, payload, subscription)` - Resolve a signed Stripe event to exactly one canonical MHM account.
 - [OK] `_feature_enabled(features, key)` - True when a support feature is stored as enabled.
@@ -5966,6 +5967,7 @@ Session, challenge, and rate-limit state live here and are discarded when
 the process stops. ``create_web_app`` builds this object and registers
 its methods as routes.
   - [OK] `WebGateway.__init__(self, accounts, test_mailer, mailer, origin, proxy_secret, clock, local, challenges, sessions, limits, verification_lock, settings_lock, health_lock, discord_link_lock, oauth_link_lock, billing_lock, discord_states, oauth_states, health_connecting, discord_identity, oauth_identity, billing)` - Remember the account store and in-memory session state for this process.
+  - [OK] `WebGateway._apply_billing_event(self, event_type, event_id, payload, subscription_id)` - Apply one current snapshot without reviving an obsolete subscription.
   - [OK] `WebGateway._billing_subscription_id(self, event_type, payload)` - Return the Subscription identifier carried by a supported snapshot event.
   - [OK] `WebGateway._billing_target(self, event_type, payload, subscription)` - Resolve a signed Stripe event to exactly one canonical MHM account.
   - [OK] `WebGateway._oauth_create_account(self, provider, identity, pending)` - Recheck identity ownership and create an account while the caller holds the link lock.

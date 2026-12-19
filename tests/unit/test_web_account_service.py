@@ -693,6 +693,21 @@ async def test_codes_expire_and_lock_after_five_wrong_attempts(gateway):
     assert (await verify(client, fresh_token, sent[-1][1])).status == 200
 
 
+async def test_expiry_boundary_and_single_use_replacement_code(gateway):
+    client, _, sent, now = gateway
+    old = (await (await request_code(client)).json())["challenge"]
+    first_code = sent[-1][1]
+    now[0] += web_account_service.CODE_TTL
+    expired = await verify(client, old, first_code)
+    assert expired.status == 401
+    assert "request a new" in (await expired.text()).lower()
+    assert (await client.get("/api/account")).status == 401
+    fresh = (await (await request_code(client)).json())["challenge"]
+    assert (await verify(client, old, first_code)).status == 401
+    assert (await verify(client, fresh, sent[-1][1])).status == 200
+    assert (await verify(client, fresh, sent[-1][1])).status == 401
+
+
 async def test_suspension_revokes_existing_session(gateway):
     client, accounts, sent, _ = gateway
     token = (await (await request_code(client)).json())["challenge"]

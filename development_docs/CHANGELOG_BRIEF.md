@@ -31,11 +31,13 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
-### 2026-12-18 - M2 release review and support email
+### 2026-12-18 - M2 release review, support email and owner SMS
 
-- Recorded the owner’s two-way email test and added contact details to the pilot invitation and website source. Publication remains pending.
+- Added optional SMS access for one configured active complimentary owner. Enrollment, STOP and pause checks still apply.
 
-- Rechecked all six live gates. All remain open after 163 focused tests passed.
+- Recorded the owner's two-way email test and added contact details to the pilot invitation and website source. Verified the live notice and closed the participant support gate.
+
+- Rechecked all six live gates. Four remain open after owner acceptance of spending controls. Fixed late Stripe events overwriting newer subscriptions or cancellations. Verified OpenAI enforcement and Twilio balance alerts. Added a US$10 monthly Twilio spending alert. All 163 focused tests passed. Verified live SMS pause and resume. Only the fresh command received a reply.
 
 ### 2026-12-17 - Desktop pilot monitoring, recovery and audit fixes **COMPLETED**
 

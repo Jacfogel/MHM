@@ -52,6 +52,33 @@ def test_sms_requires_phone_tier_even_when_paid(plan, allowed):
     assert channel_allowed({"subscription_status": "active", "subscription_plan": plan, "billing_livemode": True}, "discord")
 
 
+def test_comped_sms_owner_is_explicit_and_revocable(enrollment, monkeypatch):
+    from core.channel_access import delivery_channel_allowed
+
+    state, accounts = enrollment
+    account = accounts["one"]
+    account.update(subscription_status="comped", subscription_plan="", billing_livemode=False)
+    monkeypatch.setattr("core.get_user_data", lambda *_: {"account": account})
+    monkeypatch.setattr("core.config.SMS_OWNER_USER_ID", "")
+    assert not delivery_channel_allowed("one", "sms")
+    monkeypatch.setattr("core.config.SMS_OWNER_USER_ID", "one")
+    assert not channel_allowed(account, "sms")
+    assert not delivery_channel_allowed("two", "sms")
+    assert not delivery_channel_allowed("one", "whatsapp")
+    assert delivery_channel_allowed("one", "sms")
+    assert not sms_user_for_phone(PHONE)
+    token = begin_sms_enrollment(PHONE, True, "one")
+    assert state.verify_enrollment(PHONE, token)
+    assert connect_sms("one", PHONE, token, True, "one")
+    assert sms_user_for_phone(PHONE) == "one"
+    for status in ("trialing", "past_due", "canceled", ""):
+        assert not channel_allowed(dict(account, subscription_status=status), "sms", user_id="one")
+    assert not channel_allowed(dict(account, account_status="inactive"), "sms", user_id="one")
+    monkeypatch.setattr("core.config.SMS_OWNER_USER_ID", "two")
+    assert not sms_user_for_phone(PHONE)
+    assert not delivery_channel_allowed("one", "sms")
+
+
 def test_test_mode_subscription_cannot_unlock_real_sms():
     assert not channel_allowed({"subscription_status": "active", "subscription_plan": "phone", "billing_livemode": False}, "sms")
 

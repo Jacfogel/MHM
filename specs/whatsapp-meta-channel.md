@@ -5,11 +5,11 @@
 > **Implementation**: `communication/communication_channels/whatsapp/`, `core/whatsapp_enrollment.py`, `core/web_whatsapp.py`, `storage/whatsapp_state.py`, `core/channel_access.py`, `core/billing.py`
 > **Automated tests**: `tests/behavior/test_whatsapp.py`
 
-## Purpose
+## 1. Purpose
 
 Provide WhatsApp delivery and replies directly through Meta, with its own $20 CAD/month plan.
 
-## Requirements
+## 2. Requirements
 
 - WhatsApp SHALL be disabled by default and require operator credentials, a versioned Graph API, and a signed webhook. No Twilio calls SHALL be made.
 - WhatsApp SHALL require an active, live-paid `whatsapp` subscription. SMS and Discord plans SHALL NOT grant WhatsApp; WhatsApp SHALL NOT grant SMS. Trials may use Email or Discord but remain ineligible for WhatsApp.
@@ -23,7 +23,7 @@ Provide WhatsApp delivery and replies directly through Meta, with its own $20 CA
 - Provider acceptance SHALL be distinct from delivery. Network/server failures SHALL return unconfirmed with no automatic resend. Callbacks SHALL NOT regress delivery status.
 - Website setup/account delivery and desktop Channel Settings SHALL offer separate WhatsApp connection, selection, and disconnection. Disconnecting SHALL revoke enrollment and pending messages while retaining receipt/opt-out history.
 
-### Requirement: Paid delivery during website setup
+### 2.1. Requirement: Paid delivery during website setup
 
 - Delivery SHALL offer horizontal channel cards with Email selected by default and Discord highlighted as Recommended. Connection and subscription controls SHALL appear on the subsequent Connect step for Discord, SMS, or WhatsApp; Email SHALL proceed directly to feature setup.
 - Feature-specific setup progress steps SHALL remain hidden until Features is reached. SMS or WhatsApp selection SHALL omit the Free trial step from progress and the setup flow; Email and Discord SHALL show a 30-day free trial note.
@@ -31,7 +31,7 @@ Provide WhatsApp delivery and replies directly through Meta, with its own $20 CA
 - Selecting an unpaid phone channel SHALL offer its matching subscription with an explicit immediate $20 CAD/month charge. Checkout SHALL return to the selected setup channel without completing setup. Verification and live-paid access SHALL remain required before saving phone delivery.
 - A missing enrollment route SHALL show recovery guidance and a refresh action rather than raw server errors. Setup transitions SHALL preserve unavailable enrollment controls.
 
-## Manual test checklist
+## 3. Manual test checklist
 
 - Configure Meta credentials and public webhook; verify challenge and a signed event.
 - Connect from the recipient phone, choose WhatsApp, and send a test message.
@@ -39,7 +39,7 @@ Provide WhatsApp delivery and replies directly through Meta, with its own $20 CA
 - After the conversation window expires, confirm the approved notification and OPEN delivery.
 - Verify plan switching disables the former channel without deleting user data.
 
-## Related documentation
+## 4. Related documentation
 
 - [WhatsApp setup](../communication/communication_channels/whatsapp/WHATSAPP_GUIDE.md)
 - [Communication architecture](../communication/COMMUNICATION_GUIDE.md)

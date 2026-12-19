@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from email.message import EmailMessage
 from pathlib import Path
+from weakref import WeakValueDictionary
 from urllib.parse import urlencode, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -709,6 +710,8 @@ class WebGateway:
         self.discord_link_lock = discord_link_lock
         self.oauth_link_lock = oauth_link_lock
         self.billing_lock = billing_lock
+        # Only in-flight subscriptions need a lock. Unrelated provider reads can overlap.
+        self.subscription_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self.discord_states = discord_states
         self.oauth_states = oauth_states
         self.health_connecting = health_connecting
@@ -1447,16 +1450,25 @@ class WebGateway:
         if not subscription_id:
             logger.warning(f"Stripe event {event_type} did not include a subscription")
             return web.json_response({"received": True})
-        try:
-            subscription = await self.billing.retrieve_subscription(subscription_id)
-        except StripeAPIError as exc:
-            logger.error(
-                f"Stripe subscription reconciliation failed: {type(exc).__name__}"
-            )
-            raise web.HTTPServiceUnavailable(
-                text="Billing state could not be reconciled. Stripe will retry this event."
-            ) from None
+        # Serialize the provider read as well as the write for each subscription.
+        # Otherwise an older active snapshot can finish after a cancellation.
+        async with self.subscription_locks.setdefault(subscription_id, asyncio.Lock()):
+            try:
+                return await self._apply_billing_event(event_type, event_id, payload, subscription_id)
+            except StripeAPIError as exc:
+                logger.error(
+                    f"Stripe subscription reconciliation failed: {type(exc).__name__}"
+                )
+                raise web.HTTPServiceUnavailable(
+                    text="Billing state could not be reconciled. Stripe will retry this event."
+                ) from None
 
+    # ERROR_HANDLING_EXCLUDE: billing_webhook maps provider errors to retryable responses.
+    async def _apply_billing_event(self, event_type, event_id, payload, subscription_id):
+        """Apply one current snapshot without reviving an obsolete subscription."""
+        subscription = await self.billing.retrieve_subscription(subscription_id)
+        if subscription.get("id") != subscription_id:
+            raise StripeAPIError("Unexpected subscription reference")
         async with self.billing_lock:
             target = await self._billing_target(event_type, payload, subscription)
             if not target:
@@ -1470,6 +1482,23 @@ class WebGateway:
             ]
             if event_id in processed:
                 return web.json_response({"received": True, "duplicate": True})
+            saved_id = current.get("stripe_subscription_id")
+            if saved_id and saved_id != subscription_id:
+                # Event timestamps describe notifications, not subscription order.
+                # Recheck the saved subscription only when identities differ.
+                saved = await self.billing.retrieve_subscription(saved_id)
+                old_time, new_time = saved.get("created"), subscription.get("created")
+                if (
+                    saved.get("id") != saved_id
+                    or not saved.get("customer")
+                    or saved["customer"] != subscription.get("customer")
+                    or type(old_time) is not int
+                    or type(new_time) is not int
+                    or old_time == new_time
+                ):
+                    raise StripeAPIError("Cannot establish subscription order")
+                if new_time < old_time:
+                    return web.json_response({"received": True, "superseded": True})
             updates = self._reconciled_billing_update(current, subscription)
             updates["billing_processed_event_ids"] = [
                 *processed[-(MAX_BILLING_EVENT_IDS - 1) :],

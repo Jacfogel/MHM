@@ -34,11 +34,16 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
-### 2026-12-18 - M2 release review and support email
+### 2026-12-18 - M2 release review, support email and owner SMS
 
-- Recorded the owner’s two-way email test and added contact details to the pilot invitation and website source. Publication remains pending.
+- Reproduced two Stripe event ordering failures. Serialized subscription refreshes through persistence and checked replacement subscriptions against Stripe before applying older events. Ambiguous ordering and failed reads or writes leave events retryable. Added cancellation, downgrade, duplicate notification, code expiry and Twilio timeout tests including a reopened SMS database. The focused suite passed 164 tests with 34 warnings using simulated providers.
 
-- Recorded 163 passing tests at `6383863b` and the stopped headless service. Local Twilio settings require isolation before the Discord-only exercise. All six live gates still need evidence.
+- Added optional SMS access for one configured active complimentary owner. Enrollment, STOP and pause checks still apply. Desktop, website and delivery use the trusted account ID without changing billing.
+
+- Recorded the owner's two-way email test and added contact details to the pilot invitation and website source. Verified the live 48-hour reply target and closed the participant support gate.
+
+- Recorded 163 passing tests at `6383863b` and the stopped headless service. Local Twilio settings require isolation before the Discord-only exercise. Four live gates still need evidence after owner acceptance of spending controls. Verified the enforced $10 OpenAI organization limit and owner alerts at 50% and 80%. Twilio auto-recharge is off with a US$5 low-balance alert for owners and a new US$10 monthly total spending alert verified against the account owner.
+- Reviewed Canadian and US SMS rates and checked pause persistence and resume on the stopped deployment. One historical Twilio delivery remains unmatched. Ten isolated recovery tests passed. After restart, matched both live owner SMS events to Twilio and verified one delivered reply. Discord recovered from a connection error. During the live pause, MHM held one owner command without sending. After review and resume, a fresh command produced one delivered reply without replay.
 
 ### 2026-12-17 - Desktop pilot monitoring, recovery and audit fixes
 

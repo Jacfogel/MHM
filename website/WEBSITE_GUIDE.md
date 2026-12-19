@@ -51,7 +51,7 @@ accounts' records are never included.
 Retrying a successful phone connection after a lost response reports its saved
 state without changing consent timestamps; current account/plan checks still run.
 
-## Visual check-in answers
+## 1. Visual check-in answers
 
 The check-in page displays every remaining question in the selected check-in on
 one page. Answer cards use compact spacing and 84px minimum height; desktop
@@ -80,7 +80,7 @@ Manual verification: use desktop/phone layouts and keyboard navigation to select
 revise, clear, and submit multiple answers. Check sleep periods, blank skips,
 completion, cancellation, disabled states, stale forms, and network-failure recovery.
 
-## 1. Local preview
+## 2. Local preview
 
 From the project root, with `.venv` activated:
 
@@ -198,7 +198,7 @@ The scheduler restores saved snoozes and reminders for skipped occurrences
 on startup and checks for missing jobs every five minutes. If a saved reminder
 became due while the service was down, it can be delivered late after recovery.
 
-## 2. Cloudflare Workers deployment
+## 3. Cloudflare Workers deployment
 
 Build command: leave blank (static HTML/CSS/JS)
 Deploy command: `npx wrangler deploy`
@@ -234,7 +234,16 @@ Customer Portal so subscribers can update payment details and cancel. The option
 `BILLING_GRACE_PERIOD_DAYS` defaults to 3. Existing accounts without billing fields
 are treated as complimentary accounts; new accounts get the trial explicitly.
 
-### 2.1. Live-mode cutover and rollback
+The single gateway serializes Stripe reads and writes for each subscription.
+A scheduled cancellation keeps the current plan until Stripe changes its status.
+When subscription IDs differ, the gateway compares the creation times of both
+Stripe subscriptions for the same customer. It acknowledges older subscriptions
+without changing access. Missing or tied creation times, conflicting customers,
+lookup failures and failed writes return HTTP 503 without marking the event processed.
+For persistent failures, check both subscriptions and the account mapping in Stripe
+before retrying. Never grant a plan from the invoice notification alone.
+
+### 3.1. Live-mode cutover and rollback
 
 Do the live cutover as one controlled change. Never mix test-mode and live-mode
 Stripe objects.
@@ -299,7 +308,7 @@ Logout asks before discarding unsaved settings, then ends the session and return
 to login. Canceling leaves the session and drafts intact. Expired sessions also
 return to login; request failures allow retrying logout.
 
-## 3. Files
+## 4. Files
 - `index.html` - page content
 - `privacy.html`, `terms.html`, `data.html` - privacy policy, terms of use, and download/deletion steps
 - `styles.css` - layout and visual design
@@ -322,7 +331,7 @@ return to login; request failures allow retrying logout.
 - `../core/web_user_settings.py` - validated settings and shared-data persistence
 - `../core/web_gateway_runtime.py` - background service gateway lifecycle
 
-## 4. Verification
+## 5. Verification
 
 Node.js 20 or newer is required for the browser-side tests. The standard
 `run_tests.py` suite and `audit --full` execute these tests through pytest; use
@@ -338,7 +347,7 @@ node --test $websiteJavaScriptTests
 Tests inject isolated account and email adapters; they do not send real email or
 write to production accounts.
 
-## 5. Subscription tiers and entitlements
+## 6. Subscription tiers and entitlements
 
 Trials last 30 days and can deliver through Email or Discord. Discord costs $10 CAD/month. The
 SMS tier costs $20 CAD/month and includes Discord; SMS also requires a

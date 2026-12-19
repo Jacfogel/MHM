@@ -211,7 +211,7 @@ Linking SHALL use `AccountManagementHandler` with intent `link_account`. When th
 
 Create, link, and status checks SHALL be implemented in `communication/command_handlers/account_handler.py` (`AccountManagementHandler`). Discord modules SHALL only provide UI and map interactions to `ParsedCommand` calls.
 
-### Requirement: Unconfirmed account linking has safe recovery
+### 3.8. Requirement: Unconfirmed account linking has safe recovery
 
 If linking raises after submission, the response SHALL explain that the link may already be saved and direct the user to reopen setup and check account status before resubmitting the latest verification code. Raw exception details SHALL remain redacted from the reply and logs.
 

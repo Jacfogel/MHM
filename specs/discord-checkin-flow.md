@@ -119,7 +119,7 @@ Discord-specific modules SHALL only map button clicks and messages into channel-
 - **THEN** it SHALL NOT directly mutate check-in state files  
 - **AND** it SHALL use `handle_user_message` so `checkin_handler` and check-in services own state changes  
 
-### Requirement: Check-in failures preserve informed recovery
+### 2.5. Requirement: Check-in failures preserve informed recovery
 
 Check-in start and continuation failures SHALL warn that a flow or answer may already be saved, and direct users to `checkin status` and `start checkin` before resubmitting. They SHALL NOT claim that a restart occurred. Validation failures SHALL say the answer was not accepted and direct users to the requested format or `skip`. Account lookup failures SHALL explain that no button action was submitted and direct users to `/start`.
 

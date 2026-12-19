@@ -24,7 +24,7 @@ def register_sms_routes(app, gateway):
             stopped = bool(ready == uid and await asyncio.to_thread(state.stopped, phone))
             return web.json_response({"available": sms_available(), "connected": ready == uid,
                                       "phone": phone, "sender": config.TWILIO_PHONE_NUMBER,
-                                      "eligible": channel_allowed(account, "sms"),
+                                      "eligible": channel_allowed(account, "sms", user_id=uid),
                                       "trial": account.get("subscription_status") == "trialing",
                                       "stopped": stopped, "delivery": health})
         data = await gateway.body(request)

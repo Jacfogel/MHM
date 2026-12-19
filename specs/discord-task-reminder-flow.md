@@ -307,7 +307,7 @@ Recurring task completion SHALL create or expose the next task instance accordin
 - **AND** writing and saving that step requires no model request
 - **AND** disabled AI is checked before model initialization or availability probing
 
-### Requirement: Task mutation failures explain unconfirmed state
+### 3.3. Requirement: Task mutation failures explain unconfirmed state
 
 Unconfirmed snooze, skip, simplify, detach, and restore operations SHALL direct users to inspect their task list before repeating a mutation. A saved snooze with an unexpected due-date change SHALL distinguish the confirmed snooze from the due-date problem and ask the user to check both. Account lookup failures SHALL explain that no button action was submitted and direct users to `/start`.
 

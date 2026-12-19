@@ -126,6 +126,23 @@ def test_provider_optout_rejection_blocks_future_sends(live):
     assert transport.client.messages.create.call_count == 1
 
 
+def test_comped_owner_respects_stop_and_pause(live, monkeypatch):
+    _, transport = live
+    monkeypatch.setattr(config, "SMS_OWNER_USER_ID", "pilot-test")
+    monkeypatch.setattr("core.sms_enrollment.get_user_data", lambda *_: {"account": {
+        "phone": PHONE, "account_status": "active", "subscription_status": "comped"}})
+    transport.state.set_stopped(PHONE, True)
+    assert transport.send(PHONE, "Stopped") is False
+    transport.state.set_stopped(PHONE, False)
+    transport.state.set_outbound_paused(True)
+    assert transport.send(PHONE, "Paused") is False
+    transport.state.set_outbound_paused(False)
+    assert transport.send(PHONE, "Wrong account", user_id="other") is False
+    transport.client.messages.create.assert_not_called()
+    assert transport.send(PHONE, "Resumed", user_id="pilot-test") is True
+    transport.client.messages.create.assert_called_once()
+
+
 def test_pause_survives_reopen_and_keeps_receipts_and_consent_live(live, monkeypatch):
     _, transport = live
     operator = SmsState(transport.state.path)
@@ -195,6 +212,24 @@ def test_pause_during_provider_timeout_preserves_review(live):
     operator.set_outbound_paused(False)
     assert operator.outbound_pause_status()["unconfirmed"] == 1
     submit.assert_called_once()
+
+
+def test_reply_timeout_survives_reopen_and_duplicate_webhook(live, monkeypatch):
+    _, transport = live
+    route = Mock(return_value="Saved")
+    monkeypatch.setattr(transport, "route", route)
+    submit = transport.client.messages.create
+    submit.side_effect = TimeoutError()
+    assert request(transport) == 200
+    transport.state = SmsState(transport.state.path)
+    submit.side_effect = None
+    assert request(transport) == 200
+    route.assert_called_once()
+    submit.assert_called_once()
+    health = transport.state.delivery_health("pilot-test")
+    assert health["unresolved_attempts"] == health["inbound_needing_review"] == 1
+    assert health["attempt_reviews"][0]["state"] == "unconfirmed"
+    assert health["inbound_reviews"][0]["state"] == "reply_unconfirmed"
 
 
 def test_interrupted_link_can_retry_without_reusing_committed_receipt(live):

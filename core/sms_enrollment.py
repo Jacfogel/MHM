@@ -27,7 +27,7 @@ def sms_user_for_phone(phone, require_paid=True):
     account = get_user_data(user_id, "account").get("account") or {}
     if account.get("account_status") != "active" or normalize_phone(account.get("phone", "")) != phone:
         return None
-    if require_paid and not channel_allowed(account, "sms"):
+    if require_paid and not channel_allowed(account, "sms", user_id=user_id):
         return None
     return user_id
 
@@ -42,7 +42,7 @@ def begin_sms_enrollment(phone, consent, owner=""):
         raise ValidationError("Enter an international phone number and consent to MHM texts.")
     if owner:
         account = get_user_data(owner, "account").get("account") or {}
-        if account.get("account_status") != "active" or not channel_allowed(account, "sms"):
+        if account.get("account_status") != "active" or not channel_allowed(account, "sms", user_id=owner):
             raise ValidationError("SMS requires an active paid Discord + SMS plan. Trial accounts can use Email or Discord.")
     return SmsState().begin_enrollment(phone, owner)
 
@@ -53,7 +53,7 @@ def connect_sms(user_id, phone, token, consent, owner=""):
     phone = normalize_phone(phone)
     state = SmsState()
     account = get_user_data(user_id, "account").get("account") or {}
-    if (owner and owner != user_id) or account.get("account_status") != "active" or not channel_allowed(account, "sms"):
+    if (owner and owner != user_id) or account.get("account_status") != "active" or not channel_allowed(account, "sms", user_id=user_id):
         raise ValidationError("SMS requires an active paid Discord + SMS plan. Trial accounts can use Email or Discord.")
     if not sms_available() or not phone or consent is not True:
         raise ValidationError("Text the connection code from this phone, then verify again before it expires.")

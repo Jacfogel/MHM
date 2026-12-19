@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/MODULE_DEPENDENCIES_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-16 13:05:12
+> **Last Generated**: 2026-12-18 17:56:35
 > **Source**: `python development_tools/generate_module_dependencies.py` - Module Dependencies Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete dependency map for all modules in the MHM codebase  
@@ -15,13 +15,13 @@
 ## Overview
 
 ### Module Dependencies Coverage: 100.0% - COMPLETED
-- **Files Scanned**: 335
-- **Total Imports Found**: 3076
-- **Dependencies Documented**: 335 (100% coverage)
-- **Standard Library Imports**: 868 (28.2%)
-- **Third-Party Imports**: 243 (7.9%)
-- **Local Imports**: 1965 (63.9%)
-- **Last Updated**: 2026-12-16
+- **Files Scanned**: 337
+- **Total Imports Found**: 3097
+- **Dependencies Documented**: 337 (100% coverage)
+- **Standard Library Imports**: 874 (28.2%)
+- **Third-Party Imports**: 244 (7.9%)
+- **Local Imports**: 1979 (63.9%)
+- **Last Updated**: 2026-12-18
 
 **Status**: COMPLETED - All module dependencies have been documented with detailed dependency and usage information.
 
@@ -29,9 +29,9 @@
 
 ## Import Statistics
 
-- **Standard Library**: 868 imports (28.2%)
-- **Third-Party**: 243 imports (7.9%)
-- **Local**: 1965 imports (63.9%)
+- **Standard Library**: 874 imports (28.2%)
+- **Third-Party**: 244 imports (7.9%)
+- **Local**: 1979 imports (63.9%)
 
 ## Module Dependencies by Directory
 
@@ -4059,7 +4059,7 @@
 - **Purpose**: Core system module for channel_access
 - **Dependencies**:
   - **Local**:
-    - `core (get_user_data)` (NEW)
+    - `core (config, get_user_data)` (NEW)
     - `core.billing (billing_status)` (NEW)
     - `core.error_handling (handle_errors)` (NEW)
 - **Used by**:
@@ -4420,6 +4420,7 @@
   - `scheduler/task_reminders.py`
   - `scheduler/user_timezone.py`
   - `storage/phone_state_lifecycle.py`
+  - `storage/pilot_activity.py`
   - `storage/runtime_state_storage.py`
   - `storage/service_flag_storage.py`
   - `storage/sms_state.py`
@@ -4589,6 +4590,7 @@
   - `core/tags.py`
   - `messages/message_data_manager.py`
   - `messages/message_reactions.py`
+  - `storage/pilot_activity.py`
   - `storage/runtime_state_storage.py`
   - `storage/user_data_backup.py`
   - `storage/user_data_index.py`
@@ -5566,6 +5568,7 @@
   - `scheduler/manager.py`
   - `scheduler/task_reminders.py`
   - `scheduler/user_timezone.py`
+  - `storage/pilot_activity.py`
   - `storage/sms_state.py`
   - `storage/user_data_backup.py`
   - `storage/user_data_index.py`
@@ -5777,6 +5780,7 @@
     - `ssl`
     - `time`
     - `urllib.parse (urlencode, urlsplit)`
+    - `weakref (WeakValueDictionary)`
     - `zoneinfo (ZoneInfo, ZoneInfoNotFoundError)`
   - **Third-party**:
     - `aiohttp (aiohttp, web)`
@@ -6936,6 +6940,28 @@
 <!-- Add any additional context, key functions, or special considerations here -->
 <!-- MANUAL_ENHANCEMENT_END -->
 
+#### `storage/pilot_activity.py`
+- **Purpose**: Core system module with heavy core dependencies
+- **Dependencies**:
+  - **Local**:
+    - `core (config)` (NEW)
+    - `core.error_handling (DataError, FileOperationError, handle_errors)` (NEW)
+    - `core.file_operations (load_json_data)` (NEW)
+    - `core.time_utilities (DATE_ONLY, format_timestamp, now_datetime_full, parse_timestamp_full)` (NEW)
+  - **Standard Library**:
+    - `collections (Counter)`
+    - `datetime (timedelta)`
+    - `pathlib (Path)`
+- **Used by**:
+  - `ui/pilot_scorecard.py`
+
+**Dependency Changes**:
+- Added: core, core.error_handling, core.file_operations, core.time_utilities
+
+<!-- MANUAL_ENHANCEMENT_START -->
+<!-- Add any additional context, key functions, or special considerations here -->
+<!-- MANUAL_ENHANCEMENT_END -->
+
 #### `storage/runtime_state_storage.py`
 - **Purpose**: Core system module with heavy core dependencies
 - **Dependencies**:
@@ -6994,12 +7020,13 @@
   - **Local**:
     - `core.config (PHONE_DELIVERY_RETENTION_DAYS)` (NEW)
     - `core.error_handling (DataError, ValidationError, handle_errors)` (NEW)
-    - `core.time_utilities (TIMESTAMP_FULL, format_timestamp, now_datetime_full, now_timestamp_full)` (NEW)
+    - `core.time_utilities (DATE_ONLY, TIMESTAMP_FULL, format_timestamp, now_datetime_full, now_timestamp_full)` (NEW)
     - `storage.runtime_state_storage (get_runtime_state_path)` (NEW)
   - **Standard Library**:
-    - `contextlib (contextmanager)`
+    - `contextlib (closing, contextmanager)`
     - `datetime (timedelta)`
     - `hashlib`
+    - `os`
     - `secrets`
     - `sqlite3`
 - **Used by**:
@@ -7008,6 +7035,8 @@
   - `core/web_sms.py`
   - `storage/phone_state_lifecycle.py`
   - `storage/whatsapp_state.py`
+  - `ui/admin_actions.py`
+  - `ui/pilot_scorecard.py`
   - `ui/widgets/channel_selection_widget.py`
 
 **Dependency Changes**:
@@ -7045,6 +7074,7 @@
 - **Used by**:
   - `core/web_account_service.py`
   - `storage/user_data_operations.py`
+  - `ui/admin_actions.py`
 
 **Dependency Changes**:
 - Added: core.backup_encryption, core.config, core.error_handling, core.file_operations, core.logger, core.time_utilities, core.user_lifecycle, storage.phone_state_lifecycle, storage.user_data_index, storage.user_data_read, storage.user_data_user_info
@@ -7775,10 +7805,11 @@
   - **Local**:
     - `core.error_handling (handle_errors)` (NEW)
     - `core.file_operations (update_json_data)` (NEW)
-    - `core.time_utilities (now_timestamp_full)` (NEW)
+    - `core.time_utilities (TIMESTAMP_FULL, format_timestamp, now_datetime_full, now_timestamp_full)` (NEW)
     - `storage.user_item_storage (get_user_subdir_path)` (NEW)
     - `tasks.task_data_handlers (TASKS_SUBDIR)` (NEW)
   - **Standard Library**:
+    - `datetime (datetime, timedelta)`
     - `uuid (uuid4)`
 - **Used by**:
   - `scheduler/task_reminders.py`
@@ -8093,7 +8124,11 @@
 - **Purpose**: User interface component for admin_actions
 - **Dependencies**:
   - **Local**:
+    - `core (config)` (NEW)
     - `core.user_identity (user_display_label)` (NEW)
+    - `storage.sms_state (change_sms_pause, sms_operator_snapshot)` (NEW)
+    - `storage.user_data_backup (backup_inventory)` (NEW)
+    - `ui.pilot_scorecard (PilotScorecard, activity_report, sms_activity_view)` (NEW)
   - **Standard Library**:
     - `__future__ (annotations)`
     - `collections.abc (Callable)`
@@ -8107,7 +8142,7 @@
 - **Used by**: None (not imported by other modules)
 
 **Dependency Changes**:
-- Added: core.user_identity
+- Added: core, core.user_identity, storage.sms_state, storage.user_data_backup, ui.pilot_scorecard
 - Removed: PySide6.QtGui, PySide6.QtWidgets, collections.abc
 
 <!-- MANUAL_ENHANCEMENT_START -->
@@ -8617,7 +8652,8 @@
 - **Dependencies**:
   - **Standard Library**:
     - `importlib (import_module)`
-- **Used by**: None (not imported by other modules)
+- **Used by**:
+  - `ui/pilot_scorecard.py`
 
 <!-- MANUAL_ENHANCEMENT_START -->
 <!-- Add any additional context, key functions, or special considerations here -->
@@ -8643,6 +8679,25 @@
 **Dependency Changes**:
 - Added: core.error_handling, core.logger, core.schedule_runtime, core.ui_management, ui.widgets.period_row_widget
 - Removed: collections.abc, ui/dialogs/schedule_editor_dialog.py, ui/widgets/checkin_settings_widget.py, ui/widgets/task_settings_widget.py
+
+<!-- MANUAL_ENHANCEMENT_START -->
+<!-- Add any additional context, key functions, or special considerations here -->
+<!-- MANUAL_ENHANCEMENT_END -->
+
+#### `ui/pilot_scorecard.py`
+- **Purpose**: User interface component for pilot_scorecard
+- **Dependencies**:
+  - **Local**:
+    - `storage.pilot_activity (pilot_activity)` (NEW)
+    - `storage.sms_state (sms_daily_activity)` (NEW)
+    - `ui.lazy_dependencies (get_all_user_ids, handle_errors)` (NEW)
+  - **Third-party**:
+    - `PySide6.QtWidgets (QAbstractItemView, QGridLayout, QLabel, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)`
+- **Used by**:
+  - `ui/admin_actions.py`
+
+**Dependency Changes**:
+- Added: storage.pilot_activity, storage.sms_state, ui.lazy_dependencies
 
 <!-- MANUAL_ENHANCEMENT_START -->
 <!-- Add any additional context, key functions, or special considerations here -->

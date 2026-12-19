@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
 from contextlib import asynccontextmanager
+from typing import Any
 
 import pytest
 from aiohttp import CookieJar
@@ -19,7 +21,7 @@ ORIGIN = "http://localhost:8080"
 class Accounts:
     def __init__(self):
         # Stripe's live-mode flag is a boolean alongside the account's text fields.
-        self.users: dict[str, dict[str, str | bool]] = {
+        self.users: dict[str, dict[str, Any]] = {
             "trial-user": {
                 "email": "trial@example.com",
                 "account_status": "active",
@@ -72,7 +74,7 @@ class Billing:
     def __init__(self):
         self.checkout = None
         self.portal = None
-        self.subscriptions = {
+        self.subscriptions: dict[str, dict[str, Any]] = {
             "sub_1": {
                 "id": "sub_1",
                 "customer": "cus_1",
@@ -300,6 +302,113 @@ async def test_public_test_mode_checkout_is_disabled(monkeypatch):
                                      headers={"Origin": "https://mhm.example", "X-MHM-Proxy-Secret": "s" * 32})
         assert response.status == 503
         assert billing.checkout is None
+
+
+async def post_subscription_event(client, event_id, subscription_id, kind="invoice.paid"):
+    payload = {"customer": "cus_1", "subscription": subscription_id}
+    if kind.startswith("customer.subscription."):
+        payload["id"] = subscription_id
+    body, signature = signed_payload(
+        {"id": event_id, "type": kind, "data": {"object": payload}}
+    )
+    return await client.post(
+        "/api/billing/webhook", data=body,
+        headers={"Content-Type": "application/json", "Stripe-Signature": signature},
+    )
+
+
+async def test_replacement_survives_old_subscription_notifications(monkeypatch):
+    from core.channel_access import channel_allowed
+
+    monkeypatch.setattr("core.config.STRIPE_PHONE_PRICE_ID", "price_phone")
+    monkeypatch.setattr("core.config.STRIPE_DISCORD_PRICE_ID", "price_discord")
+    accounts, billing = Accounts(), Billing()
+    account = accounts.users["trial-user"]
+    old = billing.subscriptions["sub_1"]
+    old.update(created=100, items={"data": [{"price": {"id": "price_phone"}}]})
+    app = create_web_app(accounts=accounts, billing=billing, origin=ORIGIN, proxy_secret="")
+    async with web_client(app) as client:
+        assert (await post_subscription_event(client, "evt_first", "sub_1")).status == 200
+        assert channel_allowed(account, "sms")
+        old["status"] = "canceled"
+        deleted = "customer.subscription.deleted"
+        assert (await post_subscription_event(client, "evt_end", "sub_1", deleted)).status == 200
+        assert not channel_allowed(account, "sms")
+        billing.subscriptions["sub_2"] = dict(old, id="sub_2", created=200, status="active")
+        assert (await post_subscription_event(client, "evt_new", "sub_2")).status == 200
+        assert channel_allowed(account, "sms")
+        for kind in (deleted, "invoice.paid", "invoice.payment_failed"):
+            assert (await post_subscription_event(client, "late_" + kind, "sub_1", kind)).status == 200
+            assert account["stripe_subscription_id"] == "sub_2"
+            assert channel_allowed(account, "sms")
+        billing.subscriptions["sub_2"]["items"] = {"data": [{"price": {"id": "price_discord"}}]}
+        for _ in range(2):
+            assert (await post_subscription_event(client, "evt_down", "sub_2", "customer.subscription.updated")).status == 200
+        assert (await post_subscription_event(client, "evt_late", "sub_2")).status == 200
+        assert account["subscription_plan"] == "discord"
+        assert not channel_allowed(account, "sms")
+        assert list(account["billing_processed_event_ids"]).count("evt_down") == 1
+
+
+async def test_overlapping_paid_and_cancel_events_cannot_restore_access(monkeypatch):
+    accounts, billing = Accounts(), Billing()
+    started, release = asyncio.Event(), asyncio.Event()
+    retrieve = billing.retrieve_subscription
+
+    async def delayed_read(subscription_id):
+        snapshot = await retrieve(subscription_id)
+        if not started.is_set():
+            started.set()
+            await release.wait()
+        return snapshot
+
+    monkeypatch.setattr(billing, "retrieve_subscription", delayed_read)
+    app = create_web_app(accounts=accounts, billing=billing, origin=ORIGIN, proxy_secret="")
+    async with web_client(app) as client:
+        paid = asyncio.create_task(post_subscription_event(client, "evt_paid", "sub_1"))
+        await asyncio.wait_for(started.wait(), 3)
+        billing.subscriptions["sub_1"]["status"] = "canceled"
+        cancel = asyncio.create_task(post_subscription_event(
+            client, "evt_end", "sub_1", "customer.subscription.deleted"
+        ))
+        # Allow a concurrent handler to commit if it can bypass the first read.
+        await asyncio.wait({cancel}, timeout=0.25)
+        release.set()
+        assert [r.status for r in await asyncio.gather(paid, cancel)] == [200, 200]
+        assert accounts.users["trial-user"]["subscription_status"] == "canceled"
+
+
+@pytest.mark.parametrize("failure", ["provider", "storage", "ambiguous"])
+async def test_failed_reconciliation_is_retryable_once(monkeypatch, failure):
+    accounts, billing = Accounts(), Billing()
+    account = accounts.users["trial-user"]
+    account.update(stripe_subscription_id="sub_old", stripe_customer_id="cus_1",
+                   subscription_status="canceled")
+    billing.subscriptions["sub_old"] = dict(
+        billing.subscriptions["sub_1"], id="sub_old", status="canceled", created=100
+    )
+    billing.subscriptions["sub_1"]["created"] = 200
+
+    async def unavailable(_subscription_id):
+        raise StripeAPIError("provider timeout")
+
+    app = create_web_app(accounts=accounts, billing=billing, origin=ORIGIN, proxy_secret="")
+    async with web_client(app) as client:
+        before = dict(account)
+        with monkeypatch.context() as patch:
+            if failure == "provider":
+                patch.setattr(billing, "retrieve_subscription", unavailable)
+            elif failure == "storage":
+                patch.setattr(accounts, "update_billing", lambda *_: False)
+            else:
+                patch.setitem(billing.subscriptions["sub_1"], "created", 100)
+            assert (await post_subscription_event(client, "evt_retry", "sub_1")).status == 503
+            assert account == before
+        assert (await post_subscription_event(client, "evt_retry", "sub_1")).status == 200
+        assert account["subscription_status"] == "active"
+        replay = await post_subscription_event(client, "evt_retry", "sub_1")
+        assert (await replay.json())["duplicate"] is True
+        assert account["billing_processed_event_ids"] == ["evt_retry"]
 
 
 async def test_signed_webhooks_reconcile_current_state_and_ignore_replays():

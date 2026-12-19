@@ -365,6 +365,7 @@ if not DISCORD_BOT_TOKEN:
 SMS_SIMULATION_ENABLED = os.getenv("SMS_SIMULATION_ENABLED", "false").lower() in (
     "true", "1", "yes",
 )
+SMS_OWNER_USER_ID = os.getenv("SMS_OWNER_USER_ID", "").strip()
 SMS_TWILIO_ENABLED = os.getenv("SMS_TWILIO_ENABLED", "false").lower() in ("true", "1", "yes")
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")

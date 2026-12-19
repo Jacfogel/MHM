@@ -6,9 +6,9 @@
 > **Implementation**: `website/checkin.html`, `website/checkin.js`, `core/web_checkins.py`, `communication/message_processing/flows/checkin_flow.py`  
 > **Automated tests**: `website/checkin.test.mjs`, `tests/unit/test_web_checkins.py`
 
-## Requirements
+## 1. Requirements
 
-### Requirement: Questions appear together
+### 1.1. Requirement: Questions appear together
 
 - GIVEN an enabled user has an open check-in
 - WHEN they open the website check-in page
@@ -20,7 +20,7 @@
 - AND blank answers SHALL be skipped, with confirmation if every displayed answer is blank
 - AND sleep periods SHALL require explicit addition instead of saving default times silently
 
-### Requirement: Submit through shared validation and completion
+### 1.2. Requirement: Submit through shared validation and completion
 
 - GIVEN a signed-in user submits the form
 - WHEN any answer is invalid or the form revision has changed
@@ -33,13 +33,13 @@
 - AND disabled accounts/features SHALL not submit through the form endpoint
 - AND the public Worker SHALL proxy GET and POST for `/api/checkins/form`, preserving authentication and origin checks
 
-### Requirement: Preserve uncertain-save recovery
+### 1.3. Requirement: Preserve uncertain-save recovery
 
 - GIVEN completion cannot confirm storage
 - THEN the browser SHALL keep its drafts and SHALL NOT report success
 - AND a reload SHALL recover the current shared flow state
 
-## Manual test checklist
+## 2. Manual test checklist
 
 - Check desktop and phone layouts with scale, yes/no, sleep, and written questions.
 - Use keyboard navigation to select, revise, clear, and submit answers.
@@ -47,7 +47,7 @@
 - Change the check-in through another channel and verify stale form rejection.
 - Disconnect the network during submission and verify visible draft recovery.
 
-## Related documentation
+## 3. Related documentation
 
 - [WEBSITE_GUIDE.md](../website/WEBSITE_GUIDE.md)
 - [discord-checkin-flow.md](discord-checkin-flow.md)

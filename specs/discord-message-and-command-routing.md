@@ -180,7 +180,7 @@ Discord-specific errors SHALL be logged and surfaced as practical user-facing fa
 - **AND** sends a generic retry-later message to the Discord channel  
 - **AND** does not fall back to legacy conversation-manager behavior  
 
-### Requirement: Routing failures explain state and recovery
+### 2.7. Requirement: Routing failures explain state and recovery
 
 When a button cannot be decoded, the response SHALL say no command was submitted and offer typed commands or help. When execution may have started, the response SHALL explain that changes may already be saved and ask the user to inspect the relevant view before retrying. Planned-action preparation failures SHALL retain earlier action results and identify unexecuted actions.
 

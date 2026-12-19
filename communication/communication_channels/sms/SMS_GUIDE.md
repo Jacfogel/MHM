@@ -7,7 +7,13 @@
 
 For shared delivery boundaries, see [COMMUNICATION_GUIDE.md](../../COMMUNICATION_GUIDE.md). Browser/gateway deployment is covered by [WEBSITE_GUIDE.md](../../../website/WEBSITE_GUIDE.md), and health OAuth/sync setup by [GOOGLE_HEALTH_GUIDE.md](../../../integrations/google_health/GOOGLE_HEALTH_GUIDE.md).
 
-Live SMS supports verified, consenting accounts with an active paid Discord + SMS plan.
+Participants need verified enrollment, consent and an active paid Discord + SMS plan.
+
+For owner testing only, set `SMS_OWNER_USER_ID` in the service's local `.env` to the
+internal ID of the active comped owner. Clear it to revoke access. Restart after
+either change. This allows normal SMS commands and scheduled deliveries as well
+as tests. Twilio fees, phone verification, STOP and pause controls still apply.
+The exception does not change subscription status or enable WhatsApp.
 The phone tier is $20 CAD/month and includes Discord; the $10 Discord tier does not include SMS. Test-mode Stripe subscriptions cannot unlock real SMS. Trial accounts can use Email or Discord. Complimentary, past-due, canceled, and trial accounts
 cannot send SMS, even if an SMS preference was saved earlier.
 
