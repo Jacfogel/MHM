@@ -67,6 +67,33 @@ FROM delivery_attempts
 """
 
 
+def sms_delivery_review(path=None) -> list[dict] | None:
+    """Pair retained attempts and receipts without modifying state or exposing SIDs."""
+    try:
+        source = get_runtime_state_path(path or "sms_state.sqlite3").resolve()
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=0.25)) as db:
+            # Include both callback-only receipts and attempts lacking a callback.
+            rows = db.execute("""
+                SELECT a.created, a.state, o.updated, o.status,
+                       COALESCE(o.sid, a.provider_id)
+                FROM delivery_attempts a
+                FULL OUTER JOIN outbound o ON a.provider_id = o.sid AND a.provider_id <> ''
+                ORDER BY COALESCE(a.created, o.updated)
+            """)
+            return [
+                {
+                    "attempt_time": created,
+                    "attempt": state,
+                    "receipt_time": updated,
+                    "receipt": status,
+                    "reference": hashlib.sha256(sid.encode()).hexdigest()[:16] if sid else None,
+                }
+                for created, state, updated, status, sid in rows
+            ]
+    except (OSError, sqlite3.Error, AttributeError):
+        return None
+
+
 def sms_operator_snapshot(path=None) -> dict[str, int] | None:
     """Read retained totals without initializing, migrating or pruning SMS state."""
     try:
@@ -561,3 +588,11 @@ class SmsState:
             db.execute("DELETE FROM receipt_owners WHERE direction='outbound' AND sid NOT IN (SELECT sid FROM outbound)")
             db.execute("DELETE FROM receipt_owners WHERE direction='inbound' AND sid IN (SELECT sid FROM inbound WHERE updated<? AND state IN ('handled','unsupported'))", (cutoff,))
             db.execute("DELETE FROM enrollment_challenges WHERE expires<?", (now_timestamp_full(),))
+
+
+if __name__ == "__main__":
+    # Read-only operator review. Missing evidence must never look like zero attempts.
+    review = sms_delivery_review()
+    if review is None:
+        raise SystemExit("SMS delivery evidence unavailable.")
+    print(review)

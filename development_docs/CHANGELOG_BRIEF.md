@@ -31,6 +31,12 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-19 - M2 delivery, recovery and SMS reconciliation
+
+- Added webhook mode checks and delayed payment tests. Isolated Stripe test traffic from production and verified signed delivery, downgrade at renewal, cancellation and automatic receiver shutdown.
+- Added a read-only SMS review command (`python -m storage.sms_state`). Both December sends matched their receipts. The follow-up Twilio review identified the November delivery missing from local records. The live global pause remains open.
+- Verified desktop recovery, Discord and SMS replies, provider activity during shutdown, and expired-code rejection and replacement login on the live website. Documented emergency provider controls.
+
 ### 2026-12-18 - M2 release review, support email and owner SMS
 
 - Added optional SMS access for one configured active complimentary owner. Enrollment, STOP and pause checks still apply.

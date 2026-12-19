@@ -34,9 +34,14 @@
 - Authenticated SMS connection refresh SHALL return the signed-in account's unresolved outbound and inbound review counts plus up to 20 account-scoped submission summaries and 20 reply summaries with opaque reference, state, and last-updated timestamp. It SHALL NOT return message content, phone numbers, credentials, or records owned by another account. The website SHALL display those summaries as support references and SHALL NOT offer replay or self-resolution.
 - The listener SHALL bind only to loopback, reject oversized/non-form requests and duplicate form fields, and avoid logging request bodies or credentials.
 
+Operator review SHALL preserve unmatched submissions and callback-only receipts,
+use read-only access and omit raw provider IDs, destinations and message content.
+Unavailable evidence SHALL remain distinguishable from an empty history.
+
 ## Billing tier reconciliation
 
 - Checkout SHALL accept only the named `discord` or `phone` plan and resolve its Price on the server. Prices SHALL be $10 and $20 CAD per month respectively.
+- Before account lookup, Stripe snapshot events SHALL pass signature verification and carry a boolean `livemode` matching the configured live or test API key. Missing or unknown key modes and missing, malformed or mismatched event modes SHALL fail with HTTP 400.
 - Signed billing events SHALL retrieve the current subscription and map its actual single-item Price to `subscription_plan`; requested metadata SHALL NOT grant SMS.
 - Test-mode Stripe subscriptions SHALL NOT unlock real SMS. Public test-mode Checkout and Portal actions SHALL be disabled; local/provider test validation may still run.
 - Unknown prices and malformed/multiple-item subscriptions SHALL NOT grant the phone tier. Subscription status SHALL still gate SMS delivery; trials remain ineligible for SMS even if a future phone plan is selected.

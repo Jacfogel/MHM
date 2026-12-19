@@ -473,3 +473,27 @@ def test_sms_state_transaction_rolls_back_on_failure(tmp_path):
             db.execute("INSERT INTO optouts VALUES (?, ?)", (PHONE, 1))
             raise RuntimeError("abort transaction")
     assert state.stopped(PHONE) is False
+
+def test_read_only_delivery_review(tmp_path):
+    from storage.sms_state import sms_delivery_review
+
+    path = tmp_path / "review.sqlite3"
+    assert sms_delivery_review(path) is None
+    assert not path.exists()
+    state = SmsState(path)
+    assert sms_delivery_review(path) == []
+    state.update_status("private-old", "delivered")
+    attempt = state.begin_delivery_attempt("private-user")
+    state.finish_delivery_attempt(attempt, "accepted", "private-new")
+    state.update_status("private-new", "delivered")
+    state.begin_delivery_attempt("private-user")
+    state.set_outbound_paused(True)
+    rows = sms_delivery_review(path)
+    assert rows is not None and len(rows) == 3
+    assert "private" not in repr(rows)
+    assert {(row["attempt"], row["receipt"]) for row in rows} == {
+        (None, "delivered"),
+        ("accepted", "delivered"),
+        ("submitting", None),
+    }
+    assert SmsState(path).outbound_pause_status()["paused"]

@@ -84,7 +84,9 @@ class Billing:
             }
         }
         self.verifier = StripeBillingClient(
-            webhook_secret="whsec_test", wall_clock=lambda: 1000
+            secret_key="rk_live_example",
+            webhook_secret="whsec_test",
+            wall_clock=lambda: 1000,
         )
 
     def checkout_configured(self, plan=None):
@@ -233,7 +235,7 @@ async def test_billing_failures_explain_unchanged_state_and_recovery():
 
 
 def signed_payload(event):
-    payload = json.dumps(event, separators=(",", ":")).encode()
+    payload = json.dumps({"livemode": True, **event}, separators=(",", ":")).encode()
     digest = hmac.new(b"whsec_test", b"1000." + payload, hashlib.sha256).hexdigest()
     return payload, f"t=1000,v1={digest}"
 
@@ -315,6 +317,73 @@ async def post_subscription_event(client, event_id, subscription_id, kind="invoi
         "/api/billing/webhook", data=body,
         headers={"Content-Type": "application/json", "Stripe-Signature": signature},
     )
+
+
+async def test_delayed_invoice_pair_after_downgrade_and_cancellation(monkeypatch):
+    """Reorder the two payment events observed for one Stripe sandbox invoice."""
+    from core.channel_access import channel_allowed
+
+    monkeypatch.setattr("core.config.STRIPE_PHONE_PRICE_ID", "price_phone")
+    monkeypatch.setattr("core.config.STRIPE_DISCORD_PRICE_ID", "price_discord")
+    accounts, billing = Accounts(), Billing()
+    account = accounts.users["trial-user"]
+    current = billing.subscriptions["sub_1"]
+    current["items"] = {"data": [{"price": {"id": "price_phone"}}]}
+    app = create_web_app(
+        accounts=accounts, billing=billing, origin=ORIGIN, proxy_secret=""
+    )
+    invoice = {
+        "id": "in_original",
+        "customer": "cus_1",
+        "parent": {"subscription_details": {"subscription": "sub_1"}},
+    }
+    async with web_client(app) as client:
+
+        async def notify(event_id, kind, live=True):
+            body, signature = signed_payload(
+                {
+                    "id": event_id,
+                    "type": kind,
+                    "livemode": live,
+                    "data": {"object": invoice},
+                }
+            )
+            return await client.post(
+                "/api/billing/webhook",
+                data=body,
+                headers={"Stripe-Signature": signature},
+            )
+
+        # Even an otherwise valid signature cannot authorize cross-mode traffic.
+        before = dict(account)
+        assert (await notify("evt_test", "invoice.paid", False)).status == 400
+        assert account == before
+        assert (await notify("evt_paid", "invoice.paid")).status == 200
+        assert channel_allowed(account, "sms")
+        current["items"] = {"data": [{"price": {"id": "price_discord"}}]}
+        changed = "customer.subscription.updated"
+        assert (
+            await post_subscription_event(client, "evt_lower", "sub_1", changed)
+        ).status == 200
+        assert account["subscription_plan"] == "discord"
+        assert not channel_allowed(account, "sms")
+        current["status"] = "canceled"
+        deleted = "customer.subscription.deleted"
+        assert (
+            await post_subscription_event(client, "evt_end", "sub_1", deleted)
+        ).status == 200
+        assert account["subscription_status"] == "canceled"
+        # The second notification is a distinct event, then each ID repeats.
+        assert (await notify("evt_success", "invoice.payment_succeeded")).status == 200
+        for event_id, kind in (
+            ("evt_paid", "invoice.paid"),
+            ("evt_success", "invoice.payment_succeeded"),
+        ):
+            replay = await notify(event_id, kind)
+            assert (await replay.json())["duplicate"] is True
+            assert account["billing_processed_event_ids"].count(event_id) == 1
+        assert account["subscription_status"] == "canceled"
+        assert not channel_allowed(account, "sms")
 
 
 async def test_replacement_survives_old_subscription_notifications(monkeypatch):
@@ -639,3 +708,59 @@ async def test_setup_phone_checkout_charges_now_and_returns_to_delivery(channel,
             assert response.status == 400
     finally:
         await context.__aexit__(None, None, None)
+
+
+async def test_signed_stripe_webhook_at_period_boundary(monkeypatch):
+    """Future phases cannot affect the current tier. Accept only signed test events."""
+    from core.channel_access import channel_allowed
+
+    monkeypatch.setattr("core.config.STRIPE_PHONE_PRICE_ID", "price_phone")
+    monkeypatch.setattr("core.config.STRIPE_DISCORD_PRICE_ID", "price_discord")
+    billing = Billing()
+    accounts = Accounts()
+    state = accounts.users["trial-user"]
+    state["stripe_customer_id"] = "cus_1"
+    verifier = StripeBillingClient(
+        secret_key="rk_test_example",
+        webhook_secret="whsec_test",
+        wall_clock=lambda: 1000,
+    )
+    monkeypatch.setattr(
+        verifier, "retrieve_subscription", billing.retrieve_subscription
+    )
+    sub = billing.subscriptions["sub_1"]
+    sub.update(
+        livemode=False,
+        schedule="sub_sched_1",
+        items={"data": [{"price": {"id": "price_phone"}}]},
+    )
+    app = create_web_app(accounts=accounts, billing=verifier, origin=ORIGIN, proxy_secret="")
+    path = "/api/billing/webhook"
+    async with web_client(app) as client:
+        assert (await client.post(path, data=b"{}")).status == 400
+
+        async def deliver(event_id, live=False):
+            payload, signature = signed_payload(
+                {
+                    "id": event_id,
+                    "type": "customer.subscription.updated",
+                    "livemode": live,
+                    "data": {"object": {"id": "sub_1", "customer": "cus_1"}},
+                }
+            )
+            return await client.post(
+                path, data=payload, headers={"Stripe-Signature": signature}
+            )
+
+        assert (await deliver("evt_live", True)).status == 400
+        assert "subscription_plan" not in state
+        assert (await deliver("evt_before")).status == 200
+        assert state["subscription_plan"] == "phone"
+        assert not channel_allowed(state, "sms")
+        sub["items"] = {"data": [{"price": {"id": "price_discord"}}]}
+        assert (await deliver("evt_boundary")).status == 200
+        assert state["subscription_plan"] == "discord"
+        assert (await (await deliver("evt_before")).json())["duplicate"]
+        sub["status"] = "canceled"
+        assert (await deliver("evt_canceled")).status == 200
+        assert state["subscription_status"] == "canceled"

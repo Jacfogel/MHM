@@ -100,15 +100,43 @@ def _signature(secret: str, timestamp: int, payload: bytes) -> str:
     return f"t={timestamp},v1={digest}"
 
 
-def test_stripe_webhook_verification_uses_raw_body_signature_and_tolerance():
-    payload = json.dumps({"id": "evt_1", "type": "invoice.paid"}).encode()
-    client = StripeBillingClient(webhook_secret="whsec_test", wall_clock=lambda: 1000)
+@pytest.mark.parametrize(
+    "key", ["rk_live_example", "sk_live_example", "rk_test_example", "sk_test_example"]
+)
+def test_stripe_webhook_verification_uses_raw_body_signature_and_tolerance(key):
+    payload = json.dumps(
+        {"id": "evt_1", "type": "invoice.paid", "livemode": "_live_" in key}
+    ).encode()
+    client = StripeBillingClient(
+        secret_key=key, webhook_secret="whsec_test", wall_clock=lambda: 1000
+    )
     event = client.verify_webhook(payload, _signature("whsec_test", 1000, payload))
     assert event["id"] == "evt_1"
     with pytest.raises(StripeWebhookError):
         client.verify_webhook(payload + b" ", _signature("whsec_test", 1000, payload))
     with pytest.raises(StripeWebhookError):
         client.verify_webhook(payload, _signature("whsec_test", 1, payload))
+
+
+@pytest.mark.parametrize(
+    "key,fields",
+    [
+        ("rk_live_example", {"livemode": False}),
+        ("sk_test_example", {"livemode": True}),
+        ("rk_live_example", {}),
+        ("sk_live_example", {"livemode": 1}),
+        ("rk_test_example", {"livemode": "false"}),
+        ("", {"livemode": True}),
+        ("unknown", {"livemode": False}),
+    ],
+)
+def test_signed_webhook_requires_matching_billing_mode(key, fields):
+    client = StripeBillingClient(
+        secret_key=key, webhook_secret="whsec_test", wall_clock=lambda: 1000
+    )
+    payload = json.dumps({"id": "evt_1", "type": "invoice.paid", **fields}).encode()
+    with pytest.raises(StripeWebhookError, match="mode"):
+        client.verify_webhook(payload, _signature("whsec_test", 1000, payload))
 
 
 @pytest.mark.asyncio

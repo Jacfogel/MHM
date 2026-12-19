@@ -1426,7 +1426,7 @@ class WebGateway:
             )
         except StripeWebhookError:
             raise web.HTTPBadRequest(
-                text="The Stripe webhook signature is invalid."
+                text="MHM could not verify the Stripe webhook. Check the signature and billing mode."
             ) from None
         event_type = str(event.get("type") or "")
         event_id = str(event.get("id") or "").strip()

@@ -34,6 +34,21 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-19 - M2 delivery, recovery and SMS reconciliation
+
+- Added webhook mode validation before account lookup and restarted the desktop gateway. Seven invalid combinations reproduced the original gap. Tests covered two payment events for one invoice, late arrival after cancellation and duplicate event IDs.
+- Disabled only the Stripe test destination pointing at production and confirmed the live destination stayed enabled. Added error handling to the isolated rehearsal, which used an in-memory account and a temporary Cloudflare tunnel.
+- Verified signed sandbox delivery. The CAD 20 plan remained active one second before renewal, switched to CAD 10 at renewal and canceled at schedule end. The temporary receiver disabled automatically.
+- Added `python -m storage.sms_state` to compare SMS attempts and receipts without changing stored data. Both December sends matched. Tests covered missing storage, unmatched records and pause persistence.
+- Reconciled eight inbound and eight outbound records with Twilio. The review identified the November delivery recorded only by the provider and verified December carrier timing.
+- Documented the global stop, review and controlled restart procedure. The live global pause remains open.
+- Checked OpenAI request history across shutdown and documented provider controls. Confirmed the configured Gmail sender had no matching sent mail during shutdown. Verified expired email code rejection, replacement login and logout on the live website. 134 focused tests passed with 34 warnings.
+- Matched the post-resume SMS request and reply to Twilio. Carrier, local receipt and owner confirmed delivery with no duplicate observed.
+- Verified a Discord reply after restart and resumed SMS with owner approval after checking Twilio history and local attempts.
+- Confirmed SMS stayed paused through desktop restart with unchanged Twilio history. One account skipped loading recent message history due to an unexpected schema.
+- Verified the desktop service stopped in 11 seconds and Twilio history stayed unchanged. Paused outbound SMS before the controlled restart.
+- Checked an in-memory recovery image and used host process checks to verify the desktop stop.
+
 ### 2026-12-18 - M2 release review, support email and owner SMS
 
 - Reproduced two Stripe event ordering failures. Serialized subscription refreshes through persistence and checked replacement subscriptions against Stripe before applying older events. Ambiguous ordering and failed reads or writes leave events retryable. Added cancellation, downgrade, duplicate notification, code expiry and Twilio timeout tests including a reopened SMS database. The focused suite passed 164 tests with 34 warnings using simulated providers.

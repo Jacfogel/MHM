@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-18 17:56:20
+> **Last Generated**: 2026-12-19 12:53:49
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -16,16 +16,16 @@
 
 ### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
 - **Files Scanned**: 339
-- **Functions Found**: 3437
+- **Functions Found**: 3438
 - **Methods Found**: 1768
 - **Classes Found**: 306
-- **Total Items**: 5205
-- **Functions Documented**: 3065
+- **Total Items**: 5206
+- **Functions Documented**: 3066
 - **Methods Documented**: 1574
 - **Classes Documented**: 233
-- **Total Documented**: 4639
+- **Total Documented**: 4640
 - **Template-Generated**: 88
-- **Last Updated**: 2026-12-18
+- **Last Updated**: 2026-12-19
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
 
@@ -7167,6 +7167,7 @@ for tests and callers that isolate a specific file.
 - [OK] `set_outbound_paused(self, paused)` - Block new submissions in this channel database without touching consent.
 - [OK] `set_stopped(self, phone, stopped)` - Persist the recipient opt-out state before further messages are allowed.
 - [OK] `sms_daily_activity(path)` - Summarize the previous 14 complete local days without persisting analytics.
+- [OK] `sms_delivery_review(path)` - Pair retained attempts and receipts without modifying state or exposing SIDs.
 - [OK] `sms_operator_snapshot(path)` - Read retained totals without initializing, migrating or pruning SMS state.
 - [OK] `sms_recovery_snapshot()` - Build a paused, consent-free database in memory from one committed read.
 - [OK] `stopped(self, phone)` - Return the durable opt-out flag; propagate storage failures to block sending.

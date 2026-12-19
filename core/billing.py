@@ -369,4 +369,13 @@ class StripeBillingClient:
             raise StripeWebhookError("Stripe payload is invalid") from exc
         if not isinstance(event, dict) or not isinstance(event.get("type"), str):
             raise StripeWebhookError("Stripe event is invalid")
+        # A misplaced signing secret must not route test events to live accounts.
+        if self.secret_key.startswith(("sk_live_", "rk_live_")):
+            live = True
+        elif self.secret_key.startswith(("sk_test_", "rk_test_")):
+            live = False
+        else:
+            raise StripeWebhookError("Stripe key mode is unknown")
+        if event.get("livemode") is not live:
+            raise StripeWebhookError("Stripe event mode does not match the gateway")
         return event

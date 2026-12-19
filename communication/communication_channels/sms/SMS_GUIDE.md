@@ -173,6 +173,20 @@ website gateway and Discord bot; it is an emergency whole-service pause, not a
 per-channel switch. For a UI-managed service, use its Stop Service control and
 confirm stopped state in the UI. Do not start a second service to investigate.
 
+For a read-only review across all accounts on the service host, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m storage.sms_state
+```
+
+Unavailable evidence causes a nonzero exit. An empty list means no retained rows.
+Compare each reference privately with the first 16 hexadecimal characters
+of SHA-256 over the exact Twilio message SID (UTF-8). A missing reference
+means no ID was recorded. Receipt times are local update times. A receipt
+without an attempt can predate tracking or arrive before the send returns.
+Check the provider account, sender, direction, time zone and retention window
+before classifying a discrepancy. Never resend based on a missing match.
+
 If the website is reachable before the pause, use Account > Delivery to note the
 account's unresolved references. Once the whole service is stopped, inspect the
 same account from the service host through the storage API. Use the same project

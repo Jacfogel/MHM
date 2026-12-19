@@ -355,6 +355,42 @@ verified, consenting phone. Complimentary status is not the phone tier. A trial
 subscription to the phone price still cannot use SMS until billing becomes active.
 
 Checkout accepts only a named plan; amounts and price IDs come from the server.
+Use separate destinations for live and test webhooks. Keep the test destination
+disabled while it points to the live gateway. Before enabling test deliveries,
+use a separate gateway with isolated storage, test prices, a test API key and
+the corresponding test endpoint signing secret. Verify both destinations in
+Stripe Workbench. Never replay test events against the public live route.
+
+The optional rehearsal script is local and gitignored. If present, run it in an interactive
+PowerShell window at the project root with cloudflared on PATH.
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_stripe_rehearsal.py
+```
+
+Enter only the MHM sandbox API secret at the hidden prompt. Never put it in
+chat, a command line or the service configuration. The drill requires access
+to test prices, webhook endpoints, customers, payment methods, subscriptions,
+schedules and test clocks. It checks for enabled test webhooks and requires
+unique monthly CAD 20 and CAD 10 prices. It creates test objects with a
+simulated card and no customer email. Leave the live gateway running.
+
+The process binds a random loopback port and exposes only a random webhook
+path through a temporary Cloudflare Quick Tunnel. It checks rejection of
+unsigned requests before creating the temporary test destination. The MHM
+handler uses a single in-memory customer and retrieves current subscriptions
+from Stripe. Check for the phone tier, then Discord at renewal, then canceled
+status and a disabled endpoint. No actual SMS is required or authorized.
+If interrupted, verify in Stripe test Workbench that the destination named
+**MHM temporary test receiver** is disabled before retrying. Leave the test
+destination pointing at production disabled. This drill exercises schedule
+phases directly. Verify customer portal scheduling separately.
+
+After signature verification, MHM requires a boolean event `livemode` matching
+the configured secret or restricted API key prefix. An unknown key mode or
+missing, invalid or mismatched event mode returns HTTP 400 before account lookup.
+Include the matching boolean in signed diagnostic fixtures.
+
 Signed webhook handling retrieves the current Stripe subscription and resolves
 `subscription_plan` and `stripe_price_id` from its actual item price. Unknown or
 multiple-item subscriptions do not grant SMS. Plan changes use the dedicated
