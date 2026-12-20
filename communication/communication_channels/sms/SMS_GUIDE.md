@@ -153,6 +153,27 @@ Invoke-MhmSmsControl status
    `paused` is false. Review overdue reminders and verify one new authorized
    delivery. Resume leaves recipient opt-outs and unresolved attempts intact.
 
+#### Owner timeout rehearsal
+
+The rehearsal script is local and excluded from Git.
+
+With approval for one paid text, leave the normal callback listener running.
+Check the owner number and Twilio history for missed STOP requests first.
+From the project root in the virtual environment run once:
+
+```powershell
+python -m scripts.run_sms_timeout --send-one-owner-sms
+python -m storage.sms_state --summary
+```
+
+The standalone sender checks the configured owner, queue and Twilio sender.
+It submits one text through the pilot transport, then simulates losing the
+response. Expect an uncertainty warning. The operator process retains the
+actual acknowledgement separately and reconciles that exact attempt by ID.
+If the provider truly times out there is no receipt to apply. Do not rerun.
+Check Twilio history, local receipts and the owner's phone independently.
+Record simulated response loss separately from a real network outage.
+
 #### Emergency whole-service pause
 
 For the current single-process local deployment, stop outbound work by stopping
@@ -176,8 +197,16 @@ confirm stopped state in the UI. Do not start a second service to investigate.
 For a read-only review across all accounts on the service host, run:
 
 ```powershell
+.\.venv\Scripts\python.exe -m storage.sms_state --summary
 .\.venv\Scripts\python.exe -m storage.sms_state
 ```
+
+Capture the timestamped summary before stopping, after shutdown and after
+restart with SMS paused. Confirm `paused` is 1 before releasing any hold.
+Compare pending, submitting, unconfirmed and inbound review counts separately.
+An unmatched delivery callback cannot resolve a timeout by timing alone.
+The summary proves only local storage state. Verify service shutdown and
+provider activity independently. The second command shows individual records.
 
 Unavailable evidence causes a nonzero exit. An empty list means no retained rows.
 Compare each reference privately with the first 16 hexadecimal characters

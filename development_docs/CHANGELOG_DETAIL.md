@@ -34,7 +34,18 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-20 - M2 provider controls and recovery review
+
+- Matched the active OpenAI key by masked suffix and verified Read only is available. Recorded propagation delay and shared Gmail dependencies. Confirmed only Canada and the United States are enabled on the configured Twilio account, with no subaccounts. Confirmed the MHM app password revoke control and the Discord bot token reset control. Matched the bot application ID suffix and closed the provider scope review. No controls activated.
+- Closed recovery using dated local delivery, expired login, withheld SMS acknowledgement and signed Stripe sandbox evidence. Linked the November owner STOP and START results and separated participant SMS eligibility from owner access. Passed 341 focused Python tests with 34 warnings and 176 website tests.
+- Removed the separate roadmap evidence file and restored the full scripts directory exclusion. Rehearsal tests skip when their local script is absent.
+
 ### 2026-12-19 - M2 delivery, recovery and SMS reconciliation
+
+- Corrected unsigned probe logging. Enabled live Stripe customer edits and cancellation surveys while retaining immediate upgrade invoicing. Confirmed first processing of the delayed sandbox invoice after cancellation. SMS remained blocked and the receiver shut down. The owner ran the SMS response-loss exercise on the host. One live submission was reconciled by provider ID after simulated acknowledgement loss. A matching delivery receipt arrived three seconds later and the owner confirmed exactly one text.
+
+- Included the Stripe rehearsal in version control scope and added optional customer portal scheduling and payment resend checks. 25 billing tests passed with local fixtures. Stripe sandbox portal changes took effect at renewal. Workbench confirmed duplicate acknowledgement after cancellation and receiver shutdown. SMS remained blocked.
+- Added a timestamped SMS operator summary. 38 isolated SMS and service-control tests passed, including timeout, pause, transport replacement, unmatched receipt, STOP and fresh START without replay.
 
 - Added webhook mode validation before account lookup and restarted the desktop gateway. Seven invalid combinations reproduced the original gap. Tests covered two payment events for one invoice, late arrival after cancellation and duplicate event IDs.
 - Disabled only the Stripe test destination pointing at production and confirmed the live destination stayed enabled. Added error handling to the isolated rehearsal, which used an in-memory account and a temporary Cloudflare tunnel.

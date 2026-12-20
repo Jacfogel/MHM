@@ -31,7 +31,17 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-20 - M2 provider controls and recovery review
+
+- Verified emergency controls for Twilio, OpenAI, Gmail and Discord without interrupting service.
+- Reviewed M2 recovery and owner channel evidence. Unaided Discord onboarding and participant SMS verification remain open.
+- Condensed completed roadmap sections and kept all scripts local.
+
 ### 2026-12-19 - M2 delivery, recovery and SMS reconciliation
+
+- Corrected unsigned probe logging, aligned live Stripe portal settings except upgrade invoicing, verified a late sandbox payment left SMS blocked and verified one owner SMS arrived after simulated acknowledgement loss.
+
+- Verified Stripe sandbox portal downgrade, cancellation and duplicate payment handling. Added a read-only SMS pause summary and a timeout recovery test.
 
 - Added webhook mode checks and delayed payment tests. Isolated Stripe test traffic from production and verified signed delivery, downgrade at renewal, cancellation and automatic receiver shutdown.
 - Added a read-only SMS review command (`python -m storage.sms_state`). Both December sends matched their receipts. The follow-up Twilio review identified the November delivery missing from local records. The live global pause remains open.
@@ -81,13 +91,3 @@ Guidelines:
 ### 2026-11-30 - Visual website check-ins **COMPLETED**
 
 - Added visual scale and yes/no cards; all remaining check-in questions now appear on one page with editable choices, blank-answer skipping, and one validated submission. Response cards now use about 25% less height and desktop width; click a selected card again to deselect it instead of using Clear / skip. Audit follow-up categorizes validation errors, fixes response typing, and refreshes the function registry. Fixed the missing public Worker route for full-page check-ins.
-
-### 2026-11-25 - Multi-user privacy and delivery foundations **COMPLETED**
-
-- Hardened AI cache and context ownership, removed private previews from diagnostics, and cleared user-scoped AI runtime state after website deletion. All 213 regression tests and targeted style/type checks passed. Recovered the roadmap into the project; the wider multi-user roadmap remains active.
-- Added M2 phone connection recovery, durable uncertain-submission records, and account-scoped STOP/review status. Validation passed: 279 broader checks, 88 focused phone checks, 58 browser checks, style/type checks and doc-sync. Live pilot and provider-budget evidence remain release gates in the roadmap.
-- Resolved audit follow-ups: regenerated registry entries, typed submission-data errors, and normalized roadmap formatting/links. All 16 focused checks and targeted style/type checks pass; fresh registry/error-handling/doc-sync checks are clean.
-
-### 2026-11-25 - Repair nightly cache probe policy failure **COMPLETED**
-
-- Removed unnecessary success output from the standalone cache probe while preserving its behavioral assertions. All eight focused cache and no-print policy tests pass; doc-sync passes.

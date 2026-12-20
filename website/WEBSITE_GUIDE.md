@@ -361,12 +361,37 @@ use a separate gateway with isolated storage, test prices, a test API key and
 the corresponding test endpoint signing secret. Verify both destinations in
 Stripe Workbench. Never replay test events against the public live route.
 
-The optional rehearsal script is local and gitignored. If present, run it in an interactive
+The rehearsal script is local and excluded from Git. Run it in an interactive
 PowerShell window at the project root with cloudflared on PATH.
 
 ```powershell
 .\.venv\Scripts\python.exe .\scripts\run_stripe_rehearsal.py
 ```
+
+For a customer-initiated exercise, append `--portal --check-replay`. This
+creates a sandbox subscription instead of creating a schedule directly.
+Use the default sandbox portal configuration with both prices available.
+In the first browser window schedule the CAD 10 downgrade at renewal.
+In the second, schedule cancellation at renewal. Each window allows five
+minutes. If only immediate changes are offered, stop and record the gap.
+The rehearsal compares Stripe and MHM one simulated second before and after
+each renewal. It does not test the website login or change portal settings.
+If interrupted, also check the test clock for an unfinished subscription.
+
+To test first processing after cancellation, append `--check-delayed` alone.
+The automatic schedule requires no portal interaction. The isolated receiver
+returns HTTP 503 for one authenticated invoice.paid event and its early retries.
+After cancellation, resend the printed ID to the current temporary receiver
+only within five minutes. Verify first processing, blocked SMS and shutdown.
+The initial unsigned probe must receive HTTP 400 in either mode.
+
+For the delayed duplicate check alone, append `--check-replay` to the command.
+After cancellation, resend the printed payment event in Stripe sandbox Workbench
+to the current temporary receiver only. The five-minute window requires the
+same event ID, a duplicate acknowledgement, unchanged canceled Discord state
+and blocked SMS. Confirm endpoint shutdown even on timeout. Keep event IDs
+out of the roadmap. This checks a duplicate, not a first delivery delayed
+until after cancellation.
 
 Enter only the MHM sandbox API secret at the hidden prompt. Never put it in
 chat, a command line or the service configuration. The drill requires access
@@ -383,8 +408,8 @@ from Stripe. Check for the phone tier, then Discord at renewal, then canceled
 status and a disabled endpoint. No actual SMS is required or authorized.
 If interrupted, verify in Stripe test Workbench that the destination named
 **MHM temporary test receiver** is disabled before retrying. Leave the test
-destination pointing at production disabled. This drill exercises schedule
-phases directly. Verify customer portal scheduling separately.
+destination pointing at production disabled. The default drill exercises
+schedule phases directly and cannot establish portal behavior.
 
 After signature verification, MHM requires a boolean event `livemode` matching
 the configured secret or restricted API key prefix. An unknown key mode or

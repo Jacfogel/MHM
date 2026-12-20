@@ -591,6 +591,19 @@ class SmsState:
 
 
 if __name__ == "__main__":
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(description="Read local SMS evidence without changing delivery state.")
+    parser.add_argument("--summary", action="store_true", help="Show pause and review counts without message references")
+    args = parser.parse_args()
+    if args.summary:
+        totals = sms_operator_snapshot()
+        if totals is None:
+            raise SystemExit("SMS operator evidence unavailable.")
+        print(json.dumps({"observed_local": now_timestamp_full(), **totals}))
+        raise SystemExit(0)
+
     # Read-only operator review. Missing evidence must never look like zero attempts.
     review = sms_delivery_review()
     if review is None:

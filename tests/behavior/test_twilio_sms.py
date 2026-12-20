@@ -1,6 +1,7 @@
 """Twilio pilot boundaries with real signatures/storage and a fake paid API."""
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -497,3 +498,74 @@ def test_read_only_delivery_review(tmp_path):
         ("submitting", None),
     }
     assert SmsState(path).outbound_pause_status()["paused"]
+
+
+def test_timeout_pause_restart_consent_and_fresh_send(live, monkeypatch):
+    """An orphan receipt must not silently settle an unidentified timeout."""
+    from storage.sms_state import sms_operator_snapshot, sms_delivery_review
+
+    bot, transport = live
+    operator = SmsState(transport.state.path)
+    submit = transport.client.messages.create
+    submit.side_effect = TimeoutError()
+    monkeypatch.setattr(transport, "route", Mock(return_value="Saved"))
+    assert request(transport) == 200
+    operator.set_outbound_paused(True)
+    restarted = TwilioTransport(bot)
+    monkeypatch.setattr(restarted, "client", transport.client)
+    monkeypatch.setattr(restarted, "route", transport.route)
+    submit.side_effect = None
+    assert restarted.state.outbound_pause_status()["paused"]
+    assert request(restarted, "STOP", sid="SM" + "b" * 32) == 200
+    assert request(restarted, path="/sms/status", sid="SM" + "c" * 32, MessageStatus="delivered") == 200
+    assert request(restarted) == 200
+    operator.set_outbound_paused(False)
+    assert restarted.send(PHONE, "Still stopped") is False
+    assert request(restarted, "START", sid="SM" + "d" * 32) == 200
+    assert request(restarted) == 200
+    transport.route.assert_called_once()
+    submit.assert_called_once()
+    submit.return_value = SimpleNamespace(sid="SM" + "e" * 32, status="queued")
+    assert restarted.send(PHONE, "Fresh only") is True
+    assert submit.call_count == 2
+    totals = sms_operator_snapshot(operator.path)
+    assert totals and totals["unconfirmed"] == totals["inbound_review"] == 1
+    review = sms_delivery_review(operator.path)
+    assert review and any(row["attempt"] == "unconfirmed" and row["receipt"] is None for row in review)
+    assert any(row["attempt"] is None and row["receipt"] == "delivered" for row in review)
+
+
+@pytest.mark.parametrize("failure", ["offline", "paused", "timeout", "none"])
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[2] / "scripts" / "run_sms_timeout.py").is_file(),
+    reason="Local rehearsal script is absent",
+)
+def test_owner_timeout_drill(live, monkeypatch, failure):
+    from scripts import run_sms_timeout as drill
+    from storage.sms_state import sms_operator_snapshot, sms_delivery_review
+
+    _, transport = live
+    monkeypatch.setattr(config, "SMS_OWNER_USER_ID", "pilot-test")
+    monkeypatch.setattr(drill, "get_user_data", lambda *args: {"account": {"phone": PHONE}})
+    client = transport.client
+    client.incoming_phone_numbers = Mock()
+    lookup = client.incoming_phone_numbers.list
+    lookup.return_value = [SimpleNamespace(phone_number=SENDER)]
+    if failure == "offline":
+        lookup.side_effect = ConnectionError()
+    if failure == "paused":
+        transport.state.set_outbound_paused(True)
+    if failure == "timeout":
+        client.messages.create.side_effect = TimeoutError()
+    if failure == "none":
+        drill.exercise(transport)
+        rows = sms_delivery_review(transport.state.path)
+        assert rows and len(rows) == 1 and rows[0]["attempt"] == "accepted"
+        assert rows[0]["receipt"] == "queued"
+    else:
+        with pytest.raises((RuntimeError, ConnectionError)):
+            drill.exercise(transport)
+    assert transport.client is client
+    assert client.messages.create.call_count == int(failure in ("none", "timeout"))
+    totals = sms_operator_snapshot(transport.state.path)
+    assert totals and totals["unconfirmed"] == int(failure == "timeout")

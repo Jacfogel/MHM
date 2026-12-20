@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -764,3 +765,156 @@ async def test_signed_stripe_webhook_at_period_boundary(monkeypatch):
         sub["status"] = "canceled"
         assert (await deliver("evt_canceled")).status == 200
         assert state["subscription_status"] == "canceled"
+
+
+@pytest.mark.parametrize("delayed", [False, True])
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[2] / "scripts" / "run_stripe_rehearsal.py").is_file(),
+    reason="Local rehearsal script is absent",
+)
+async def test_rehearsal_requires_same_signed_payment_after_cancellation(
+    monkeypatch, delayed, caplog, capsys
+):
+    from scripts.run_stripe_rehearsal import (
+        MemoryAccount,
+        PaymentReplay,
+        receiver,
+        wait_for_tunnel,
+    )
+
+    monkeypatch.setattr("core.config.STRIPE_DISCORD_PRICE_ID", "price_discord")
+    account, replay = MemoryAccount("cus_1"), PaymentReplay(delayed=delayed)
+    billing = Billing()
+    billing.test_mode = True
+    billing.verifier = StripeBillingClient(
+        secret_key="sk_test_example",
+        webhook_secret="whsec_test",
+        wall_clock=lambda: 1000,
+    )
+    monkeypatch.setattr(billing, "secret_key", "sk_test_example", raising=False)
+    current = billing.subscriptions["sub_1"]
+    current.update(
+        livemode=False,
+        metadata={},
+        items={"data": [{"price": {"id": "price_discord"}}]},
+    )
+    async with web_client(receiver(account, billing, "/test", replay)) as client:
+
+        await asyncio.wait_for(
+            wait_for_tunnel(str(client.make_url("/test"))), timeout=3
+        )
+        output = capsys.readouterr()
+        assert "Unsigned webhook correctly rejected" in output.out
+        assert "Traceback" not in output.err
+        assert "Error in observe payment replay" not in caplog.text
+
+        async def payment(event_id, expected=200, signed=True):
+            body, signature = signed_payload(
+                {
+                    "id": event_id,
+                    "type": "invoice.paid",
+                    "livemode": False,
+                    "data": {"object": {"customer": "cus_1", "subscription": "sub_1"}},
+                }
+            )
+            response = await client.post(
+                "/test",
+                data=body,
+                headers={"Stripe-Signature": signature if signed else "invalid"},
+            )
+            assert response.status == expected, await response.text()
+
+        await payment("evt_invalid", 400, signed=False)
+        assert replay.payment is None
+        await payment("evt_first", 503 if delayed else 200)
+        assert replay.payment == "evt_first"
+        await payment("evt_first", 503 if delayed else 200)
+        assert not replay.confirmed.is_set()
+        if delayed:
+            assert "billing_processed_event_ids" not in account.state
+            await payment("evt_active")
+        current["status"] = "canceled"
+        await payment("evt_other")
+        verification = asyncio.create_task(replay.verify(account))
+        await asyncio.sleep(0)
+        assert replay.armed
+        await payment("evt_other")
+        assert not replay.confirmed.is_set()
+        assert (await client.post("/test", json={})).status == 400
+        before = dict(account.state)
+        await payment("evt_first")
+        assert replay.confirmed.is_set()
+        await asyncio.wait_for(verification, timeout=3)
+        if delayed:
+            assert "evt_first" not in before["billing_processed_event_ids"]
+            assert "evt_first" in account.state["billing_processed_event_ids"]
+            assert account.state["subscription_status"] == "canceled"
+        else:
+            assert account.state == before
+
+
+@pytest.mark.parametrize("immediate", [False, True])
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[2] / "scripts" / "run_stripe_rehearsal.py").is_file(),
+    reason="Local rehearsal script is absent",
+)
+async def test_customer_portal_rehearsal(monkeypatch, immediate):
+    """Only the simulated customer changes the plan or requests cancellation."""
+    from unittest.mock import AsyncMock, Mock
+    from scripts.run_stripe_rehearsal import MemoryAccount, exercise_portal
+
+    account = MemoryAccount("cus_test")
+    api = AsyncMock()
+    clock = 0
+    opened = []
+
+    def open_portal(url):
+        opened.append(url)
+        return True
+
+    def snapshot(*args):
+        lower = clock >= 100 or (immediate and opened)
+        return dict(
+            id="sub_test",
+            livemode=False,
+            status="canceled" if clock >= 200 else "active",
+            schedule="sched_test" if opened and clock < 100 else None,
+            cancel_at=200 if len(opened) == 2 else None,
+            items={
+                "data": [
+                    {
+                        "price": {"id": "low" if lower else "high"},
+                        "current_period_end": 200 if lower else 100,
+                    }
+                ]
+            },
+        )
+
+    def post(path, fields):
+        nonlocal clock
+        if path.endswith("/advance"):
+            clock = int(dict(fields)["frozen_time"])
+        else:
+            assert path == "/v1/subscriptions"
+        current = snapshot()
+        account.state.update(
+            subscription_plan="phone" if clock < 100 else "discord",
+            subscription_status=current["status"],
+            stripe_subscription_id="sub_test",
+            billing_livemode=False,
+        )
+        return current
+
+    monkeypatch.setattr("webbrowser.open", Mock(side_effect=open_portal))
+    api.create_portal_session.return_value = {"url": "https://billing.stripe.com/test"}
+    api._post.side_effect = post
+    api._get.side_effect = lambda path: {"status": "ready", "frozen_time": clock}
+    api.retrieve_subscription.side_effect = snapshot
+    if immediate:
+        with pytest.raises(RuntimeError, match="before renewal"):
+            await exercise_portal(api, account, "clock", "pm", "high", "low")
+        assert clock == 0
+    else:
+        await exercise_portal(api, account, "clock", "pm", "high", "low")
+        assert len(opened) == 2 and clock == 201
+        assert account.state["subscription_status"] == "canceled"

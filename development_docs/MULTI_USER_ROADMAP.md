@@ -2,106 +2,30 @@
 
 > **File**: `development_docs/MULTI_USER_ROADMAP.md`
 > **Purpose**: Implementation phases for safely supporting additional MHM users
-> **Last Updated**: 2026-12-13
+> **Last Updated**: 2026-12-20
 
 ## 1. Implementation status
 
-**M1: CLOSED BY OWNER ACCEPTANCE (2026-12-03). Roadmap status: ACTIVE for M2.** AI cache identity boundaries, copied context, owned envelope validation, prompt-log redaction, website account-deletion cleanup, user-controlled conversation-memory controls, and in-flight conversation/deletion serialization are implemented. On 2026-12-01, the M1 isolation/recovery test batch passed 234 tests and the cache/retention/account behavior batch passed 45 tests; the existing logging-privacy and focused memory-control batches also passed. An isolated restore drill passed with 55 files and its temporary restore directory was removed. New full and per-user backups use a dedicated Fernet key; the owner confirmed it is configured and a recovery copy saved, and synthetic isolated full-backup restore and per-user archive checks passed on 2026-12-03. M1 is closed at the owner's direction with accepted exceptions: recovery from the separate key copy was not demonstrated, historical plaintext backups were not migrated or expired, some manual isolation/service-recovery scenarios remain unverified, and a recorded owner/privacy review is outstanding. This administrative closure does not mean those checks passed. M2's live operational gates remain open.
+**M2 is open.** Four of six gates are complete. The next step is to observe a new adult using Discord without coaching. A separate SMS exercise requires consent and a paid plan.
 
-The confirmed pilot policy in [PLANS.md](PLANS.md#73-messaging-pilot-launch-policy) governs. Launch with Discord and SMS for 3 to 5 trusted adults, expanding later to 10 to 25 adults in Canada or the United States. Keep current plan prices and provider-managed spending controls. This policy supersedes conflicting suggestions from the original Page, including Canada-only scope and application cost ledgers/caps. Operational launch gates remain unverified until evidenced; WhatsApp stays disabled.
+**M1 closed by owner acceptance on December 3, 2026.** Account isolation, memory controls and encrypted backup restoration passed focused checks. Exceptions remain for independent key recovery, historical plaintext backups, manual isolation and service recovery, and a recorded privacy review. See the [pre-pilot checklist](#before-the-first-external-pilot).
 
-**Current M2 work:** the owner selected Discord for the first exercise on the local PC at commit `28791bc7` and authorized the configured OpenAI API for normal MHM requests. In the isolated run, preflight found zero accounts, only Discord plus the inert website channel enabled, and the website gateway disabled. The bot came online; `/start` showed create/link controls; the owner submitted account creation and Discord confirmed the account was created and linked. Automated messages were disabled in that run, so the new-account default is now changed to enabled for future accounts. A subsequent `Interaction has already been acknowledged` (40060) error was logged while opening account creation; button routing has since been changed to a single global interaction route. After restart, `/help` returned the command list. `/checkin` first found no saved question choices; the flow now falls back to predefined questions marked enabled by default when choices are absent. The owner completed a live check-in, and `checkin status` returned a dated record, confirming persistence. A missing `checkins.json` file also generated an error log on first history access; reads now use an empty v2 collection for this expected first-use case. This remains partial owner-run evidence, not the unaided participant gate. M2 live exercises, provider evidence, and support arrangements cannot be completed through repository changes alone. Shared session/database migration follows measured capacity requirements.
-
-**Second milestone implementation (2026-11-25):** Phone connection retries now
-recognize an existing matching verified connection without renewing consent, while
-enforcing active-account, plan, owner, and opt-out boundaries. SMS and WhatsApp
-persist an account-scoped attempt before provider submission, including unresolved
-outcomes without a provider ID. Connection refresh exposes only that account's
-review counts and STOP status; SMS now also lists limited references, states, and
-timestamps for that account's unresolved records. Export/deletion and retention
-cover the new records.
-The paired changelogs record automated validation; no fresh live provider evidence
-or deployment is implied.
-
-**M2 release evidence still required:** The live operational gates below remain
-open. Automated coverage is not live evidence. Do not mark the operational
-milestone complete from repository tests alone.
-
-**Automated preflight (2026-12-01):** 170 billing, callback, enrollment,
-delivery, and webhook tests passed locally. This confirms tested code paths only;
-it is not evidence of provider configuration, live delivery, recovery in the
-deployed service, or participant onboarding.
-
-**Local rehearsal baseline (2026-12-02):** The project owner identifies their
-PC as the current MHM environment and confirms the latest commit is a good
-baseline. The repository HEAD was verified as `28791bc7` (2026-12-01,
-`click a selected card again to deselect it instead of using Clear / skip`).
-This records the local code baseline only; no live deployment, participant
-exercise, provider configuration, or operational recovery is implied.
+The [pilot policy](PLANS.md#73-messaging-pilot-launch-policy) covers Discord and SMS for 3 to 5 trusted adults in Canada or the US, later expanding to 10 to 25. Keep current prices and provider spending controls. WhatsApp remains disabled.
 
 ### 1.1. M2 live operational checklist
 
-**Last reviewed:** 2026-12-18. **Status:** OPEN - four live gates remain. No participants have been recorded. M2 requires a new participant
-to finish setup and receive a useful message without developer intervention.
-Record redacted evidence here and omit participant message content, personal
-identifiers, secrets, and full phone numbers.
+Reviewed December 20, 2026. No participants recorded.
 
-| Gate | Status | Evidence required before closure |
+| Gate | Status | Evidence or next action |
 |---|---|---|
-| Unaided setup and first useful message | **OPEN** | Date; channel; deployment/version; observer; setup steps completed without help; whether the first task, check-in, or reminder was useful; failures and recovery. Use an adult participant within the approved Canada/US scope. |
-| Active channel/provider configuration | **OPEN - owner Discord and SMS delivery verified** | Provider; sender type; permitted destination; consent and entitlement state; signed inbound callback; delivery receipt; STOP/START test for phone messaging; destination-specific pricing source and review date. WhatsApp remains disabled and is not an M2 dependency. |
-| Restart and delivery/auth/billing recovery | **OPEN - live restart, Discord, SMS, email code recovery and end-to-end Stripe sandbox schedule passed** | Exercise restart, provider timeout, duplicate and out-of-order events, expired codes, STOP, late payment update, cancellation, downgrade, and uncertain-send recovery in the intended deployment and provider environment. Record environment, dated result, visible user/operator recovery, and proof that uncertain sends were not replayed automatically. Reference isolated results separately. |
-| Participant support | **PASSED - 2026-12-18** | The owner accepts sole operation and downtime risk for the private pilot. Two-way email tested and 48-hour reply target published. No guaranteed uptime or continuous monitoring. |
-| Provider budget controls and review | **CLOSED - owner acceptance 2026-12-18** | The owner reviews combined spending weekly against CAD 50 per month. Enable alerts wherever available. For each active provider: configured threshold or explicit alert-only/no-hard-cap status; alert recipients; review owner and cadence; dated provider-console evidence; alert response procedure. Review Canadian and US SMS separately if both are enabled. |
-| Manual pause and uncertain-send reconciliation | **OPEN - local stop, restart, reconciliation and fresh delivery passed** | The persistent local SMS-only pause, emergency service stop, reconciliation and controlled resume are documented in [SMS_GUIDE.md](../communication/communication_channels/sms/SMS_GUIDE.md#31-operator-pause-and-uncertain-send-recovery). The desktop Stop Service control halted the local backend. Provider options are documented below. Gmail Sent and OpenAI model history showed no activity in the stop window. Confirm independent provider control scope before closing. No uncertain live attempt was available to resolve. Recipient STOP is an opt-out, not a substitute for a global pause. |
+| Unaided onboarding | Open | Observe setup, linking and a useful private response on Discord. |
+| Channel configuration | Open | Owner delivery verified. Confirm participant SMS eligibility, signed LINK, delivery, check-in, STOP/START and pause recovery. |
+| Restart and recovery | Passed Dec 20 | Local restart, fresh delivery, email code replacement and one uncertain SMS reconciled without replay. Stripe sandbox verified downgrade, cancellation and delayed and duplicate payments. |
+| Participant support | Passed Dec 18 | Two-way email verified. Sole operator, 48-hour reply target and possible downtime disclosed. |
+| Provider budgets | Accepted Dec 18 | Owner reviews combined spending weekly against CAD 50 per month. Alerts require manual action. |
+| Emergency pause | Passed Dec 20 | Local stop and resume exercised. Provider controls inspected without activating them. |
 
-Add a dated evidence entry for each exercise. If needed, retain links to redacted
-provider screenshots or test reports outside this source tree.
-
-| Date | Gate/scenario | Result and evidence reference | Operator |
-|---|---|---|---|
-| 2026-12-16 | Restored service and onboarding rehearsal | Two isolated service instances discovered restored accounts, entered the request loop and shut down via a flag. Provider, gateway and scheduler workers were mocked. Discord tests covered duplicate submission, timeout and feature-specific guidance. SMS form tests covered changing numbers and retaining pending verification through refresh. No live participant evidence. | Repository validation |
-| 2026-12-16 | Offline SMS recovery | Staged a pre-STOP encrypted backup in a new directory. Live STOP persisted. The staged copy rejected duplicate commands and an old START, blocked submissions and retained an uncertain attempt. Replacement-host and live provider reconciliation remain open. | Repository validation |
-| 2026-12-16 | Reassigned SMS number | An isolated restart after disconnect and fresh verification kept STOP in force, cleared the old task context and kept the previous receipt with its original account. Live recovery remains open. | Repository validation |
-| 2026-12-01 | M2 readiness status | Project owner confirmed no live exercises have occurred and they are the sole project operator; no pilot/provider/support evidence submitted. Operational gates remain open; backup/support gate blocked pending a named backup and published support coverage. | Project owner |
-| 2026-12-02 | Local rehearsal baseline (not live gate evidence) | Owner identified their PC as the current environment and confirmed the latest commit is a good baseline; repository HEAD verified as `28791bc7`. This does not establish a live deployment, participant exercise, or provider configuration. | Project owner |
-| 2026-12-02 | Discord isolated onboarding and check-in (partial evidence only) | Owner selected Discord and authorized the configured OpenAI API for normal MHM requests. The isolated preflight initially reported zero users, channels `discord,website`, and `website_gateway=False`; email was disabled. The bot came online; `/start` displayed Create a New Account and Link to Existing Account controls. Discord confirmed account creation and linking. The owner then shared a 40060 `Interaction has already been acknowledged` error from the create-account button; button routing was changed to a single global interaction route and automated messages now default to enabled for future accounts. After restart, `/help` returned the command list. `/checkin` initially returned "No check-in questions are enabled" because the new account had no saved choices; the owner later completed a check-in using the resource-defined default questions. `checkin status` returned a dated record, confirming the result was saved. A first-use missing `checkins.json` error was also observed; reads now return an empty v2 collection for this expected case. This owner-run interaction does not satisfy the unaided participant gate. | Project owner |
-| 2026-12-02 | Local provider configuration snapshot (not console evidence) | Local config reports Discord configured, email configured, Twilio SMS enabled, and WhatsApp disabled. No provider-console budget threshold, alert recipient, or review evidence was inspected; the Discord rehearsal disabled email and SMS. | Project owner |
-| 2026-12-03 | Local pause/reconciliation runbook (documentation only) | Added current local headless-service stop/status controls, unresolved-attempt/provider-history reconciliation guidance, and controlled-resume steps to the SMS guide. No provider-console pause control was inspected and no live pause/resume exercise occurred; the gate remains open. | Project owner |
-| 2026-12-03 | Account-scoped SMS recovery summaries (automated) | Added per-account unresolved submission/reply references, states, and timestamps to authenticated refresh and the SMS settings UI. The Twilio behavior batch passed 20 tests and the enrollment/billing batch passed 21 tests. This run excluded the local listener and gateway cases after both stalled. All 10 browser-module tests passed, along with Ruff, JavaScript syntax, and whitespace checks. | Project owner |
-| 2026-12-06 | Automated onboarding, billing, and SMS recovery at `7192a3c0` | 107 focused tests passed on Windows, including signed HTTP through the local SMS listener and authenticated SMS enrollment through the local website gateway. The first run timed out opening an asyncio localhost socket in the sandbox. The rerun with loopback access passed using isolated fixtures and mocked providers. M2 live gates remain open. | Repository validation |
-| 2026-12-06 | Isolated SMS timeout, pause, reconciliation, and process restart | On Windows at `7192a3c0`, the mocked provider accepted one reply and timed out before returning its ID. The signed inbound ID was delivered twice and invoked one command. The SMS listener then stopped and blocked a new send. A separate process read both unresolved records offline and reconciled the submission against simulated provider history. A fresh listener process replayed neither the command nor its reply, and a separate new send reached the mock provider once. A late queued callback left the delivered status intact. The original reply remained under review. | Isolated rehearsal |
-| 2026-12-06 | Scheduler, authentication, and billing recovery (automated) | 158 isolated Python checks and 10 SMS browser-module tests passed. Scheduler tests covered interrupted and unconfirmed reminders after replacement, plus explicit-failure retry. Website and SMS checks covered expired codes and fresh-code recovery. Signed billing fixtures covered duplicate events, late failure after payment recovery, late payment after cancellation, and removal of SMS entitlement on downgrade. The account page rendered unresolved references. Provider-console alerts and pause controls still await access. | Repository validation |
-| 2026-12-13 | SMS consent after billing changes | Four isolated dispatch cases passed with signed callback fixtures and a mock sender. START alone could not restore sending after past-due payment, cancellation, Discord downgrade or test billing. Restoring paid access and replaying an earlier START left the newer STOP intact. Only a fresh START followed by a new send reached the mock sender once. Live provider verification remains open. | Repository validation |
-| 2026-12-13 | Interrupted STOP and START writes | Both signed fixtures reproduced false HTTP 200 responses on storage failure. After the fix, SQLite aborted each write with HTTP 503, the previous flag survived reopening, and the same ID succeeded on retry. A committed duplicate left a later change intact. Live callback redelivery remains unverified. | Isolated rehearsal |
-| 2026-12-13 | Local SMS pause and recovery | Separate Python processes exercised the documented PowerShell pause, status and resume against a temporary database. A new attempt was blocked while paused and admitted after resume. Signed fixtures covered interrupted LINK, consent and status callbacks, delayed commands and an in-flight timeout. Six independent database connections tested concurrent updates. 97 checks passed, excluding four socket-dependent cases. | Isolated rehearsal |
-| 2026-12-13 | Read-only configuration check | Working tree based on `7192a3c0`. Discord and OpenAI credentials present. Website gateway and Twilio enabled, simulation off, HTTPS callback configured. Stripe key has a live prefix, phone price and webhook secret present. WhatsApp disabled. No secrets recorded. This does not establish service state, provider access, delivery, checkout availability or budget settings. | Local configuration |
-| 2026-12-13 | Owner decisions | Discord and SMS remain in scope. Start with 3 to 5 trusted adults before expanding to 10 to 25. Sole operation accepted for the pilot. Email support and weekly budget review approved. No participants recruited, no live gates passed by this decision. | Project owner |
-| 2026-12-18 | Live owner SMS after restart | Local PC, working tree based on `99120a5e` with owner SMS enabled. Discord connection error at 04:19:07 CST, backend running at 04:19:35 and Discord ready by 04:19:37. Twilio recorded one inbound at 04:23:15 and one outbound at 04:23:16. Both IDs matched local records. One accepted attempt, delivered receipt at 04:23:18, owner confirmed receipt. No unresolved attempts or inbound review. This checks owner delivery after resume, not paid access or blocking traffic during pause. | Owner, service logs and Twilio console |
-| 2026-12-18 | Local SMS pause and recovery | With the service stopped, paused the configured database at 01:25:34, verified persistence from a separate process, reviewed matching Twilio account logs and resumed to the original state. Zero pending, submitting, unconfirmed or review items throughout. Twilio showed seven delivered and five received on Nov 20, with no new activity on refresh. Six local receipts from that day leave one historical delivery unmatched. Do not replay. Ten isolated recovery tests passed. See the separate live exercise below. | Local operator and Twilio console |
-| 2026-12-18 | SMS pricing | [Canada](https://www.twilio.com/en-us/sms/pricing/ca) and [US](https://www.twilio.com/en-us/sms/pricing/us) each list US$0.0083 per inbound or outbound long-code SMS segment before carrier fees. Check US registration costs separately. | Twilio public pricing |
-| 2026-12-18 | Live SMS-only pause and resume | Local service, CST. Paused via change_sms_pause at 04:31:37. Inbound at 04:31:49 matched Twilio, entered needs_review and produced no send attempt. Gateway returned its login requirement. Reviewed the test receipt without replay and resumed at 04:32:13. Fresh inbound at 04:32:27 produced exactly one accepted reply, delivered by 04:32:29. All three provider IDs matched. SMS enabled with no unresolved attempts or inbound reviews. Discord traffic and provider-wide controls were not exercised. | Owner, local receipts and Twilio logs |
-| 2026-12-18 | Twilio spending controls | Pay as you go in USD. Auto-recharge off. Account owners receive a low-balance notification below US$5. Created and verified a monthly totalprice email trigger at US$10 for the account owner. Both alerts are notification-only. On a warning, review combined spend against CAD 50 and pause affected senders if overspend is likely. Alert delivery and actual route costs remain unverified. | Live console review |
-| 2026-12-18 | Isolated billing and recovery | Fixed two reproduced Stripe ordering failures. Verified cancellation and downgrade, late and repeated notifications, expired codes, and uncertain Twilio replies after database reopen. 164 tests passed with 34 warnings. Live recovery still requires separate evidence. | Local tests |
-| 2026-12-18 | Spending controls accepted | Owner accepted the existing controls for the pilot. Continue weekly combined CAD 50 review. Acceptance does not establish alert delivery, measured cutoff or a combined hard cap. | Project owner |
-| 2026-12-18 | OpenAI organization limits | Owner enabled enforcement. Live console showed $0.03 of $10 with the organization limit enforced and $5 and $8 email alerts to organization owners. Confirm MHM billing scope and currency. Alert delivery and cutoff were not exercised. Combined provider review remains open. | Live console review |
-| 2026-12-18 | Participant support | Owner confirmed incoming delivery through Cloudflare and a successful Gmail reply via SMTP2GO as support@mhm.jacfogel.com. Verified the [live support notice](https://mhm.jacfogel.com/#support) includes the correct mailto link, 48-hour target, downtime and emergency limits. Source revision `99120a5e`. | Project owner |
-| 2026-12-18 | Release recheck at `6383863b` | 163 focused tests passed with isolated fixtures, including signed HTTP, website enrollment, billing, Discord account flow, pilot monitoring and backup helpers. Headless service stopped. Local settings enable the website gateway and Twilio with simulation off. Stripe has a restricted live key prefix. Use isolated settings for Discord rehearsal. No new live evidence. | Repository validation |
-| 2026-12-19 | Desktop gateway deployment (CST) | Validation files updated at 01:24 and 01:28. UI shutdown completed at 01:32:23. The gateway and backend restarted at 01:32:35 with the updated source. No live payment or cross-mode webhook probe. | Host timestamps and service log |
-| 2026-12-19 | End-to-end Stripe sandbox recovery **PASSED** | The owner ran the rehearsal (now `scripts/run_stripe_rehearsal.py`) through a temporary Cloudflare tunnel. Signed events updated the isolated MHM account. The CAD 20 phone tier remained active at simulated Jan 19, 2027 07:40:59 UTC. At 07:41:00 the account switched to CAD 10 Discord. At Feb 19 07:41:01 it was canceled. All three checks matched Stripe. Real SMS stayed blocked at the initial phone check. The temporary destination returned disabled. | Owner terminal output and receiver checks |
-| 2026-12-19 | Scheduled Stripe downgrade | With the production-facing test destination disabled, a sandbox schedule retained CAD 20 at 07:33:05 UTC on simulated Jan 19, 2027. At 07:33:06 the same subscription had a single CAD 10 item. Both simulated invoices had one line and the expected amount paid. The schedule ended canceled. A separate local receiver test verified signed test-only reconciliation, duplicate handling and blocked SMS. The separate end-to-end run above used a second test clock. | Stripe test clock and local HTTP test |
-| 2026-12-19 | Stripe webhook isolation | Live and test destinations both targeted the public billing webhook for the same seven event types. Stripe recorded three HTTP 400 attempts for a Dec 6 test subscription update with unchanged price. Cause unconfirmed. With owner approval, disabled only the test destination and rechecked both statuses. Live remained enabled. | Stripe Workbench |
-| 2026-12-19 | Stripe-only rehearsal and separate MHM replay | A new test customer with a simulated payment method subscribed to CAD 20 monthly. Stripe emitted invoice.paid and invoice.payment_succeeded for the same invoice. Changed the single item immediately to CAD 10 without proration, then canceled. No pending webhooks for these events. An isolated MHM test used synthetic signed events, delayed the second payment notification until after cancellation and replayed both IDs. SMS stayed blocked and cancellation persisted. Portal scheduling and end-to-end delivery remain unverified. | Stripe test mode and isolated HTTP test |
-| 2026-12-19 | Live email code recovery (CST) | Existing active owner account. Mail accepted at 01:06:13. After ten minutes the original challenge showed an explicit expiry error and offered a new code. The replacement opened the authenticated home page by 01:17:38. Logged out and verified return to login. | Live MHM website, Gmail and gateway log |
-| 2026-12-19 | Automated email during desktop shutdown | Matched the signed-in mailbox to the configured SMTP username. Gmail Sent returned no matches for `in:sent after:1797662705 before:1797662811`, covering 00:45:06 through 00:46:50 CST. Local email logs showed shutdown and initialization without a send. This checks sent mail, not failed SMTP attempts. | Gmail and local email log |
-| 2026-12-19 | Provider history and recovery tests | OpenAI Default project key suffix matched local configuration. Minute-level Responses and Chat Completions showed no results for 05:56-06:56 UTC, covering shutdown at 06:45:17 and backend return at 06:46:50. Local logs show AI initialization and email startup without a logged send during the stop. Connected Gmail account differed from the SMTP sender. Stripe dashboard required sign-in. 134 isolated tests passed with 34 warnings covering web accounts, billing, delivery eligibility and Twilio. | OpenAI analytics, local logs and pytest |
-| 2026-12-19 | Fresh SMS after resume (CST) | Twilio grew from 17 to 19 records. One inbound at 00:51:02 and one outbound at 00:51:03 matched both local IDs. MHM handled the inbound once and recorded one accepted attempt. Carrier delivery at 00:51:05, local receipt at 00:51:06, owner confirmed receipt. Nine local deliveries, no duplicate observed, no unresolved attempts or inbound reviews. SMS enabled. | Owner, Twilio and local receipts |
-| 2026-12-19 | Discord delivery and SMS resume (CST) | Owner screenshot shows a 00:49 Discord help DM and a visible bot reply with five topic buttons. Twilio still showed 17 records before resume. Owner authorized SMS resume, independently verified at 00:50:20 with one enrollment, eight deliveries and zero outstanding attempts or reviews. The subsequent SMS result is recorded above. | Owner, Twilio and SMS snapshot |
-| 2026-12-19 | Controlled desktop restart (CST) | Host reported a new UI process pair and no headless service. Backend, gateway and SMS initialized by 00:46:50, Discord ready by 00:46:52. SMS remained paused with eight deliveries and no pending, uncertain or review items. Twilio remained at 17 records, latest Dec 18 04:32:28. One recurring non-v2 history warning skipped a recent-message read. Fresh Discord delivery, authorized SMS resume and delivery checks remain open. | Owner, local logs, SMS snapshot and Twilio |
-| 2026-12-19 | Desktop whole-service stop (CST) | Host info and parent IDs showed one UI launcher/worker pair before Stop Service and zero services afterward. UI shutdown began at 00:45:06, gateway stopped immediately, Discord and email stopped at 00:45:16 and backend and scheduler finished at 00:45:17. Twilio still showed 17 records with no new inbound or outbound traffic. Eight local deliveries and zero pending, uncertain or review items remained unchanged from 00:44:45. Enabled the persistent SMS pause and verified it independently at 00:46:13. Controlled restart and fresh delivery checks pending. | Owner, component logs, Twilio and SMS snapshot |
-| 2026-12-19 | Twilio reconciliation, CST | Matched all eight inbound IDs (seven handled, one reviewed without replay) and eight of nine delivered outbound IDs. The provider-only record was the Nov 20 20:16:36 API send, one segment, USD 0.00830. Delivery confirmed, detailed steps expired, origin and missing receipt unexplained. Do not resend or synthesize a receipt. No newer traffic visible after Dec 18 04:32:28. Twilio fetched TwiML for the 04:32:27 inbound and recorded carrier delivery at 04:32:29. Recipient confirmation for this exchange remains separate. | Twilio message logs and local receipt hashes |
-| 2026-12-19 | Recovery and service visibility | A fresh in-memory recovery image passed integrity checks, retained both attempts and all eight inbound records, and had SMS paused with no enrollments, challenges or reply contexts. Live SMS pause was off with no pending, submitting, unconfirmed or review items. The service logged 1200 minutes of uptime at 00:20:43 and scheduler activity followed at 00:21:26. The restricted launcher reported stopped but only three processes were visible and Task Scheduler was inaccessible. Treat host status as unknown until checked outside this shell. No stop, restart or send performed. | Local logs and storage review |
-| 2026-12-18 | Stopped-host review at `f70084d1` with local changes | Headless service already stopped. At 19:29 CST SMS pause was off with zero pending receipts, unresolved attempts or inbound reviews. Both December attempts matched delivered receipts. Six November 20 receipts predate the November 25 attempt table commit (`60be0a8c`). The seventh delivery in the earlier Twilio count remains unexplained. API connection failed and console required sign-in. No replay or live restart. | Read-only local review |
+Record date, channel, revision, observer, outcome and recovery in the relevant checklist row. Omit personal identifiers, phone numbers, secrets and message content. Keep provider screenshots outside the repository.
 
 **Closure rule:** M2 is **CLOSED** only when every live gate has dated passing
 evidence or the product owner explicitly removes it from scope, and M1 has been
@@ -137,21 +61,20 @@ part of the infrastructure work before multiple dispatchers are introduced.
    to the owner, reconcile uncertain outcomes and document the
    resume decision. A local SMS pause cannot stop AI, Discord or another host.
 
-**Independent provider controls**
+#### Independent provider controls
+
+The December 20 review confirmed the four controls below. Gmail revocation affects login codes, outgoing mail and inbox access. OpenAI changes can take minutes. Twilio allows Canada and the US with no subaccounts. Discord token reset leaves separate webhook credentials usable.
 
 Use desktop Stop Service first. Check both UI and headless processes with
 `run_headless_service.py info` on the host. Record the active account, affected
-services and previous permissions before changing anything. The options below
-were reviewed on December 19, 2026. None was activated during the drill.
+services and previous permissions before changing anything.
 
 - [Twilio Messaging Geo Permissions](https://www.twilio.com/docs/messaging/guides/sms-geo-permissions) - clear affected destination regions in Messaging Geo Permissions, save and confirm. Check Canada and the US separately. Other enabled routes can still send. Verify account scope and inheritance. Restore only previously approved destinations after checking missed STOPs and outstanding receipts.
 - [OpenAI project API keys](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform) - identify the MHM key under the correct project, edit permissions to Read Only and save to block model writes. Check for shared use and other keys. Restore prior permissions only after reconciliation.
 - [Gmail app passwords](https://support.google.com/accounts/answer/185833) - if the SMTP sender uses a dedicated app password, remove that entry for emergency containment. Replacement requires a new password. Check IMAP dependencies. Review Sent in the SMTP account, separate from support mail.
-- [Discord Developer Portal](https://support-dev.discord.com/hc/en-us/articles/6470840524311) - for emergency credential replacement, open the MHM application, Bot, Reset Token. Replace the deployment secret before restarting. Verify disconnect and check other webhook senders separately. This is disruptive, as is Gmail revocation.
+- [Discord Developer Portal](https://docs.discord.com/developers/quick-start/getting-started) - for emergency credential replacement, open the MHM application, Bot, Reset Token. Replace the deployment secret before restarting. Verify disconnect and check other webhook senders separately. This is disruptive, as is Gmail revocation.
 
-**Remaining live checks**
-
-- Keep the test destination pointing at production disabled. The sandbox API schedule passed. Verify customer-initiated scheduling through the Stripe portal separately. Test delayed and duplicate provider redelivery against an isolated receiver. Existing replay coverage uses local fixtures.
+**Recovery limits.** Keep Stripe test traffic off production. Do not repeat the [owner SMS rehearsal](../communication/communication_channels/sms/SMS_GUIDE.md#owner-timeout-rehearsal) or replay the unmatched November 20 delivery.
 
 **Repeatable whole-service recovery exercise**
 
@@ -173,7 +96,7 @@ For each provider, keep a private record of the control name and location,
 threshold and currency or alert-only status, recipient, review owner, cadence,
 last verified date and alert response. Verify that a test alert reaches its
 intended recipient where supported. For SMS, separate Canada and US routes.
-Record only the dated result and a redacted evidence reference above.
+Record only the dated result and a redacted reference in the relevant checklist row.
 
 Run a separate live SMS exercise with an eligible, consenting participant.
 Confirm the price and paid plan before checkout. Verify the destination,
@@ -360,66 +283,16 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 #### Before the first external pilot
 
 - [ ] Confirm deployed capability inventory and initial audience.
-
 - [ ] Assign product, engineering, privacy/security, support, and incident owners.
-
 - [ ] Read the relevant shared specs and record acceptance criteria.
-
 - [ ] Trace authenticated user identity through every route, handler, job, cache, and AI context.
-
-- [x] Core cross-user context, account-boundary, and concurrent-job regression batch passed (234 tests, 2026-12-01); complete the remaining isolated/manual scenarios in [AI isolation spec](../specs/ai-user-context-isolation.md) before release.
-
 - [ ] Verify signup, login, recovery, session expiry, linking, unlinking, and recycled-number recovery.
-
-- [x] Add private-memory inspection, correction, disablement, and deletion with derived-data cleanup; see [AI isolation spec](../specs/ai-user-context-isolation.md).
-
 - [ ] Define retention, provider disclosures, administrator access, and redacted logging.
-
 - [ ] Validate durable dispatch, idempotency, expiry, uncertain-send review, and provider spending procedures.
-
 - [ ] Test consent, STOP/START, plan denial, failed payment, and cancellation at dispatch.
-
-- [x] Encrypt newly created full and per-user backup artifacts with a separate Fernet key; `.env` remains excluded. Existing plaintext backups were not deleted or rewritten.
-
-- [x] Configure `BACKUP_ENCRYPTION_KEY` and save an independent recovery copy; owner confirmation recorded 2026-12-03.
-
-- [x] Isolated synthetic backup drill passed 2026-12-03: full `.mhmenc` artifact authenticated, contained no plaintext marker, and restored the matching marker to an isolated destination; per-user `.zip.enc` decrypted to a valid ZIP with matching user metadata and content. Temporary drill data was removed.
-
 - [ ] Retrieve the key from the password manager in a fresh process and repeat the restore drill; decide how to migrate or expire historical plaintext backups.
-
-- [x] Validate the selected backup and require a valid pre-restore safety backup; 44 backup behavior/helper tests passed, including fail-closed handling for invalid source, failed safety-backup creation, and invalid safety backup.
-
-- [x] Run isolated restore drill: 55 files restored and verified in a temporary destination, then the destination was removed.
-
-- [x] Rehearse restored account discovery and two backend service start, request and shutdown cycles with external workers mocked.
 - [ ] Verify restored application startup with the actual scheduler, channel workers and gateway in an isolated deployment.
-
-**M1 evidence and closure (updated 2026-12-03):** The owner reports the full
-audit now passes. The targeted M1 isolation/recovery batch (234 tests) and
-cache/retention/account behavior batch (45 tests) passed. After the backup
-changes, 44 backup behavior/helper tests, targeted Ruff, Pyright, and a repeated
-isolated restore drill passed. The drill verified 55 files. An AI-assisted
-internal review of authentication/origin
-checks, account scoping, memory revisions, cache invalidation, and deletion found
-no cross-account exposure in those paths. It identified plaintext backups and
-`.env` inclusion; new backups now exclude `.env`, but historical artifacts may
-still contain secrets. The owner configured the backup key and saved a recovery
-copy. A synthetic encrypted full-backup restore and per-user ZIP integrity check
-passed on 2026-12-03 using the configured key. The owner then explicitly closed
-M1, accepting as exceptions: retrieval from the independent recovery copy,
-legacy plaintext backup migration or expiry, remaining manual isolation and
-service-recovery scenarios, and a recorded owner privacy/security review. These
-items remain visible and unverified; closure records the owner's risk decision,
-not passing evidence.
-
-**Backup encryption implementation (2026-12-03):** New full backups are
-versioned Fernet-encrypted ZIP artifacts (`.mhmenc`); new per-user backups use
-`.zip.enc`. Both use `BACKUP_ENCRYPTION_KEY`, separate from the optional Google
-Health token key. The key remains the operator's responsibility to place in the
-secret store and a password manager. The isolated synthetic encrypted restore
-drill passed using the configured key; key recovery from the separately stored
-copy remains unverified. Existing plaintext directories and `.zip` artifacts remain untouched;
-a migration or expiry decision is still required.
+- [ ] Complete outstanding manual checks in the [AI isolation spec](../specs/ai-user-context-isolation.md) and record the owner privacy review.
 
 #### Before paid beta
 

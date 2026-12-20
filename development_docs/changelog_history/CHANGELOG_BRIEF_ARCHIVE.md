@@ -6,6 +6,16 @@
 
 ## Archived Entries
 
+### 2026-11-25 - Multi-user privacy and delivery foundations **COMPLETED**
+
+- Hardened AI cache and context ownership, removed private previews from diagnostics, and cleared user-scoped AI runtime state after website deletion. All 213 regression tests and targeted style/type checks passed. Recovered the roadmap into the project; the wider multi-user roadmap remains active.
+- Added M2 phone connection recovery, durable uncertain-submission records, and account-scoped STOP/review status. Validation passed: 279 broader checks, 88 focused phone checks, 58 browser checks, style/type checks and doc-sync. Live pilot and provider-budget evidence remain release gates in the roadmap.
+- Resolved audit follow-ups: regenerated registry entries, typed submission-data errors, and normalized roadmap formatting/links. All 16 focused checks and targeted style/type checks pass; fresh registry/error-handling/doc-sync checks are clean.
+
+### 2026-11-25 - Repair nightly cache probe policy failure **COMPLETED**
+
+- Removed unnecessary success output from the standalone cache probe while preserving its behavioral assertions. All eight focused cache and no-print policy tests pass; doc-sync passes.
+
 ### 2026-11-24 - Restore audit test suite caching **COMPLETED**
 
 - Fixed standalone cache imports and made cache disabling/failures visible; seven focused regressions pass.
