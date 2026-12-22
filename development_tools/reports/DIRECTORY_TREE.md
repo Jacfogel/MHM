@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/DIRECTORY_TREE.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-19 12:55:08
+> **Last Generated**: 2026-12-21 23:23:00
 > **Source**: `python development_tools/docs/generate_directory_tree.py` - Directory Tree Generator
 > **Audience**: Human developer and AI collaborators
 > **Purpose**: Visual representation of project directory structure
@@ -420,7 +420,6 @@ C:.
 |
 +---storage
 |   |   phone_state_lifecycle.py
-|   |   pilot_activity.py
 |   |   runtime_state_storage.py
 |   |   service_flag_storage.py
 |   |   sms_state.py
@@ -844,7 +843,6 @@ C:.
 |   |   |   test_openai_key_configuration.py
 |   |   |   test_packaging_metadata.py
 |   |   |   test_pagination.py
-|   |   |   test_pilot_activity.py
 |   |   |   test_product_ai_flow_runtime_wiring.py
 |   |   |   test_product_ai_phase0_contracts.py
 |   |   |   test_product_ai_prompt_composition.py
@@ -947,10 +945,10 @@ C:.
 |   |   generate_ui_files.py
 |   |   lazy_dependencies.py
 |   |   period_row_management.py
-|   |   pilot_scorecard.py
 |   |   request_actions.py
 |   |   scheduler_actions.py
 |   |   service_manager.py
+|   |   sms_history.py
 |   |   status_provider.py
 |   |   status_view_updater.py
 |   |   ui_app_qt.py

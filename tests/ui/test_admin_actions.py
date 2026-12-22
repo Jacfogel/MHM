@@ -426,35 +426,12 @@ def test_operator_snapshot_is_read_only_and_aggregate(tmp_path, monkeypatch):
     assert sms_operator_snapshot(broken) is None
 
 
-def test_pilot_scorecard_thresholds_and_missing_observations():
-    from ui.pilot_scorecard import PilotScorecard
-
-    app = QApplication.instance() or QApplication([])
-    card = PilotScorecard()
-    for row, counts in zip(card.rows, [(4, 5), (19, 20), (1, 1), (90, 100)], strict=True):
-        first, second, target, result = row
-        assert result.text() == "No data"
-        first.setValue(counts[0])
-        second.setValue(counts[1])
-        assert "Met" in result.text()
-        first.setValue(counts[0] - 1)
-        assert "Review" in result.text()
-        second.setValue(0)
-        first.setValue(0)
-        assert result.text() == "No baseline"
-        if target:
-            first.setValue(1)
-            assert result.text() == "Check counts"
-    card.close()
-    app.processEvents()
-
-
 def test_daily_sms_history_uses_attempt_day_and_retained_receipts(tmp_path, monkeypatch):
     from datetime import timedelta
     import core.config
     from core.time_utilities import DATE_ONLY, TIMESTAMP_FULL, format_timestamp, now_datetime_full
     from storage import sms_state
-    from ui.pilot_scorecard import sms_activity_view
+    from ui.sms_history import sms_activity_view
     from PySide6.QtWidgets import QTableWidget
 
     monkeypatch.setattr(core.config, "BASE_DATA_DIR", str(tmp_path))
@@ -560,30 +537,3 @@ def test_sms_admin_requires_confirmation_and_rechecks_resume(tmp_path, monkeypat
         assert not state.outbound_pause_status()["paused"]
         assert state.stopped("+15555550199")
     parent.close()
-
-
-def test_pilot_activity_loads_only_when_selected_and_refreshes(qapp):
-    from PySide6.QtWidgets import QTabWidget, QTextEdit
-
-    parent = QWidget()
-    actions = AdminActions()
-    with (
-        patch.object(QDialog, "exec", return_value=0),
-        patch.object(actions, "_build_system_health_report", return_value="System"),
-        patch("ui.pilot_scorecard.activity_report", side_effect=["First", "Second"]) as report,
-    ):
-        actions.system_health_check(
-            parent, service_manager=Mock(), create_communication_manager=Mock()
-        )
-        tabs = parent.findChild(QTabWidget)
-        assert isinstance(tabs, QTabWidget)
-        report.assert_not_called()
-        index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Pilot activity")
-        for expected in ("First", "Second"):
-            tabs.setCurrentIndex(index)
-            panel = tabs.currentWidget()
-            assert isinstance(panel, QTextEdit)
-            assert panel.isReadOnly() and panel.toPlainText() == expected
-            tabs.setCurrentIndex(0)
-        assert report.call_count == 2
-    parent.deleteLater()

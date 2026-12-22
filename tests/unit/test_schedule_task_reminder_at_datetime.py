@@ -102,8 +102,7 @@ class TestScheduleTaskReminderAtDatetime:
         local_scheduler.run_pending()
         assert local_scheduler.jobs == []
         mock_scheduler_manager.handle_task_reminder.assert_called_once_with(
-            user_id="user-1", task_identifier="task-1",
-            scheduled_for=now.replace(hour=11, second=30, microsecond=0).astimezone().replace(tzinfo=None),
+            user_id="user-1", task_identifier="task-1"
         )
 
     def test_cleanup_removes_one_time_jobs(self, mock_scheduler_manager, active_task, monkeypatch):
@@ -176,8 +175,7 @@ class TestScheduleTaskReminderAtDatetime:
             mock_scheduler_manager.handle_task_reminder.assert_not_called()
         else:
             mock_scheduler_manager.handle_task_reminder.assert_called_once_with(
-                user_id="user-1", task_identifier="task-1",
-                scheduled_for=now.replace(hour=11, second=30).astimezone().replace(tzinfo=None),
+                user_id="user-1", task_identifier="task-1"
             )
 
     def test_skips_past_reminder(self, mock_scheduler_manager, active_task, monkeypatch):

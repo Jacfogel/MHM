@@ -160,12 +160,9 @@ Where relevant, follow the error-handling and logging patterns described in:
 
 ---
 
-Open **Admin > System Health Check > Pilot activity** to compare the previous
-two complete seven-day periods across local accounts. Selecting the tab
-refreshes the report without creating missing histories. Saved check-ins
-and retained completed tasks count as activity. A returning account has at
-least one of those events in each period. The task reminder sample measures
-scheduler results. Use the separate manual scorecard for observed pilot data.
+Open **Admin > System Health Check > SMS history** for daily totals across
+all accounts over the last 14 complete local days. Receipts are grouped by
+attempt date. The local SMS pause and resume controls affect only this host.
 
 ### 2.1. Desktop admin AI controls
 

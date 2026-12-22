@@ -2,7 +2,7 @@
 
 > **File**: `development_tools/reports/FUNCTION_REGISTRY_DETAIL.md`
 > **Generated**: This file is auto-generated. Do not edit manually.
-> **Last Generated**: 2026-12-19 12:53:49
+> **Last Generated**: 2026-12-21 23:21:50
 > **Source**: `python development_tools/generate_function_registry.py` - Function Registry Generator
 > **Audience**: Human developer and AI collaborators  
 > **Purpose**: Complete registry of all functions and classes in the MHM codebase  
@@ -15,17 +15,17 @@
 ## Overview
 
 ### **Function Documentation Coverage: 89.1% [WARNING] NEEDS ATTENTION**
-- **Files Scanned**: 339
-- **Functions Found**: 3438
-- **Methods Found**: 1768
-- **Classes Found**: 306
-- **Total Items**: 5206
-- **Functions Documented**: 3066
-- **Methods Documented**: 1574
-- **Classes Documented**: 233
-- **Total Documented**: 4640
-- **Template-Generated**: 88
-- **Last Updated**: 2026-12-19
+- **Files Scanned**: 338
+- **Functions Found**: 3431
+- **Methods Found**: 1766
+- **Classes Found**: 305
+- **Total Items**: 5197
+- **Functions Documented**: 3059
+- **Methods Documented**: 1572
+- **Classes Documented**: 232
+- **Total Documented**: 4631
+- **Template-Generated**: 86
+- **Last Updated**: 2026-12-21
 
 **Status**: [WARNING] **GOOD** - Most functions documented, some gaps remain
 
@@ -45,7 +45,7 @@ Core system utilities, configuration, error handling, and data management functi
 ### **Communication Functions** (960)
 Bot implementations, channel management, and communication utilities.
 
-### **User Interface Functions** (579)
+### **User Interface Functions** (576)
 UI dialogs, widgets, and user interaction functions.
 
 ### **User Management Functions** (30)
@@ -7118,13 +7118,6 @@ priority/due-date logic and scheduled at a random time within that period.
 **Functions:**
 - [OK] `existing_phone_states()` - Open existing stores without creating disabled channels' databases.
 
-#### `storage/pilot_activity.py`
-**Functions:**
-- [OK] `_account_counts(root, start, middle, end)` - Read existing feature records without invoking first-use initialization.
-- [OK] `_read_object(path)` - Treat missing feature history as empty and surface unreadable data.
-- [OK] `_timing_bucket(sample, start, end)` - Classify one recorded occurrence by original host-local due time.
-- [OK] `pilot_activity(user_ids)` - Count unique accounts across consecutive seven-day windows without exposing IDs.
-
 #### `storage/runtime_state_storage.py`
 **Functions:**
 - [OK] `_fresh_default(default_data)` - Return an independent default dict for callers that mutate loaded state.
@@ -7875,7 +7868,7 @@ Returns:
 - [OK] `_build_all_users_summary(self, user_ids)` - Build the plain-text all-users summary body.
 - [OK] `_build_system_health_report(self)` - Build the system health report text.
 - [OK] `_configuration_values(self)` - Return display-ready configuration values for the validation dialog.
-- [OK] `_control_sms(self, parent, report, service_manager, create_communication_manager)` - Confirm a specific operation and refresh status without clearing pilot inputs.
+- [OK] `_control_sms(self, parent, report, service_manager, create_communication_manager)` - Confirm a specific operation and refresh status and keep the health report open.
 - [OK] `_discord_health_lines(self, create_communication_manager)` - Return Discord connectivity health lines.
 - [OK] `_installation_lines(self)` - Separate local configuration and artifact counts from readiness checks.
 - [OK] `_load_attr(module_name, attr_name)` - Load a project attribute through the UI lazy dependency boundary.
@@ -7896,7 +7889,7 @@ Returns:
   - [OK] `AdminActions._build_all_users_summary(self, user_ids)` - Build the plain-text all-users summary body.
   - [OK] `AdminActions._build_system_health_report(self)` - Build the system health report text.
   - [OK] `AdminActions._configuration_values(self)` - Return display-ready configuration values for the validation dialog.
-  - [OK] `AdminActions._control_sms(self, parent, report, service_manager, create_communication_manager)` - Confirm a specific operation and refresh status without clearing pilot inputs.
+  - [OK] `AdminActions._control_sms(self, parent, report, service_manager, create_communication_manager)` - Confirm a specific operation and refresh status and keep the health report open.
   - [OK] `AdminActions._discord_health_lines(self, create_communication_manager)` - Return Discord connectivity health lines.
   - [OK] `AdminActions._installation_lines(self)` - Separate local configuration and artifact counts from readiness checks.
   - [OK] `AdminActions._sms_health_lines(self)` - Show only aggregate local state, including unattributed inbound work.
@@ -8680,17 +8673,6 @@ Returns:
 - [OK] `load_period_widgets_for_category(layout, user_id, category, parent_widget, widget_list, delete_callback)` - Load and display period widgets for a specific category.
 - [OK] `remove_period_row_from_layout(row_widget, layout, period_widgets, deleted_periods, guard_fn)` - Remove a period row from layout and list, storing data for undo.
 
-#### `ui/pilot_scorecard.py`
-**Functions:**
-- [OK] `__init__(self)` - Special Python method
-- [OK] `activity_report()` - Present installation-level observations without treating them as launch evidence.
-- [OK] `recalculate(self, _value)` - Compare exact counts before rounding the displayed percentage.
-- [OK] `sms_activity_view()` - Show daily local activity without collecting a second analytics dataset.
-**Classes:**
-- [OK] `PilotScorecard` - Compare one observation period with the proposed M3 targets.
-  - [OK] `PilotScorecard.__init__(self)` - Special Python method
-  - [OK] `PilotScorecard.recalculate(self, _value)` - Compare exact counts before rounding the displayed percentage.
-
 #### `ui/request_actions.py`
 **Functions:**
 - [OK] `_load_attr(module_name, attr_name)` - Load a project attribute through the UI lazy dependency boundary.
@@ -8759,6 +8741,10 @@ Returns:
 Returns:
     bool: True if successful, False if failed
   - [OK] `ServiceManager.validate_configuration_before_start(self)` - Validate configuration before attempting to start the service.
+
+#### `ui/sms_history.py`
+**Functions:**
+- [OK] `sms_activity_view()` - Show daily local activity without collecting a second analytics dataset.
 
 #### `ui/status_provider.py`
 **Functions:**

@@ -2,7 +2,7 @@
 
 > **File**: `development_docs/MULTI_USER_ROADMAP.md`
 > **Purpose**: Implementation phases for safely supporting additional MHM users
-> **Last Updated**: 2026-12-20
+> **Last Updated**: 2026-12-21
 
 ## 1. Implementation status
 
@@ -167,7 +167,7 @@ Default channel notifications to neutral content and direct users to the authent
 
 Start with one active gateway and one scheduler/dispatcher on a managed host, with HTTPS, secret management, health checks, encrypted off-host backups, and a tested restore procedure. Avoid multiple uncoordinated processes reading separate copies of local state.
 
-Proposed delivery work: assess a durable outbound queue through the storage layer, atomic job claims, and per-user ordering for conflicting mutations. Distinguish queued, accepted, delivered, failed, expired, and unconfirmed outcomes; retain provider-specific uncertainty safeguards. Check consent, quiet hours, and plan eligibility at dispatch. Preserve the confirmed pilot decision to keep spending controls, alerts, and usage review with providers. An MHM cost ledger, automatic overages, and application-enforced spending caps remain outside the authorized pilot policy.
+Proposed delivery work: assess a durable outbound queue through the storage layer, atomic job claims, and per-user ordering for conflicting mutations. Distinguish queued, accepted, delivered, failed, expired, and unconfirmed outcomes; retain provider-specific uncertainty safeguards. Check consent, saved schedules and plan eligibility at dispatch. Preserve the confirmed pilot decision to keep spending controls, alerts, and usage review with providers. An MHM cost ledger, automatic overages, and application-enforced spending caps remain outside the authorized pilot policy.
 
 Before horizontal scaling, migrate required accounts, delivery state, jobs, and sessions to shared transactional storage behind existing APIs. Managed PostgreSQL is the recommended first candidate; use a shared session store with revocation and expiry, and a durable queue once load warrants separate workers. Add database ownership constraints and, where practical, row-level access policies as defense in depth. Preserve current user data, validate migration, create a safety backup, and prove rollback before switching production.
 
@@ -189,36 +189,17 @@ Dates below are relative planning ranges for one primary developer with product/
 
 #### Phase 2 Make onboarding and delivery dependable
 
-**Priority P0 * Approximately two to three weeks * Developer and operations.** Validate signup through first useful task/check-in, time zone and quiet hours, channel linking, consent, billing, disconnection, and account recovery. Assess shared queue requirements and operator recovery views; document provider spending alerts and manual review. Keep email and Discord as trial routes; preserve existing restrictions on live paid phone channels.
+**Priority P0 * Approximately two to three weeks * Developer and operations.** Validate signup through first useful task/check-in, time zone and saved schedules, channel linking, consent, billing, disconnection, and account recovery. Assess shared queue requirements and operator recovery views; document provider spending alerts and manual review. Keep email and Discord as trial routes; preserve existing restrictions on live paid phone channels.
 
 **Milestone M2:** A new tester completes setup and receives a useful message without developer intervention. Duplicate and out-of-order callbacks, restart, provider timeout, expired codes, STOP, late payment updates, cancellation, and subscription downgrade produce safe results. Every uncertain mutation or send has a visible recovery path. Provider alerts and manual pause procedures are documented and exercised.
 
 #### Phase 3 Run an invitation pilot
 
-**Admin > System Health Check > Pilot activity** compares the previous two
-seven-day windows across all accounts. It reports saved check-ins, retained
-task completions, returning accounts and timed task reminder outcomes. Timing
-starts with newly recorded deadlines. An occurrence counts once after retries.
-Missing jobs, deleted records and reminders outside this task dispatcher are
-absent. Verify provider handoff and cohort membership separately before using
-the M3 targets. No participant activity is inferred from outbound sends.
+**Priority P1 * At least two weeks of observation * Product owner and operations.** Invite 3 to 5 consenting adults to use the regular Discord or eligible paid SMS service. Use ordinary accounts, saved schedules and existing support channels. Participation requires no special account flag, dashboard or tracking system.
 
-The desktop SMS history tab reconstructs daily recipient, attempt and linked
-receipt counts for the prior 14 complete local days. Use it for operational
-review only. It lacks scheduled due times, segment counts and cohort membership.
-The backup inventory does not validate SMS recovery images. Desktop SMS
-pause and resume controls affect only the configured local database.
-Before replacement-host recovery, follow the [backup guide](BACKUP_GUIDE.md).
+Ask whether setup worked without help, which tasks or reminders were useful, whether people returned and whether they would pay. Review support workload, delivery issues and costs using existing service records and provider reports. Keep any notes private and minimal. Respect withdrawal and handle requests to disconnect, cancel or delete separately.
 
-In the desktop manager, open **Admin > System Health Check > Pilot scorecard**.
-Enter aggregate counts from one observation window and costs in cents. Record
-the dates, inputs and results separately before closing. The calculator does
-not retain observations. The adjacent SMS snapshot covers all retained records
-and cannot establish a cohort's handoff timing, isolation or unaided setup.
-
-**Priority P1 * At least two weeks of observation * Product owner and operations.** Begin with 3 to 5 trusted, consenting adults using Discord or eligible paid SMS. Review the initial group's experience before expanding to 10 to 25. Observe activation, useful task completion, reminder timeliness, quiet-hour correctness, support minutes, AI usage, segments, and recurring costs. Interview users about value and willingness to pay.
-
-**Milestone M3:** Proposed pilot targets are at least 80% unaided setup completion and 95% of eligible reminders handed to providers within two minutes of schedule. Track handset delivery separately. Require zero observed cross-user disclosures or duplicate state-changing actions, all uncertain sends visible, and reconciled transport estimates within 10% of provider charges. Any isolation incident pauses enrollment for investigation; an incident-free pilot does not establish absolute security.
+**Milestone M3.** Review the first group before expanding to 10 to 25. Keep the proposed targets of 80% unaided setup, 95% of eligible reminders handed to providers within two minutes and estimated transport costs within 10% of invoiced charges. Record gaps when existing evidence is insufficient. Provider acceptance and handset delivery are separate outcomes. Require visibility into uncertain sends and zero observed duplicate state changes or cross-user disclosures. Pause enrollment and investigate any isolation incident.
 
 #### Phase 4 Validate paid beta and conditional WhatsApp
 
@@ -242,7 +223,7 @@ Run a separate 5 to 10 person WhatsApp pilot only after business verification an
 
 3. **Activate the existing direct Meta WhatsApp adapter conditionally.** Avoid unofficial WhatsApp Web automation. Retain separate channel consent, verification, entitlement, and opt-out.
 
-4. **Add category-level channel choices after central policy enforcement.** Let users choose where reminders, check-ins, and summaries go, with quiet hours and an explicitly consented fallback. Do not duplicate sensitive notifications automatically or use fallback to bypass an opt-out.
+4. **Add category-level channel choices after central policy enforcement.** Let users choose where reminders, check-ins, and summaries go, with an explicitly consented fallback. Do not duplicate sensitive notifications automatically or use fallback to bypass an opt-out.
 
 5. **Defer more integrations until retention supports them.** Telegram, native apps, voice, and organizational dashboards should follow demonstrated demand.
 

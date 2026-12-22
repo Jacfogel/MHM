@@ -34,6 +34,11 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-21 - Simplify invitation testing
+
+- M3 uses regular accounts, feedback and existing service records. Removed pilot-only tooling and the proposed quiet-hours requirement.
+- Removed cohort commands, aggregate activity reports, scorecard tabs and reminder timing samples. Preserved SMS history, reminder recovery, saved schedules and explicit user pauses.
+
 ### 2026-12-20 - M2 provider controls and recovery review
 
 - Matched the active OpenAI key by masked suffix and verified Read only is available. Recorded propagation delay and shared Gmail dependencies. Confirmed only Canada and the United States are enabled on the configured Twilio account, with no subaccounts. Confirmed the MHM app password revoke control and the Discord bot token reset control. Matched the bot application ID suffix and closed the provider scope review. No controls activated.

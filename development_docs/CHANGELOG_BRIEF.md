@@ -31,6 +31,10 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-21 - Simplify invitation testing
+
+- M3 uses regular accounts, feedback and existing service records. Removed pilot-only tooling and the proposed quiet-hours requirement.
+
 ### 2026-12-20 - M2 provider controls and recovery review
 
 - Verified emergency controls for Twilio, OpenAI, Gmail and Discord without interrupting service.

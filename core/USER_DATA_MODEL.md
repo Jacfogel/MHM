@@ -178,10 +178,9 @@ Shared v2 item fields:
 **Task field semantics (category vs priority)**
 
 The scheduler stores daily and deferred claims in `tasks/reminder_delivery.json`.
-Each current claim can include a host-local `scheduled_for` and up to 64 earlier
-samples per task and reminder kind. Samples contain only the deadline, result
-timestamp and status. New claims drop samples updated more than 15 days ago.
-Inactive records are not pruned on read. Account deletion removes the file.
+The latest claim for each task and reminder kind records the occurrence,
+attempt and delivery outcome for duplicate prevention and restart recovery.
+Account deletion removes the file.
 
 For `kind: "task"` records in `tasks/tasks.json`:
 

@@ -73,6 +73,14 @@
   },
   "active_or_candidate_inventory": [
     {
+      "id": "pilot_reporting",
+      "removed_at": "2026-12-21",
+      "status": "removed",
+      "search_terms": ["storage.pilot_activity", "storage.pilot_cohort", "ui.pilot_scorecard"],
+      "replacement": "Regular accounts, existing delivery records and ui.sms_history",
+      "note": "Removed dedicated participation tracking, scorecards and task reminder timing samples. No account data was deleted."
+    },
+    {
       "id": "root_ruff_compat_mirror",
       "status": "active_bridge",
       "search_terms": [],

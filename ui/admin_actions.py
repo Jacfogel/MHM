@@ -412,20 +412,11 @@ Current cache files found:
                 create_communication_manager=create_communication_manager,
             )
         )
-        from ui.pilot_scorecard import PilotScorecard, activity_report, sms_activity_view
+        from ui.sms_history import sms_activity_view
 
         tabs = QTabWidget(health_window)
         tabs.addTab(text_widget, "System and SMS")
         tabs.addTab(sms_activity_view(), "SMS history")
-        activity = QTextEdit()
-        activity.setReadOnly(True)
-        activity_index = tabs.addTab(activity, "Pilot activity")
-        # Read histories only when the operator requests this tab.
-        tabs.currentChanged.connect(
-            lambda index: activity.setPlainText(activity_report())
-            if index == activity_index else None
-        )
-        tabs.addTab(PilotScorecard(), "Pilot scorecard")
         layout.addWidget(tabs)
 
         controls = QPushButton("Pause or resume local SMS...")
@@ -441,7 +432,7 @@ Current cache files found:
 
     @handle_errors("opening local SMS controls", default_return=None)
     def _control_sms(self, parent, report, service_manager, create_communication_manager):
-        """Confirm a specific operation and refresh status without clearing pilot inputs."""
+        """Confirm a specific operation and refresh status and keep the health report open."""
         from storage.sms_state import change_sms_pause
 
         def confirm(totals):
