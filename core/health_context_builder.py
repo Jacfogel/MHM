@@ -157,7 +157,7 @@ def _consecutive_streak_signals(
     for offset in range(lookback_days):
         day = format_timestamp(end - timedelta(days=offset), DATE_ONLY)
         signal = signals_by_date.get(day)
-        if not signal or not predicate(signal):
+        if not signal or signal.get("confidence") == "low" or not predicate(signal):
             break
         matched.append(signal)
     return matched
@@ -208,12 +208,12 @@ def _health_streaks(
 
     light_activity = _consecutive_streak_signals(
         signals_by_date,
-        end_date=end_date,
+        end_date=anchor_signal.get("activity_date", end_date),
         predicate=lambda signal: activity_effort_band(signal) == "low",
     )
     high_activity = _consecutive_streak_signals(
         signals_by_date,
-        end_date=end_date,
+        end_date=anchor_signal.get("activity_date", end_date),
         predicate=lambda signal: activity_effort_band(signal) == "high",
     )
     if len(light_activity) >= MIN_STREAK_DAYS:
@@ -384,67 +384,22 @@ def _health_signal_notes(signal: dict, *, voice: str) -> list[tuple[str, str]]:
     notes: list[tuple[str, str]] = []
 
     sleep_text = _format_rounded_sleep_hours(signal.get("sleep_hours"))
-    sleep_recovery = _signal_band(signal.get("sleep_recovery"))
-    if sleep_text:
-        if you:
-            qualifier = {
-                "high": "a solid night",
-                "low": "a lighter night",
-                "normal": "about typical",
-            }.get(sleep_recovery)
-            lead = _about_quantity(sleep_text)
-            sleep_phrase = (
-                f"you got {lead} recently ({qualifier})"
-                if qualifier
-                else f"you got {lead} recently"
-            )
-        else:
-            qualifier = {
-                "high": "a fuller night",
-                "low": "a shorter night",
-                "normal": "about typical",
-            }.get(sleep_recovery)
-            lead = _about_quantity(sleep_text)
-            sleep_phrase = f"{lead} ({qualifier})" if qualifier else lead
-        _append_signal_note(notes, "sleep", sleep_phrase)
-    elif sleep_recovery == "high":
-        _append_signal_note(
-            notes,
-            "sleep",
-            "you got a solid night's sleep recently"
-            if you
-            else "sleep looked solid (a fuller night)",
-        )
-    elif sleep_recovery == "low":
-        _append_signal_note(
-            notes,
-            "sleep",
-            "your recent sleep looked lighter than usual"
-            if you
-            else "sleep looked light (a shorter night)",
-        )
-    elif sleep_recovery == "normal":
-        _append_signal_note(
-            notes,
-            "sleep",
-            "your recent sleep looked about typical"
-            if you
-            else "sleep looked about typical",
-        )
-
     sleep_vs = _signal_band(signal.get("sleep_vs_baseline"))
-    sleep_vs_phrase = {
-        "below": f"sleep has been below {usual} usual amount"
-        if you
-        else f"sleep was below {usual} usual amount",
-        "above": f"sleep has been above {usual} usual amount"
-        if you
-        else f"sleep was above {usual} usual amount",
-        "normal": f"sleep has been close to {usual} usual amount"
-        if you
-        else f"sleep was close to {usual} usual amount",
+    sleep_change = signal.get("sleep_change_pct")
+    comparison = {
+        "below": f"below {usual} usual amount",
+        "above": f"above {usual} usual amount",
+        "normal": f"close to {usual} usual amount",
     }.get(sleep_vs, "")
-    _append_signal_note(notes, "sleep", sleep_vs_phrase)
+    if sleep_vs in ("below", "above") and sleep_change is not None:
+        comparison = f"about {abs(sleep_change)}% {comparison}"
+    if sleep_text:
+        lead = ("you got " if you else "") + _about_quantity(sleep_text)
+        if comparison:
+            lead += f" ({comparison})"
+        _append_signal_note(notes, "sleep", lead)
+    elif comparison:
+        _append_signal_note(notes, "sleep", f"sleep was {comparison}")
 
     sleep_quality = _signal_band(signal.get("sleep_quality"))
     _append_signal_note(
@@ -465,6 +420,10 @@ def _health_signal_notes(signal: dict, *, voice: str) -> list[tuple[str, str]]:
             "high": "higher than usual",
             "normal": f"around {usual} usual level",
         }.get(activity)
+        change = signal.get("steps_change_pct")
+        if activity in ("low", "high") and change is not None:
+            direction = "more" if change > 0 else "fewer"
+            step_qualifier = f"about {abs(change)}% {direction} than usual"
         lead = _about_quantity(steps_text)
         steps_phrase = f"{lead} ({step_qualifier})" if step_qualifier else lead
         _append_signal_note(notes, "movement", steps_phrase)
@@ -495,6 +454,8 @@ def _health_signal_notes(signal: dict, *, voice: str) -> list[tuple[str, str]]:
 
     active_text = _format_rounded_active_minutes(signal.get("active_minutes"))
     active_intensity = _signal_band(signal.get("active_intensity"))
+    if not signal.get("active_minutes_comparable"):
+        active_intensity = "unknown"
     if active_text:
         effort_qualifier = {
             "high": "higher than usual",
@@ -541,6 +502,11 @@ def _health_signal_notes(signal: dict, *, voice: str) -> list[tuple[str, str]]:
             else "body readiness looks stronger than usual",
         )
 
+    if signal.get("activity_date"):
+        notes = [
+            (bucket, f"yesterday: {text}" if bucket == "movement" else text)
+            for bucket, text in notes
+        ]
     return notes
 
 

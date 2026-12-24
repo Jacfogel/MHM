@@ -79,11 +79,14 @@ class HealthSignalModel(BaseModel):
     steps: int | None = None
     activity_level: ActivityLevel = "unknown"
     active_minutes: int | None = None
+    active_minutes_comparable: bool = False
     active_intensity: ActiveIntensity = "unknown"
     resting_hr_signal: RestingHrSignal = "unknown"
     hrv_signal: HrvSignal = "unknown"
     confidence: SignalConfidence = "low"
     message_guidance: list[str] = Field(default_factory=list)
+    sleep_change_pct: int | None = None
+    steps_change_pct: int | None = None
     baseline_days_used: int = 0
     computed_at: str = ""
 

@@ -161,6 +161,11 @@ def test_build_user_facing_signal_wellness_snippet_uses_coarse_fields(test_data_
             "updated_at": "2026-07-12 20:58:03",
             "signals": [
                 {
+                    "date": "2026-07-11",
+                    "steps": 2437,
+                    "confidence": "medium",
+                },
+                {
                     "date": "2026-07-12",
                     "sleep_recovery": "high",
                     "sleep_hours": 7.2,
@@ -169,9 +174,10 @@ def test_build_user_facing_signal_wellness_snippet_uses_coarse_fields(test_data_
                     "sleep_quality": "high",
                     "activity_level": "low",
                     "active_intensity": "high",
+                    "active_minutes_comparable": True,
                     "resting_hr_signal": "normal",
                     "hrv_signal": "low",
-                    "confidence": "low",
+                    "confidence": "high",
                     "message_guidance": [],
                     "baseline_days_used": 28,
                     "computed_at": "2026-07-12 20:58:03",
@@ -184,13 +190,13 @@ def test_build_user_facing_signal_wellness_snippet_uses_coarse_fields(test_data_
     with patch("core.health_signals.now_datetime_full", return_value=fixed_now):
         snippet = build_user_facing_signal_wellness_snippet(user_id)
 
-    assert "solid night" in snippet.lower()
+    assert "solid night" not in snippet.lower()
     assert "about 7 hours of sleep" in snippet
     assert "about 2,400 steps" in snippet
     assert "~" not in snippet
     assert "gentler pace" in snippet.lower()
     assert "sleep quality" not in snippet.lower()
-    assert "usual amount" not in snippet.lower()
+    assert "close to your usual amount" in snippet.lower()
     assert "7.2" not in snippet
     assert "2437" not in snippet
 
@@ -258,10 +264,18 @@ def test_recent_patterns_include_rounded_sleep_steps_and_active_minutes(test_dat
             "updated_at": "2026-06-27 12:00:00",
             "signals": [
                 {
+                    "date": "2026-06-26",
+                    "steps": 2437,
+                    "activity_level": "high",
+                    "steps_change_pct": 40,
+                    "active_minutes": 47,
+                    "confidence": "medium",
+                },
+                {
                     "date": "2026-06-27",
                     "sleep_recovery": "low",
                     "sleep_hours": 5.4,
-                    "steps": 2437,
+                    "steps": 100,
                     "sleep_vs_baseline": "below",
                     "sleep_quality": "low",
                     "activity_level": "low",
@@ -284,7 +298,8 @@ def test_recent_patterns_include_rounded_sleep_steps_and_active_minutes(test_dat
 
     assert "Recent wellness patterns" in patterns
     assert "about 5.5 hours of sleep" in patterns
-    assert "about 2,400 steps" in patterns
+    assert "yesterday: about 2,400 steps (about 40% more than usual)" in patterns
+    assert "about 100 steps" not in patterns
     assert "about 45 active minutes" in patterns
     assert "5.4" not in patterns
     assert "2437" not in patterns
@@ -357,7 +372,7 @@ def test_recent_patterns_include_multi_day_streaks(test_data_dir):
         patterns = build_recent_health_patterns(user_id)
 
     assert "shorter sleep for 3 days in a row" in patterns
-    assert "lighter activity for 3 days in a row" in patterns
+    assert "lighter activity for 2 days in a row" in patterns
     assert "(about" not in patterns
 
 
@@ -426,7 +441,7 @@ def test_user_facing_snippet_keeps_multi_day_streaks(test_data_dir):
         snippet = build_user_facing_signal_wellness_snippet(user_id)
 
     assert "shorter sleep for 3 days in a row (about 4.5 hours of sleep)" in snippet.lower()
-    assert "lighter activity for 3 days in a row (about 2,000 steps)" in snippet.lower()
+    assert "lighter activity for 2 days in a row (about 1,900 steps)" in snippet.lower()
     assert "lighter night" not in snippet.lower()
     assert "7 hours" not in snippet.lower()
     assert "2,200" not in snippet
@@ -502,6 +517,7 @@ def test_personalized_google_health_context_uses_coarse_health(test_data_dir):
                     "sleep_quality": "high",
                     "activity_level": "low",
                     "active_intensity": "high",
+                    "active_minutes_comparable": True,
                     "resting_hr_signal": "normal",
                     "hrv_signal": "low",
                     "confidence": "high",

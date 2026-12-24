@@ -97,8 +97,31 @@ def get_latest_usable_signal(
 
 @handle_errors("resolving active health signal", default_return=None)
 def resolve_active_health_signal(user_id: str) -> dict[str, Any] | None:
-    """Today's signal when synced; otherwise the latest usable recent signal."""
-    return get_today_signal(user_id) or get_latest_usable_signal(user_id)
+    """Combine current sleep with completed activity without changing stored signals."""
+    from integrations.google_health.personalization_rules import apply_personalization_rules
+
+    today = get_today_signal(user_id)
+    if not today or today.get("confidence") == "low":
+        return get_latest_usable_signal(user_id)
+
+    day = _parse_signal_date(today["date"])
+    if day is None:
+        return None
+    yesterday = format_timestamp(day - timedelta(days=1), DATE_ONLY)
+    history = load_health_signals(user_id) or {}
+    previous = next(
+        (row for row in history.get("signals", [])
+         if row.get("date") == yesterday and row.get("confidence") != "low"),
+        {},
+    )
+    combined: dict[str, Any] = {**today, "activity_date": yesterday}
+    for key in (
+        "steps", "steps_change_pct", "active_minutes", "active_minutes_comparable",
+        "activity_level", "active_intensity",
+    ):
+        combined[key] = previous.get(key)
+    combined["message_guidance"] = apply_personalization_rules(combined)
+    return combined
 
 
 @handle_errors("getting message guidance for user", default_return=[])

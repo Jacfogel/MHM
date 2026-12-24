@@ -29,10 +29,10 @@ MIN_BASELINE_DAYS_HIGH = 14
 
 SLEEP_LOW_HOURS = 6.0
 SLEEP_HIGH_HOURS = 8.0
-SLEEP_BELOW_BASELINE_RATIO = 0.85
-SLEEP_ABOVE_BASELINE_RATIO = 1.15
-STEPS_LOW_RATIO = 0.6
-STEPS_HIGH_RATIO = 1.4
+SLEEP_BELOW_BASELINE_RATIO = 0.90
+SLEEP_ABOVE_BASELINE_RATIO = 1.10
+STEPS_LOW_RATIO = 0.8
+STEPS_HIGH_RATIO = 1.2
 HR_ELEVATED_DELTA_BPM = 5.0
 HRV_LOW_RATIO = 0.85
 
@@ -129,7 +129,7 @@ def compute_baseline_stats(
 
     for item in summaries:
         day = item.get("date")
-        if exclude_date and day == exclude_date:
+        if not day or day == exclude_date or day in valid_days:
             continue
         try:
             model = DailySummaryModel.model_validate(item)
@@ -159,6 +159,9 @@ def compute_baseline_stats(
     days_used = len(valid_days)
     return {
         "days_used": days_used,
+        "sleep_days": len(sleep_minutes),
+        "step_days": len(steps),
+        "active_days": len(active_minutes),
         "sleep_minutes_median": _median(sleep_minutes),
         "steps_median": _median(steps),
         "resting_hr_median": _median(resting_hr),
@@ -259,8 +262,8 @@ def _derive_active_intensity(
         return _band_vs_median_ratio(
             float(active_minutes),
             float(active_median),
-            low_ratio=STEPS_LOW_RATIO,
-            high_ratio=STEPS_HIGH_RATIO,
+            low_ratio=0.6,
+            high_ratio=1.4,
         )
     if active_minutes < ACTIVE_MINUTES_LOW:
         return "low"
@@ -317,14 +320,16 @@ def build_signal_for_date(
         else:
             sleep_recovery = "normal"
 
+    sleep_change_pct = steps_change_pct = None
     sleep_vs_baseline = "unknown"
     sleep_median = baselines.get("sleep_minutes_median")
     if (
         sleep_median
         and today.sleep_duration_minutes is not None
-        and days_used >= MIN_BASELINE_DAYS_MEDIUM
+        and baselines["sleep_days"] >= MIN_BASELINE_DAYS_MEDIUM
     ):
         ratio = today.sleep_duration_minutes / sleep_median
+        sleep_change_pct = round((ratio - 1) * 100)
         if ratio < SLEEP_BELOW_BASELINE_RATIO:
             sleep_vs_baseline = "below"
         elif ratio > SLEEP_ABOVE_BASELINE_RATIO:
@@ -335,20 +340,15 @@ def build_signal_for_date(
     activity_level = "unknown"
     steps_median = baselines.get("steps_median")
     if today.steps is not None:
-        if steps_median and days_used >= MIN_BASELINE_DAYS_MEDIUM:
+        if steps_median and baselines["step_days"] >= MIN_BASELINE_DAYS_MEDIUM:
             ratio = today.steps / steps_median
+            steps_change_pct = round((ratio - 1) * 100)
             if ratio < STEPS_LOW_RATIO:
                 activity_level = "low"
             elif ratio > STEPS_HIGH_RATIO:
                 activity_level = "high"
             else:
                 activity_level = "normal"
-        elif today.steps < 3000:
-            activity_level = "low"
-        elif today.steps > 10000:
-            activity_level = "high"
-        else:
-            activity_level = "normal"
 
     resting_hr_signal = "unknown"
     hr_median = baselines.get("resting_hr_median")
@@ -368,7 +368,7 @@ def build_signal_for_date(
 
     sleep_quality = _derive_sleep_quality(today, baselines, days_used)
     active_intensity = _derive_active_intensity(
-        today.active_minutes, baselines, days_used
+        today.active_minutes, baselines, baselines["active_days"]
     )
 
     partial = {
@@ -376,11 +376,17 @@ def build_signal_for_date(
         "sleep_recovery": sleep_recovery,
         "sleep_hours": sleep_hours,
         "sleep_vs_baseline": sleep_vs_baseline,
+        "sleep_change_pct": sleep_change_pct,
+        "steps_change_pct": steps_change_pct,
         "sleep_quality": sleep_quality,
         "steps": today.steps,
         "activity_level": activity_level,
         "active_minutes": today.active_minutes,
         "active_intensity": active_intensity,
+        "active_minutes_comparable": bool(
+            baselines["active_minutes_median"]
+            and baselines["active_days"] >= MIN_BASELINE_DAYS_MEDIUM
+        ),
         "resting_hr_signal": resting_hr_signal,
         "hrv_signal": hrv_signal,
         "confidence": confidence,
@@ -389,7 +395,11 @@ def build_signal_for_date(
     }
     partial["message_guidance"] = apply_personalization_rules(partial)
 
-    if not partial["message_guidance"]:
+    # A neutral day can have strong evidence and need no coaching.
+    if all(value is None for value in (
+        sleep_hours, today.steps, today.active_minutes, today.sleep_efficiency_pct,
+        today.resting_hr_bpm, today.hrv_rmssd_ms,
+    )):
         partial["confidence"] = "low"
 
     model = HealthSignalModel.model_validate(partial)

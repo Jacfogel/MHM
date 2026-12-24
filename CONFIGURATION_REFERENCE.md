@@ -260,7 +260,7 @@ For Google Cloud setup, connection/reconnection, personalization controls, and t
 - `GOOGLE_HEALTH_TOKEN_REFRESH_MARGIN_MINUTES` - refresh before expiry (default `10`)
 - `GOOGLE_HEALTH_TOKEN_ENCRYPTION_KEY` - optional Fernet key; encrypts OAuth tokens in `google_health_auth.json` when set (generate via `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`)
 - `GOOGLE_HEALTH_SYNC_LOOKBACK_DAYS` - idempotent re-fetch window (default `3`)
-- `GOOGLE_HEALTH_BASELINE_WINDOW_DAYS` - prior calendar-day baseline window (default `14`, valid range `7`-`90`); excludes the target day and future dates. Sparse history is not extended past this window. Fewer than 7 valid baseline days gives low confidence and no personalization guidance; 7-13 gives medium and 14 or more high confidence.
+- `GOOGLE_HEALTH_BASELINE_WINDOW_DAYS` - prior calendar-day baseline window (default `28`, valid range `7`-`90`); excludes the target day and future dates. Sleep duration and steps each require seven prior days with that measurement. Sparse history is not extended past this window. Fewer than 7 valid baseline days gives low confidence and no personalization guidance; 7-13 gives medium and 14 or more high confidence.
 - `GOOGLE_HEALTH_SYNC_FAILURE_PAUSE_THRESHOLD` - auto-pause after N failures (default `5`)
 - `LOG_GOOGLE_HEALTH_FILE` - component log path
 

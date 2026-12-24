@@ -882,8 +882,9 @@ class AIChatBotSingleton:
             "google_health": (
                 "Use only the Google Health patterns in the Data block. Speak in plain "
                 "language about rest, sleep quality, activity, and multi-day streaks. "
-                "Only mention approximate sleep hours, step counts, or active minutes if "
-                "those exact ~ values appear in Data; never invent or average them. Never "
+                "Respect the supplied dates for activity and sleep. Usual means typical, "
+                "without implying benefit or a goal. Only mention percentages or quantities if "
+                "those exact values appear in Data; never invent or average them. Never "
                 "say 'wearable', 'wellness signal', internal field labels, heart-rate or "
                 "HRV numbers, or device names."
             ),

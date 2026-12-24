@@ -133,3 +133,36 @@ def test_rebuild_signals_for_dates():
     ]
     signals = rebuild_signals_for_summaries(summaries)
     assert len(signals) == 2
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("days", [6, 7, 13, 28, 29])
+def test_personal_window_grows_from_seven_days(days):
+    """Neutral days retain confidence and the target never enters its baseline."""
+    rows = [
+        {"date": f"2026-06-{day:02}", "steps": 1000, "sleep_duration_minutes": 600}
+        for day in range(30 - days, 30)
+    ]
+    rows.append({"date": "2026-06-30", "steps": 1200, "sleep_duration_minutes": 540})
+    signal = build_signal_for_date("2026-06-30", rows)
+    assert signal["baseline_days_used"] == min(days, 28)
+    assert signal["message_guidance"] == []
+    assert (signal["confidence"] == "low") == (days < 7)
+    expected = "normal" if days >= 7 else "unknown"
+    assert signal["activity_level"] == signal["sleep_vs_baseline"] == expected
+
+
+@pytest.mark.unit
+def test_personal_change_uses_separate_metric_histories():
+    """A missing night must not prevent a step comparison."""
+    rows = _baseline_summaries()[-7:]
+    rows.append({"date": "2026-06-27", "steps": 6000, "sleep_duration_minutes": 480})
+    signal = build_signal_for_date("2026-06-27", rows)
+    assert signal["steps_change_pct"] == -25
+    assert signal["activity_level"] == "low"
+    assert signal["sleep_vs_baseline"] == "above"
+    assert signal["sleep_change_pct"] == 14
+    del rows[0]["sleep_duration_minutes"]
+    signal = build_signal_for_date("2026-06-27", rows)
+    assert signal["sleep_vs_baseline"] == "unknown"
+    assert signal["steps_change_pct"] == -25

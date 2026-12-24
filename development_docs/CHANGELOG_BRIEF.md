@@ -31,6 +31,10 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-23 - Personal sleep and activity comparisons
+
+- Personal sleep and step comparisons start after seven recorded days and grow to four weeks. Messages use completed days for activity.
+
 ### 2026-12-21 - Simplify invitation testing
 
 - M3 uses regular accounts, feedback and existing service records. Removed pilot-only tooling and the proposed quiet-hours requirement.

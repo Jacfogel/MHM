@@ -34,6 +34,11 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-23 - Personal sleep and activity comparisons
+
+- Changed the default Google Health window to 28 days with seven prior readings per metric. Sleep uses a 10% tolerance and steps use 20%. Added rounded differences outside those bands and removed competing sleep duration labels.
+- Combined current sleep with yesterday's movement for guidance, messages and streaks. Kept confidence independent of coaching suggestions. Added window, sparse history and message tests.
+
 ### 2026-12-21 - Simplify invitation testing
 
 - M3 uses regular accounts, feedback and existing service records. Removed pilot-only tooling and the proposed quiet-hours requirement.
