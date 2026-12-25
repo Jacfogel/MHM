@@ -63,6 +63,36 @@ Adding source configuration does not create a live Stripe product or price.
   customer charged, or live message sent. The portfolio ID is not a WhatsApp
   Business Account ID and must not be used for `WHATSAPP_BUSINESS_ACCOUNT_ID`.
 
+### 1.2. Activation on hold (2026-12-24)
+
+The owner deferred business registration and WhatsApp activation. Keep WhatsApp
+disabled and purchases inactive. Discord and SMS can proceed independently.
+
+- Replaced the November dashboard token in the private environment. Local readback
+  passed. The direct Graph API check could not connect, so validity remains unconfirmed.
+- Verified a test recipient in Meta. The dashboard reported one sample sent, but
+  the delivery webhook returned `failed`, code `131031` (Business Account locked).
+  The recipient confirmed no delivery. WhatsApp Manager requires business verification
+  for this account despite the generic setup page describing it as optional.
+- No business registration, verification submission or payment was made.
+
+**When the owner resumes**
+
+1. Review product eligibility under the [launch policy](../../../development_docs/PLANS.md#73-messaging-pilot-launch-policy)
+   before spending money. Confirm the legal business name and supporting documents.
+   The [Saskatchewan fee schedule](https://www.saskregistries.ca/hubfs/Corporate-Registry-Fees-Table-04-2026.pdf)
+   reviewed in December listed CAD 50 for name reservation, CAD 65 for registration
+   and CAD 60 for renewal. Recheck fees and name availability before proceeding.
+2. In Meta Security Centre, choose Setting up a WhatsApp Business account, then
+   Canada and the applicable business type. Sole proprietorship was available.
+   Complete verification with matching documents and confirm WhatsApp Manager
+   has lifted the restriction. Registration alone does not establish approval.
+3. Recheck the test token and sender, refresh credentials if needed, then send
+   one authorized sample. Confirm the delivery event and handset receipt before
+   moving to production. The dashboard test does not exercise MHM's webhook.
+
+### 1.3. Production setup after verification
+
 Continue WhatsApp onboarding in the created app and configure its
 WhatsApp app and business sender, and complete any required owner verification.
 Store the authorized access token, app secret, business account ID, phone ID, and

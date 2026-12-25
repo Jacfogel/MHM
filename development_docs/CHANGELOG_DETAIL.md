@@ -34,6 +34,14 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-24 - WhatsApp activation deferred
+
+- Recorded the failed Meta test delivery (131031), business verification requirement and steps to resume. All 32 Python and 9 website checks passed. The owner deferred registration and activation.
+
+### 2026-12-24 - M3 roadmap reconciliation **COMPLETED**
+
+- Clarified the M3 expansion decision, safety criteria and handling of missing benchmark evidence. Reconciled the two remaining M2 participant checks in PLANS.md. No live results changed.
+
 ### 2026-12-23 - Personal sleep and activity comparisons
 
 - Changed the default Google Health window to 28 days with seven prior readings per metric. Sleep uses a 10% tolerance and steps use 20%. Added rounded differences outside those bands and removed competing sleep duration labels.

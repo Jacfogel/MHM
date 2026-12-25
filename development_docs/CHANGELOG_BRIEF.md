@@ -31,6 +31,14 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-24 - WhatsApp activation deferred
+
+- Recorded the failed Meta test delivery (131031), business verification requirement and steps to resume.
+
+### 2026-12-24 - M3 roadmap reconciliation **COMPLETED**
+
+- Aligned the M3 invitation review with ordinary accounts, participant feedback and existing records.
+
 ### 2026-12-23 - Personal sleep and activity comparisons
 
 - Personal sleep and step comparisons start after seven recorded days and grow to four weeks. Messages use completed days for activity.

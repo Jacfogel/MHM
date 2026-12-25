@@ -2,11 +2,13 @@
 
 > **File**: `development_docs/MULTI_USER_ROADMAP.md`
 > **Purpose**: Implementation phases for safely supporting additional MHM users
-> **Last Updated**: 2026-12-21
+> **Last Updated**: 2026-12-24
 
 ## 1. Implementation status
 
 **M2 is open.** Four of six gates are complete. The next step is to observe a new adult using Discord without coaching. A separate SMS exercise requires consent and a paid plan.
+
+**M3 awaits participants.** After M2 closes, use [regular invitation testing](#phase-3-run-an-invitation-pilot). The isolated Discord exercise and separate SMS checks belong to M2. M3 uses participant feedback and existing records.
 
 **M1 closed by owner acceptance on December 3, 2026.** Account isolation, memory controls and encrypted backup restoration passed focused checks. Exceptions remain for independent key recovery, historical plaintext backups, manual isolation and service recovery, and a recorded privacy review. See the [pre-pilot checklist](#before-the-first-external-pilot).
 
@@ -137,7 +139,7 @@ This roadmap develops the goal stated in [WhatsApp Cost Comparison](https://chat
 
 - **Per-user data foundations exist:** Internal user IDs, user-scoped files under `data/users/{user_id}`, centralized storage helpers, account lifecycle functions, conversation history, and contextual AI. AI response cache keys include user ID. These mechanisms need adversarial isolation testing before wider access.
 
-- **WhatsApp adapter exists but activation is blocked:** The 21 November activation record reports an unpublished app, restricted account pending business verification, failed saved test credentials, no registered production sender, and no approved notification template. WhatsApp is disabled and its Stripe product/price are inactive. Privacy-page updates are recorded as awaiting deployment. Recheck these operational facts before activation.
+- **WhatsApp adapter exists but activation is blocked:** On December 24, Meta blocked test delivery (131031) pending business verification. The owner deferred registration. The app remains unpublished with no registered production sender or approved notification template. WhatsApp is disabled and its Stripe product/price are inactive. Privacy-page updates are recorded as awaiting deployment. Recheck these operational facts before activation.
 
 **Existing scaling constraint:** Website sessions and verification codes are held in memory; restart signs browsers out. The website guide requires one gateway process and shared session storage plus coordinated account creation before scaling. Per-user JSON storage and channel SQLite state are not, by themselves, a distributed deployment architecture.
 
@@ -199,7 +201,9 @@ Dates below are relative planning ranges for one primary developer with product/
 
 Ask whether setup worked without help, which tasks or reminders were useful, whether people returned and whether they would pay. Review support workload, delivery issues and costs using existing service records and provider reports. Keep any notes private and minimal. Respect withdrawal and handle requests to disconnect, cancel or delete separately.
 
-**Milestone M3.** Review the first group before expanding to 10 to 25. Keep the proposed targets of 80% unaided setup, 95% of eligible reminders handed to providers within two minutes and estimated transport costs within 10% of invoiced charges. Record gaps when existing evidence is insufficient. Provider acceptance and handset delivery are separate outcomes. Require visibility into uncertain sends and zero observed duplicate state changes or cross-user disclosures. Pause enrollment and investigate any isolation incident.
+**Milestone M3.** After at least two weeks, summarize what worked, where people needed help, repeat use, support time, incidents and costs. Record the owner's decision to continue testing, fix issues or expand to 10 to 25 adults. Expand only with visible recovery paths for uncertain sends and zero observed duplicate state changes or cross-user disclosures. Pause enrollment and investigate any isolation incident.
+
+**Proposed benchmarks.** Where existing records allow, compare unaided setup with 80%, provider handoff within two minutes with 95% of eligible reminders, and estimated transport costs with invoiced charges (within 10%). Include counts and report missing evidence as unknown. These comparisons are advisory. Provider acceptance alone does not confirm handset delivery.
 
 #### Phase 4 Validate paid beta and conditional WhatsApp
 
@@ -277,7 +281,7 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 #### Before paid beta
 
-- [ ] Complete the observed pilot and review activation, retention, support time, incidents, and costs.
+- [ ] Complete the [M3 review](#phase-3-run-an-invitation-pilot) using feedback and existing records. Document evidence gaps and the owner's expansion decision.
 
 - [ ] Reconcile AI and messaging usage with invoices; confirm current vendor rate schedules.
 
@@ -307,6 +311,6 @@ Use **contribution per subscriber = net subscription revenue - variable AI - tra
 
 ### 2.8. Sources and decision record
 
-Product context: [WhatsApp Cost Comparison](https://chatgpt.com/c/6b010752-0978-83e8-9878-7a7278a9a52b) and [Messaging Expansion Roadmap](https://chatgpt.com/space/page_577c22d08ac881918fac8e9076be4e76). Implementation baseline: repository [COMMUNICATION_GUIDE.md](../communication/COMMUNICATION_GUIDE.md), Discord/SMS/WhatsApp channel guides, [WEBSITE_GUIDE.md](../website/WEBSITE_GUIDE.md), [USER_DATA_MODEL.md](../core/USER_DATA_MODEL.md), [SYSTEM_AI_GUIDE.md](../ai/SYSTEM_AI_GUIDE.md), and `ai/client/cache_manager.py`. The WhatsApp activation status is the dated 21 November record, not a fresh provider-console check.
+Product context: [WhatsApp Cost Comparison](https://chatgpt.com/c/6b010752-0978-83e8-9878-7a7278a9a52b) and [Messaging Expansion Roadmap](https://chatgpt.com/space/page_577c22d08ac881918fac8e9076be4e76). Implementation baseline: repository [COMMUNICATION_GUIDE.md](../communication/COMMUNICATION_GUIDE.md), Discord/SMS/WhatsApp channel guides, [WEBSITE_GUIDE.md](../website/WEBSITE_GUIDE.md), [USER_DATA_MODEL.md](../core/USER_DATA_MODEL.md), [SYSTEM_AI_GUIDE.md](../ai/SYSTEM_AI_GUIDE.md), and `ai/client/cache_manager.py`. See the [December 24 WhatsApp test and restart steps](../communication/communication_channels/whatsapp/WHATSAPP_GUIDE.md#12-activation-on-hold-2026-12-24).
 
 Provider launch checks: [Meta platform pricing](https://business.whatsapp.com/products/platform-pricing), [WhatsApp Business terms](https://www.whatsapp.com/legal/business-solution-terms), and [Twilio Canada SMS pricing](https://www.twilio.com/en-us/sms/pricing/ca). Resolve current contractual eligibility and account-specific charges before activation. Proposed durations, infrastructure envelopes, usage assumptions, margin targets, and release metrics above are planning decisions to validate.
