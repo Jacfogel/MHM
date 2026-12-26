@@ -6,6 +6,7 @@ import pytest
 
 from core import health_signals
 from core.message_pressure import MessagePressureSettings, resolve_message_pressure
+from integrations.google_health.personalization_rules import apply_personalization_rules
 
 pytestmark = [pytest.mark.unit, pytest.mark.communication]
 
@@ -60,31 +61,47 @@ def health_pressure_state(monkeypatch):
     return state
 
 
-def signal(day="2026-11-07", *, confidence="high", gentle=True):
-    """Build an already-derived signal without raw wearable measurements."""
-    return {
+def signal(day="2026-11-07", *, confidence="high", sleep="below", activity="high"):
+    """Store the bands used for recomputation and the guidance used for fallback."""
+    row = {
         "date": day,
         "confidence": confidence,
-        "message_guidance": ["use_gentle_tone", "avoid_nagging_movement_prompts"]
-        if gentle
-        else [],
+        "sleep_vs_baseline": sleep,
+        "activity_level": activity,
     }
+    return {**row, "message_guidance": apply_personalization_rules(row)}
 
 
 def test_corrected_health_guidance_takes_effect_without_an_energy_cooldown(
     health_pressure_state,
 ):
     state = health_pressure_state
-    state["signals"] = [signal()]
+    state["signals"] = [
+        signal(activity="normal"),
+        signal("2026-11-06", sleep="normal"),
+    ]
     before = resolve_message_pressure("u1")
+    assert "use_gentle_tone" in before.guidance
     assert before.gentle and before.avoid_nagging
     assert not before.energy_cooldown
 
-    state["signals"] = [signal(gentle=False)]
+    state["signals"] = [
+        signal(sleep="normal", activity="normal"),
+        signal("2026-11-06", sleep="normal", activity="normal"),
+    ]
     after = resolve_message_pressure("u1")
     assert not after.gentle
     assert not after.avoid_nagging
     assert not after.energy_cooldown
+
+
+def test_missing_yesterday_ignores_today_activity_but_keeps_sleep(
+    health_pressure_state,
+):
+    health_pressure_state["signals"] = [signal(sleep="below", activity="high")]
+    policy = resolve_message_pressure("u1")
+    assert "use_gentle_tone" in policy.guidance
+    assert not policy.avoid_nagging
 
 
 @pytest.mark.parametrize("control", ["enabled", "use_in_messages"])
@@ -128,7 +145,7 @@ def test_recent_health_fallback_stays_gentle_without_a_new_timer(health_pressure
 
 def test_future_signal_cannot_override_a_valid_recent_fallback(health_pressure_state):
     health_pressure_state["signals"] = [
-        signal("2026-11-08", gentle=False),
+        signal("2026-11-08", sleep="normal", activity="normal"),
         signal("2026-11-06"),
     ]
     policy = resolve_message_pressure("u1")

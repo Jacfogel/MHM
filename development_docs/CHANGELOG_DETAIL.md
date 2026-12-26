@@ -34,6 +34,11 @@ Retired document and rule names in historical entries refer to their Git history
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-25 - Repair nightly health guidance tests
+
+- Reproduced all seven failures from [nightly run 51789777406](https://github.com/Jacfogel/MHM/actions/runs/51789777406). The fixture in `tests/unit/test_health_pressure_transitions.py` supplied stored guidance alone. It now supplies the sleep and activity bands used to recompute guidance and keeps stored guidance for recent fallback records.
+- Added a test that keeps today's sleep guidance when yesterday's activity is missing and excludes partial activity from today. Documented the fixture in [TESTING_GUIDE.md](../tests/TESTING_GUIDE.md). All 178 focused tests passed locally. Production behavior is unchanged.
+
 ### 2026-12-24 - WhatsApp activation deferred
 
 - Recorded the failed Meta test delivery (131031), business verification requirement and steps to resume. All 32 Python and 9 website checks passed. The owner deferred registration and activation.

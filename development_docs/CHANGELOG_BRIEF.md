@@ -31,6 +31,10 @@ Guidelines:
 
 ## Recent Changes (Most Recent First)
 
+### 2026-12-25 - Repair nightly health guidance tests **COMPLETED**
+
+- Fixed seven failing tests and added coverage for missing activity data from the previous day.
+
 ### 2026-12-24 - WhatsApp activation deferred
 
 - Recorded the failed Meta test delivery (131031), business verification requirement and steps to resume.
